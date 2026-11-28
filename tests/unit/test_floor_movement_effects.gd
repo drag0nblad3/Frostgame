@@ -95,3 +95,65 @@ func test_immobilized_guard_cannot_intercept() -> void:
 	check(not c._displacement.guard_can_intercept(f,guard,[]))
 	guard.spell_effects.erase("bones_of_the_earth")
 	check(c._displacement.guard_can_intercept(f,guard,[]))
+
+
+## Reference from the original exact flight solver: no broad phase or
+## shared ascent cache. Keep its samples and stopping rule unchanged.
+func _reference_air_clear(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3) -> bool:
+	var steps:=maxi(1,ceili(a.distance_to(b)*4.0))
+	for i in range(steps+1):
+		var at:=a.lerp(b,float(i)/steps)
+		var p:=Vector2(at.x,at.z)
+		if not l.clearance(at,Figure.BASE_RADIUS,1.6) or ScenarioNull.field_at(s.board,p) or TerrainMagic.ward_blocks(s.board,f,p,at.y):
+			return false
+		for other in s.figures:
+			if other!=f and other.in_play() and other.ring_side==f.ring_side and absf(other.elevation-at.y)<0.5 and other.pos.distance_to(p)<Contact.OVERLAP:
+				return false
+	return true
+
+
+func _reference_air_route(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3) -> PackedVector3Array:
+	for i in range(21):
+		var h:=maxf(a.y,b.y)+2.0+float(i)*0.5
+		var up:=Vector3(a.x,h,a.z)
+		var down:=Vector3(b.x,h,b.z)
+		if not _reference_air_clear(s,f,l,a,up) or not _reference_air_clear(s,f,l,down,b):
+			break
+		if _reference_air_clear(s,f,l,up,down):
+			return PackedVector3Array([a,up,down,b])
+	return PackedVector3Array()
+
+
+func test_cached_flight_matches_exhaustive_trajectories() -> void:
+	var b:=make_board([],Vector2(20,16))
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,20,16],"level":0},{"id":"roof","rect":[11,2,6,6],"level":4}],"solids":[[7,0,2,1,3,10],[11,3.8,2,6,0.2,6]],"null_regions":[[2,8,2,2]]}
+	var f:=fig("wizard",0,Vector2(5,5))
+	f.surface_id="street"
+	var guard:=fig("thug",1,Vector2(9,5))
+	guard.surface_id="street"
+	var elevated:=fig("archer",1,Vector2(14,5))
+	elevated.surface_id="roof"
+	elevated.elevation=4.0
+	var c:=make_game(b,[f,guard,elevated],Dice.new(17))
+	var layout:=b.floor_geometry()
+	var a:=layout.world(layout.node("street",f.pos))
+	var cache: Dictionary={}
+	var valid:=0
+	var blocked:=0
+	for x in range(2,18):
+		for z in range(2,11):
+			var dest:=Vector3(x,4 if x>=12 and x<=16 and z<=7 else 0,z)
+			var expected:=_reference_air_route(c.state,f,layout,a,dest)
+			check_eq(LayeredFlight.air_route(c.state,f,layout,a,dest,cache),expected)
+			if expected.is_empty():
+				blocked+=1
+			else:
+				valid+=1
+	check(valid>0 and blocked>0)
+	check(cache.size()<valid+blocked)
+	# New query: an intervening figure must not be ignored because the
+	# previous ascent was cached.
+	guard.pos=f.pos
+	guard.elevation=2.0
+	var destination:=Vector3(6,0,5)
+	check_eq(LayeredFlight.air_route(c.state,f,layout,a,destination,{}),_reference_air_route(c.state,f,layout,a,destination))

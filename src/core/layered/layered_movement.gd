@@ -31,8 +31,10 @@ static func reach(c: GameController,cape: bool=false,run: bool=false,boost: bool
 	grid.running=run
 	var leave_site:=ScenarioColumns.contact(s.board,f.pos,f.elevation)!=null
 	var result:=LayeredReach.search(grid,start,(6.0 if boost else 3.0) if run else MoveRules.allowance(f),cape or leave_site)
-	if not run and not cape and FuryRules.target(s,f)==null:
+	if not run and not cape and FuryRules.target(s,f)==null and f.def.traits.has("flying"):
+		var started:=c.ai_begin()
 		LayeredFlight.add(s,f,grid,result,MoveRules.allowance(f))
+		c.ai_end("flight_reach",started)
 	return FuryRules.restrict_floor(s,f,result)
 
 
