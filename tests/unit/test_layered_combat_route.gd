@@ -346,6 +346,7 @@ func test_direct_shortcut_considers_legal_teleport_without_wide_field() -> void:
 	var c:=make_game(b,[f],Dice.new(2))
 	c.state.active_id=f.id
 	f.actions_left=2
+	c.state.spell_catalog=JsonFile.read("res://data/spells.json")
 	c.state.spellbooks[0]={"teleport":10}
 	var token:=TreasureToken.new(0,Vector2(17,5))
 	token.surface_id="street"
