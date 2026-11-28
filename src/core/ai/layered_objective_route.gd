@@ -95,19 +95,43 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 
 static func exit_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vector3i,imperfect: bool=false,local: LayeredReach=null) -> Dictionary:
 	var layout:=grid.layout
+	# The exact solver keeps its original admissible edge lower bound.
+	# AI estimates aim at actual exits, including narrow library doors.
+	var segments: Array[PackedVector3Array]=[]
+	if imperfect:
+		segments=MagicBot._leap_exit_segments(s,layout,f.side)
+		if segments.is_empty():
+			return {}
 	var heuristic:=func(n: Vector3i) -> float:
+		if imperfect:
+			return MagicBot._leap_exit_distance(segments,layout.world(n))
 		return maxf(0.0,TreasureRules.edge_distance(s.board,layout.point(n))-Figure.BASE_RADIUS-0.01)
 	var evaluate:=func(n: Vector3i) -> float:
-		return 0.0 if LayeredLoot.is_exit(s,layout,n,f.side) else INF
+		if not LayeredLoot.is_exit(s,layout,n,f.side):
+			return INF
+		if imperfect and f.side>=0:
+			for enemy in grid.others:
+				if enemy.side!=f.side and Contact.touches_position(enemy,layout.point(n),layout.height(n),layout.surface_id(n)):
+					return INF
+		return 0.0
 	return LayeredCombatRoute.search_or_reuse(grid,start,heuristic,evaluate,local,"exit",true,BotPreference.route_budget(f) if imperfect else 0)
 
 
 static func move(c: GameController,f: Figure,layout: FloorLayout,reach: LayeredReach,grid: LayeredGrid,quarry: Figure,extracting: bool) -> bool:
-	if not extracting and BotPreference.prefers_combat(c.state,f) and LayeredCombatRoute.move(c,f,layout,reach,grid,quarry):
-		return true
+	var tried_combat:=false
+	if not extracting and BotPreference.prefers_combat(c.state,f):
+		tried_combat=true
+		if LayeredCombatRoute.move(c,f,layout,reach,grid,quarry):
+			return true
+		if c.awaiting_reaction() or c.state.active()!=f:
+			return true
 	var route:=exit_search(c.state,f,grid,reach.start,true,reach) if extracting else treasure_search(c.state,f,grid,reach.start,true,reach)
 	if route.is_empty() or route["goal"]==reach.start:
-		return LayeredCombatRoute.move(c,f,layout,reach,grid,quarry)
+		# If already beside a permitted exit, do not chase a random
+		# opponent just because the final off-table step is unavailable.
+		if extracting and LayeredLoot.is_exit(c.state,layout,reach.start,f.side):
+			return false
+		return not tried_combat and LayeredCombatRoute.move(c,f,layout,reach,grid,quarry)
 	var path: Array[Vector3i]=route["path"]
 	if f.treasure_id>=0 and RunForIt.ready(c,true):
 		var run:=LayeredMovement.reach(c,false,true,true)

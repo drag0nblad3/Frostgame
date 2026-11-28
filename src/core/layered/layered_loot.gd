@@ -58,7 +58,7 @@ static func advance_to_exit(c: GameController,f: Figure) -> bool:
 	grid.ai_work=c.ai_work
 	grid.memoize_edges=true
 	if not BoardTopology.linked(c.state.board):
-		var route:=LayeredObjectiveRoute.exit_search(c.state,f,grid,reach.start,true)
+		var route:=LayeredObjectiveRoute.exit_search(c.state,f,grid,reach.start,true,reach)
 		if route.is_empty():
 			return false
 		var targeted: Array[Vector3i]=route["path"]

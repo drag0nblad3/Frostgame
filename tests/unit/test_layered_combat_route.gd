@@ -360,3 +360,39 @@ func test_direct_shortcut_considers_legal_teleport_without_wide_field() -> void:
 	check(c.history.any(func(e: GameEvent) -> bool:return e.type=="cast_roll"))
 	check(int(grid.ai_work["remaining"])<240)
 	check_eq(f.moves_taken,0)
+
+
+func test_imperfect_extraction_aims_at_permitted_library_door() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var f:=fig("knight",0,Vector2(2,5))
+	f.surface_id="street"
+	var c:=make_game(b,[f],Dice.new(19))
+	c.state.scenario_special="underground_library"
+	var layout:=b.floor_geometry()
+	var grid:=LayeredGrid.new(layout,f,c.state.figures)
+	grid.ai_work={"remaining":25}
+	var start:=layout.node("street",f.pos)
+	var route:=LayeredObjectiveRoute.exit_search(c.state,f,grid,start,true)
+	check(not route.is_empty())
+	if route.is_empty():
+		return
+	var segments:=MagicBot._leap_exit_segments(c.state,layout,f.side)
+	check(not segments.is_empty())
+	check(MagicBot._leap_exit_distance(segments,layout.world(route["goal"]))<MagicBot._leap_exit_distance(segments,layout.world(start)))
+	check(int(route["expanded"])<=25)
+
+
+func test_closed_exits_do_not_consume_optional_search_budget() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var f:=fig("knight",0,Vector2(5,5))
+	f.surface_id="street"
+	var c:=make_game(b,[f],Dice.new(19))
+	c.state.scenario_special="red_king_ringworld"
+	var layout:=b.floor_geometry()
+	var grid:=LayeredGrid.new(layout,f,c.state.figures)
+	grid.ai_work={"remaining":500}
+	var start:=layout.node("street",f.pos)
+	check(LayeredObjectiveRoute.exit_search(c.state,f,grid,start,true).is_empty())
+	check_eq(grid.ai_work["remaining"],500)
