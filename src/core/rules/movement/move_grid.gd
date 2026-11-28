@@ -5,6 +5,8 @@ extends RefCounted
 ## stop the move on contact).
 
 const STEP := 0.5
+## Squared distance past which another base can neither block nor stop a move.
+const REACH_SQ := (Contact.CONTACT + 0.001) * (Contact.CONTACT + 0.001)
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
@@ -66,6 +68,9 @@ func _open(n: Vector2i) -> bool:
 		return false
 	var height := board.height_at(p)
 	for o in others:
+		# Nothing beyond base contact can block (see MovementContact.blocks).
+		if o.pos.distance_squared_to(p) > REACH_SQ:
+			continue
 		if MovementContact.blocks(mover,o,others,p,height,running):
 			return false
 	return true
@@ -80,24 +85,23 @@ func stops(n: Vector2i) -> bool:
 		return true
 	var height := board.height_at(p)
 	for o in others:
-		if o.side != mover.side and Contact.touches_position(o,p,height):
+		if o.side != mover.side and o.pos.distance_squared_to(p) <= REACH_SQ and Contact.touches_position(o,p,height):
 			return true
 	return false
 
 
 ## Cost in inches of stepping a→b: rough terrain counts double.
 func step_cost(a: Vector2i, b: Vector2i) -> float:
-	if mover==null and others.is_empty():
-		var i := _step_index(a, b)
-		if i >= 0:
-			var cache := board.static_step_cache
-			if i < cache.size() and cache[i] >= 0.0:
-				return cache[i]
-			var cost := segment_cost(to_pos(a),to_pos(b))
-			if i < cache.size():
-				board.static_step_cache[i] = cost
-			return cost
-	return segment_cost(to_pos(a),to_pos(b))
+	var i := _step_index(a, b)
+	if mover==null and others.is_empty() and i >= 0:
+		var cache := board.static_step_cache
+		if i < cache.size() and cache[i] >= 0.0:
+			return cache[i]
+		var cost := segment_cost(to_pos(a),to_pos(b),i)
+		if i < cache.size():
+			board.static_step_cache[i] = cost
+		return cost
+	return segment_cost(to_pos(a),to_pos(b),i)
 
 
 ## Flat cache slot for a step from `a` to a neighbour `b`, or -1.
@@ -108,7 +112,9 @@ func _step_index(a: Vector2i, b: Vector2i) -> int:
 	return -1 if d < 0 else (a.x * rows + a.y) * 8 + d
 
 
-func segment_cost(pa: Vector2, pb: Vector2) -> float:
+## `slot` is the lattice step index (see _step_index) when pa→pb is a grid
+## step; the terrain part of its cost is then kept on the board.
+func segment_cost(pa: Vector2, pb: Vector2, slot: int = -1) -> float:
 	if BattleBoundary.blocks_segment(board.boundaries,pa,pb,"movement",mover):
 		return INF
 	var mid := (pa + pb) * 0.5
@@ -120,12 +126,28 @@ func segment_cost(pa: Vector2, pb: Vector2) -> float:
 		if ScenarioColumns.contact(board,mid)!=null:
 			return INF
 		if board.has_ground_profiles or board.has_ramps:
-			return TerrainTravel.cost(board,pa,pb,mover,true)
+			return _terrain_cost(pa,pb,slot,true)
 		return pa.distance_to(pb)+absf(board.height_at(pa)-board.height_at(pb))
 	if board.low_gravity:
 		return pa.distance_to(pb)
+	return _terrain_cost(pa,pb,slot,false)
+
+
+## Terrain-only travel cost. It depends on the mover only through levitation
+## and expert climbing, so lattice steps are cached per combination of those.
+func _terrain_cost(pa: Vector2, pb: Vector2, slot: int, run: bool) -> float:
+	var levitate := run or (mover != null and mover.levitates())
+	var expert := mover != null and mover.def.traits.has("expert_climber")
+	var k := board.travel_slot((1 if levitate else 0) + (2 if expert else 0), slot) if slot >= 0 and slot < board.static_step_cache.size() else -1
+	if k >= 0 and board.travel_step_cache[k] >= 0.0:
+		return board.travel_step_cache[k]
+	var cost: float
 	if board.has_ground_profiles or board.has_ramps:
-		return TerrainTravel.cost(board,pa,pb,mover)
-	# Ramps are handled by TerrainTravel above (has_ramps), so none can be here.
-	var multiplier := 1.0 if mover != null and mover.levitates() else board.move_mult_at(mid)
-	return pa.distance_to(pb) * multiplier + board.climb_cost(pa, pb, mover)
+		cost = TerrainTravel.cost(board,pa,pb,mover,run)
+	else:
+		# Ramps are handled by TerrainTravel above (has_ramps), so none can be here.
+		var multiplier := 1.0 if levitate else board.move_mult_at((pa + pb) * 0.5)
+		cost = pa.distance_to(pb) * multiplier + board.climb_cost(pa, pb, mover)
+	if k >= 0:
+		board.travel_step_cache[k] = cost
+	return cost

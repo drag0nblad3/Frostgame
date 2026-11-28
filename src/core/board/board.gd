@@ -90,6 +90,11 @@ var _lattice_cols := 0
 var _lattice_size := Vector2.ZERO
 ## Distance-field step costs (no mover) by node index * 8 + direction.
 var static_step_cache := PackedFloat64Array()
+## Mover-specific terrain step costs: four blocks (levitate/expert variants,
+## see MoveGrid._terrain_cost), each indexed like static_step_cache.
+var travel_step_cache := PackedFloat64Array()
+## Coarse spatial index for pieces_near(); rebuilt after invalidation.
+var _piece_index: BoardPieceIndex
 ## Bot distance fields by target node (see MovePlanner.distance_field).
 var field_cache := {}
 ## Shared terrain-only open-node answers for repeated AI distance fields.
@@ -129,12 +134,33 @@ func _reset_caches() -> void:
 	static_step_cache = PackedFloat64Array()
 	static_step_cache.resize((int(size.x / 0.5) + 1) * (int(size.y / 0.5) + 1) * 8)
 	static_step_cache.fill(-1.0)
+	travel_step_cache = PackedFloat64Array()
+	_piece_index = null
+
+
+## Every piece within BoardPieceIndex.REACH of `p` (and maybe a few more), in board order.
+func pieces_near(p: Vector2) -> Array[TerrainPiece]:
+	if _lattice_size != size:
+		_reset_caches()
+	if _piece_index == null:
+		_piece_index = BoardPieceIndex.new(pieces, size)
+	return _piece_index.near(p)
+
+
+## Flat slot for a cached terrain step cost, allocating on first use.
+func travel_slot(variant: int, step: int) -> int:
+	if _lattice_size != size:
+		_reset_caches()
+	if travel_step_cache.is_empty():
+		travel_step_cache.resize(static_step_cache.size() * 4)
+		travel_step_cache.fill(-1.0)
+	return variant * static_step_cache.size() + step
 
 
 func _can_stand(p: Vector2, radius: float) -> bool:
 	if not contains(p, radius) or over_void(p,radius):
 		return false
-	for piece in pieces:
+	for piece in (pieces_near(p) if radius <= BoardPieceIndex.REACH else pieces):
 		if piece.kind.id in ["red_king_sinkhole_orb","reality_portal","reality_hoof"]:
 			if p.distance_to(piece.rect.get_center())<piece.rect.size.x*0.5+radius-0.001:
 				return false
@@ -178,8 +204,8 @@ func surface_at(p: Vector2) -> TerrainPiece:
 		top = ground_piece_at(p)
 		if top != null:
 			height = top.surface_height(p)
-	for piece in pieces_at(p):
-		if piece.kind.walkable_top and not piece.kind.ground_surface and piece.surface_height(p) > height:
+	for piece in pieces_near(p):
+		if piece.kind.walkable_top and not piece.kind.ground_surface and piece.contains(p) and piece.surface_height(p) > height:
 			top = piece
 			height = piece.surface_height(p)
 	return top
