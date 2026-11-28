@@ -5,12 +5,8 @@ extends RefCounted
 
 
 static func clear(layout: FloorLayout,a: Vector3,b: Vector3) -> bool:
-	if layout.profiled_ground!=null:
-		var steps:=maxi(1,ceili(a.distance_to(b)*10.0))
-		for i in range(steps+1):
-			var at:=a.lerp(b,float(i)/steps)
-			if at.y<layout.profiled_ground.height_at(Vector2(at.x,at.z))-0.002:
-				return false
+	if layout.profiled_ground!=null and not layout.profiled_ground.ground_ray_clear(a,b):
+		return false
 	var volumes:=layout.ray_volumes(a,b)
 	for solid: AABB in volumes[0]:
 		if intersects(a,b,solid):
@@ -25,6 +21,10 @@ static func clear(layout: FloorLayout,a: Vector3,b: Vector3) -> bool:
 
 
 static func intersects(a: Vector3,b: Vector3,solid: AABB) -> bool:
+	# Disjoint height ranges cannot intersect even if footprints overlap.
+	# Keep inclusive faces and the original exact horizontal clip.
+	if maxf(a.y,b.y)<solid.position.y or minf(a.y,b.y)>solid.end.y:
+		return false
 	var footprint := Rect2(solid.position.x,solid.position.z,solid.size.x,solid.size.z)
 	var interval := Geom.clip(Vector2(a.x,a.z),Vector2(b.x,b.z),footprint)
 	if interval.size()!=2:
@@ -40,6 +40,8 @@ static func figures_clear(layout: FloorLayout,a: Figure,b: Figure) -> bool:
 
 ## Intersect the horizontal circle interval with the finite height interval.
 static func intersects_cylinder(a: Vector3,b: Vector3,solid: AABB) -> bool:
+	if maxf(a.y,b.y)<solid.position.y or minf(a.y,b.y)>solid.end.y:
+		return false
 	var center:=Vector2(solid.get_center().x,solid.get_center().z)
 	var offset:=Vector2(a.x,a.z)-center
 	var delta:=Vector2(b.x-a.x,b.z-a.z)

@@ -203,3 +203,26 @@ func test_layered_candidate_sight_matches_direct_score() -> void:
 		check_eq(BotTargets.shot_value_world(c.state,f,point,t,los),BotTargets.shot_value_world(c.state,f,point,t))
 	t.ring_side=1
 	check(Shooting.candidate_sight(b,c.state.figures,f,point,t)==null)
+
+func test_piece_ray_clipping_preserves_original_sample_grid() -> void:
+	var board:=make_board([["rubble",4,4,2,3],["ruin",9,3,1,4],["wall",14,3,0.5,4]])
+	board.pieces[0].ramp=true
+	board.pieces[0].ramp_start=0.0
+	board.pieces[0].ramp_end=3.0
+	board.pieces[1].circular=true
+	board.invalidate_terrain()
+	for piece in board.pieces:
+		for y in range(1,12):
+			for dest: Vector2 in [Vector2(20,y),Vector2(20,12-y),Vector2(4,4),Vector2(9.5,5)]:
+				var origin:=Vector2(1,y)
+				var a:=board.height_at(origin)+1.5
+				var b:=board.height_at(dest)+1.0
+				var steps:=maxi(1,ceili(origin.distance_to(dest)/0.15))
+				var expected:=false
+				for i in range(steps+1):
+					var t:=float(i)/steps
+					var point:=origin.lerp(dest,t)
+					if piece.contains(point) and lerpf(a,b,t)<=piece.surface_height(point):
+						expected=true
+						break
+				check_eq(LineOfSight._ray_hits_piece(board,origin,dest,piece),expected)

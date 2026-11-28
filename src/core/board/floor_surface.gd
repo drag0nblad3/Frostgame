@@ -67,6 +67,36 @@ func height_at(p: Vector2) -> float:
 	return lerpf(level,end_level,clampf(offset/maxf(run,0.001),0.0,1.0))
 
 
+## Ground sight uses the identical sample spacing, ordering and height
+## comparison as the exhaustive test, with a conservative per-ray shortlist.
+func ground_ray_clear(a: Vector3,b: Vector3) -> bool:
+	var candidates: Array[TerrainPiece]=[]
+	var highest:=level
+	var region:=Geom.segment_bounds(Vector2(a.x,a.z),Vector2(b.x,b.z)).grow(0.001)
+	# Newer overlapping profiles win, exactly as profile_at().
+	for i in range(profiles.size()-1,-1,-1):
+		var p:=profiles[i]
+		if not region.intersects(p.rect,true):
+			continue
+		candidates.append(p)
+		var top:=maxf(p.ramp_start,p.ramp_end) if p.ramp else p.surface_height(p.rect.position)
+		highest=maxf(highest,top)
+	if minf(a.y,b.y)>highest+0.001:
+		return true
+	var steps:=maxi(1,ceili(a.distance_to(b)*10.0))
+	for i in range(steps+1):
+		var at:=a.lerp(b,float(i)/steps)
+		var point:=Vector2(at.x,at.z)
+		var ground:=level
+		for p in candidates:
+			if p.contains(point):
+				ground=p.surface_height(point)
+				break
+		if at.y<ground-0.002:
+			return false
+	return true
+
+
 func contains(p: Vector2, radius: float = 0.0) -> bool:
 	if not polygon_valid:
 		return false

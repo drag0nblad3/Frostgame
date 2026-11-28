@@ -182,7 +182,17 @@ static func _ray_hits_piece(board: Board, from: Vector2, to: Vector2, piece: Ter
 	var a := board.height_at(from) + 1.5
 	var b := board.height_at(to) + 1.0
 	var steps := maxi(1, ceili(from.distance_to(to) / 0.15))
-	for i in range(steps + 1):
+	# Keep exactly the old global sampling lattice, but only visit indices
+	# that could lie inside this piece (including roundoff at either end).
+	var bounds:=piece.rect
+	if piece.circular:
+		bounds=Rect2(piece.rect.get_center()-Vector2.ONE*piece.rect.size.x*0.5,Vector2.ONE*piece.rect.size.x)
+	var interval:=Geom.clip(from,to,bounds.grow(0.001))
+	if interval.is_empty():
+		return false
+	var first:=maxi(0,floori(float(interval[0])*steps)-1)
+	var last:=mini(steps,ceili(float(interval[1])*steps)+1)
+	for i in range(first,last+1):
 		var t := float(i) / steps
 		var point := from.lerp(to,t)
 		if piece.contains(point) and lerpf(a,b,t) <= piece.surface_height(point):

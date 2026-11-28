@@ -140,3 +140,20 @@ func test_ray_region_cache_is_bounded_and_invalidates_on_geometry_rebuild() -> v
 	var revised:=b.floor_geometry()
 	check(revised!=l)
 	check(revised._ray_regions.is_empty())
+
+func test_ground_ray_shortlist_matches_exhaustive_profiles() -> void:
+	var floor:=FloorSurface.from_dict({"id":"street","rect":[0,0,36,36],"ground_profiles":[{"rect":[4,4,6,6],"level":3.0},{"rect":[6,6,3,3],"level":-1.0},{"rect":[10,4,6,6],"ramp":{"start":3.0,"end":0.0}},{"rect":[24,20,4,4],"level":8.0}]})
+	for x in range(0,36,3):
+		for z in range(0,36,3):
+			for h: float in [-0.5,0.0,1.5,4.0,9.0]:
+				var a:=Vector3(x,h,z)
+				for offset: Vector3 in [Vector3(12,0,0),Vector3(0,0,12),Vector3(9,-2,9),Vector3(-5,3,-5),Vector3.ZERO]:
+					var b:=a+offset
+					var expected:=true
+					var steps:=maxi(1,ceili(a.distance_to(b)*10.0))
+					for i in range(steps+1):
+						var at:=a.lerp(b,float(i)/steps)
+						if at.y<floor.height_at(Vector2(at.x,at.z))-0.002:
+							expected=false
+							break
+					check_eq(floor.ground_ray_clear(a,b),expected)
