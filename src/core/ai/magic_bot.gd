@@ -4,8 +4,39 @@ extends RefCounted
 
 
 static func plan(c: GameController, f: Figure) -> Dictionary:
-	var best := {}
-	var best_value := 1.5
+	var best:=target_plan(c,f)
+	var best_value:=float(best.get("score",1.5))
+	for id: String in ["raise_zombie", "summon_demon", "animate_skull"]:
+		if not c._magic.available_spell(f, id):
+			continue
+		var score := (5.5 if id == "summon_demon" else 4.0) * MagicTactics.probability(c, f, id)
+		if score <= best_value:
+			continue
+		var start:=c.ai_begin()
+		if c.state.board.floor_layout.is_empty():
+			var points:=c._magic.placement_points(id,true)
+			if not points.is_empty():
+				best_value=score
+				best={"spell":id,"at":points[0],"score":score}
+		else:
+			var points:=SpellAvailability.floor_placement_points(c._magic,id,true)
+			if not points.is_empty():
+				best_value=score
+				best={"spell":id,"node":points[0],"score":score}
+		c.ai_end("magic_summon_placement",start)
+	if not c.state.board.floor_layout.is_empty() and c._magic.available_spell(f,"leap"):
+		var start:=c.ai_begin()
+		var leap:=leap_plan(c,f,best_value)
+		c.ai_end("magic_leap",start)
+		if not leap.is_empty():
+			best=leap
+	return best
+
+
+## Score cheaply, then validate only the strongest candidates until one is
+## legal. Strict original tie order (spell order then figure order) is kept.
+static func target_plan(c: GameController,f: Figure) -> Dictionary:
+	var candidates: Array[Dictionary]=[]
 	var threats: Dictionary={}
 	for id: String in c._magic.available_spells(f):
 		if id not in MagicTactics.ATTACKS + MagicTactics.HINDERS + MagicTactics.BUFFS + ["heal", "true_sight"] and not SummonActions.CONTROL.has(id):
@@ -20,37 +51,20 @@ static func plan(c: GameController, f: Figure) -> Dictionary:
 			var start:=c.ai_begin()
 			var score := MagicTactics.value(c,f,t,id,float(threats.get(t.id,-1.0)),probability)*appeal
 			c.ai_end("magic_score",start)
-			if score<=best_value:
-				continue
-			start=c.ai_begin()
-			var legal:=BattleAction.legal(c,"cast",t.id,id)
-			c.ai_end("magic_legality",start)
-			if legal:
-				best_value = score
-				best = {"spell": id, "target": t.id, "score": score}
-	for id: String in ["raise_zombie", "summon_demon", "animate_skull"]:
-		if not c._magic.available_spell(f, id):
-			continue
-		var score := (5.5 if id == "summon_demon" else 4.0) * MagicTactics.probability(c, f, id)
-		if score <= best_value:
-			continue
-		if c.state.board.floor_layout.is_empty():
-			var points:=c._magic.placement_points(id,true)
-			if not points.is_empty():
-				best_value=score
-				best={"spell":id,"at":points[0],"score":score}
-		else:
-			var points:=SpellAvailability.floor_placement_points(c._magic,id,true)
-			if not points.is_empty():
-				best_value=score
-				best={"spell":id,"node":points[0],"score":score}
-	if not c.state.board.floor_layout.is_empty() and c._magic.available_spell(f,"leap"):
+			if score>1.5:
+				candidates.append({"spell":id,"target":t.id,"score":score,"order":candidates.size()})
+	candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		return a["score"]>b["score"] or (a["score"]==b["score"] and a["order"]<b["order"]))
+	for candidate in candidates:
 		var start:=c.ai_begin()
-		var leap:=leap_plan(c,f,best_value)
-		c.ai_end("magic_leap",start)
-		if not leap.is_empty():
-			best=leap
-	return best
+		var legal:=BattleAction.legal(c,"cast",candidate["target"],candidate["spell"])
+		c.ai_end("magic_legality",start)
+		if c.ai_profile_enabled:
+			c.ai_profile["count_magic_legality"]=int(c.ai_profile.get("count_magic_legality",0))+1
+		if legal:
+			candidate.erase("order")
+			return candidate
+	return {}
 
 
 ## Rescue endangered allies and advance treasure carriers. Cheap geometric
