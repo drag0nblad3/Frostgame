@@ -10,7 +10,7 @@ static func cost(board: Board,a: Vector2,b: Vector2,mover: Figure = null,running
 	var d := b-a
 	var bounds:=Rect2(Vector2(minf(a.x,b.x),minf(a.y,b.y)),Vector2(absf(d.x),absf(d.y))).grow(0.002)
 	var crosses_terrain:=false
-	var pieces: Array[TerrainPiece]=board.pieces if board!=null else ground.profiles
+	var pieces: Array[TerrainPiece]=ground.profiles if board==null else (board.pieces_near((a+b)*0.5) if d.length()<=BoardPieceIndex.REACH else board.pieces)
 	for p in pieces:
 		if not (p.kind.walkable_top or p.kind.ground_surface or p.kind.move_mult != 1.0):
 			continue

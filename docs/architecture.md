@@ -17,8 +17,11 @@ data/*.json ──► loaders ──► GameState ◄── GameController ◄�
   while the table catches up.
 - **Dice.** One seeded `Dice` per game. Tests use `LoadedDice` to script d20 results.
 - **Movement.** Free movement in inches, searched on a 0.5" lattice with Dijkstra. Terrain
-  answers on the quarter-inch lattice are cached on the `Board`; the bot's distance fields
-  are cached per target node.
+  answers on the quarter-inch lattice are cached on the `Board`, as are lattice step costs
+  (terrain-only, and per levitate/expert-climber variant for a mover). `BoardPieceIndex`
+  keeps point and step queries off the whole-board piece scan. All of these are dropped by
+  `Board.invalidate_terrain()`, so any rule that edits pieces must call it. The bot's
+  distance fields are cached per target node.
 - **Bot.** `Bot.play_activation` picks a figure and plays it out through controller calls
   only. `BotTargets` holds the read-only choices (charge spots, shooting spots, advancing).
   In the battle scene, `BotRunner` plays the activation on a `WorkerThreadPool` task and
