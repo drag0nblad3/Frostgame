@@ -31,12 +31,12 @@ func before(event: GameEvent,views: Dictionary) -> void:
 	# For visible movement only, frame a short destination, not a
 	# cross-board portal or a route to an unseen floor.
 	if beat=="movement":
+		if event.data.get("teleport",false):
+			return
 		var path: Variant=event.data.get("path")
 		if path is PackedVector3Array and path.size()>1 and path[-1].distance_to(a.global_position)<9.0 and absf(path[-1].y-a.global_position.y)<2.0:
 			points.append(path[-1])
 			points.append(path[-1]+Vector3.UP*1.6)
-		elif not path is PackedVector3Array:
-			return
 		else:
 			return
 	if not _saved.is_empty() and rig.manual_revision!=_revision:

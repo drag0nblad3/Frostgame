@@ -176,6 +176,8 @@ func _clearance_volumes(at: Vector3,radius: float,body: float,boxes: Array,cylin
 const CLEARANCE_CELL_SIZE:=4.0
 var _clearance_cells: Dictionary={}
 var _clearance_counts:=Vector3i(-1,-1,-1)
+var _ray_regions: Dictionary={}
+const RAY_REGION_LIMIT:=128
 
 func _clearance_cell(p: Vector2) -> Vector2i:
 	return Vector2i(floori(p.x/CLEARANCE_CELL_SIZE),floori(p.y/CLEARANCE_CELL_SIZE))
@@ -198,6 +200,7 @@ func _prepare_clearance_index() -> void:
 	if counts==_clearance_counts:
 		return
 	_clearance_cells.clear()
+	_ray_regions.clear()
 	for solid in solids:
 		_index_clearance_volume(Rect2(Vector2(solid.position.x,solid.position.z),Vector2(solid.size.x,solid.size.z)),0,solid)
 	for cylinder in circular_solids:
@@ -431,6 +434,9 @@ func ray_volumes(a: Vector3,b: Vector3) -> Array:
 	_prepare_clearance_index()
 	if lo==hi:
 		return _clearance_cells.get(lo,[[],[],[]])
+	var region:=Vector4i(lo.x,lo.y,hi.x,hi.y)
+	if _ray_regions.has(region):
+		return _ray_regions[region]
 	var out: Array=[[],[],[]]
 	var seen: Array=[{},{},{}]
 	for x in range(lo.x,hi.x+1):
@@ -444,4 +450,9 @@ func ray_volumes(a: Vector3,b: Vector3) -> Array:
 					if not seen[kind].has(volume):
 						seen[kind][volume]=true
 						out[kind].append(volume)
+	# Repeated shots and casting checks often share the same coarse region.
+	# Cache the candidate list only, never the result of an exact ray test.
+	if _ray_regions.size()>=RAY_REGION_LIMIT:
+		_ray_regions.erase(_ray_regions.keys()[0])
+	_ray_regions[region]=out
 	return out

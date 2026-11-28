@@ -122,3 +122,21 @@ func test_indexed_sight_matches_exhaustive_slab_and_prism_tests() -> void:
 	check(rays>1500)
 	var local:=l.ray_volumes(Vector3(1,1,1),Vector3(2,1,2))
 	check(local[0].size()+local[1].size()+local[2].size()<l.solids.size()+l.circular_solids.size()+l.convex_solids.size())
+
+
+func test_ray_region_cache_is_bounded_and_invalidates_on_geometry_rebuild() -> void:
+	var b:=BoardLoader.load_id("silent_tower",terrain())
+	var l:=b.floor_geometry()
+	for x in range(-4,36,2):
+		for z in range(-4,36,2):
+			l.ray_volumes(Vector3(x,1,z),Vector3(x+5,2,z+5))
+	check(l._ray_regions.size()>0)
+	check(l._ray_regions.size()<=FloorLayout.RAY_REGION_LIMIT)
+	var a:=Vector3(5,1,5)
+	var end:=Vector3(12,2,12)
+	var before:=l.ray_volumes(a,end)
+	check_eq(l.ray_volumes(a,end),before)
+	b.floor_layout["solids"].append([6,0,6,1,2,1])
+	var revised:=b.floor_geometry()
+	check(revised!=l)
+	check(revised._ray_regions.is_empty())
