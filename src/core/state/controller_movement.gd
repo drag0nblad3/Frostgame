@@ -19,7 +19,14 @@ static func reach(c: GameController) -> MoveReach:
 static func move_to(c: GameController, node: Vector2i,cape: bool=false) -> bool:
 	if not (GearActions.cape_ready(c) if cape else c.can_move()):
 		return false
-	var r := c.reach()
+	return declare_move(c,node,c.reach(),cape)
+
+
+## Shared authorization for a freshly calculated route, with no alternate
+## execution path for AI: terrain, Will rolls and interception still apply.
+static func declare_move(c: GameController,node: Vector2i,r: MoveReach,cape: bool=false) -> bool:
+	if not (GearActions.cape_ready(c) if cape else c.can_move()):
+		return false
 	if not r.can_reach(node) or (cape and float(r.cost[node])<=0.001):
 		return false
 	var f := c.state.active()

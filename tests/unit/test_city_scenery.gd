@@ -25,3 +25,21 @@ func test_outskirts_do_not_reach_playing_surface() -> void:
 		for entry in ExteriorProfile.plan(board.size,"underground_library",1,2,side):
 			check(entry["kind"] in ["shelf","pillar","archive","colonnade"])
 	indoor.free()
+
+
+func test_city_regions_preserve_independent_foreground_visibility() -> void:
+	var board:=Board.new()
+	board.size=Vector2(36,36)
+	var city:=CityScenery.build_procedural(board,"treasure_skirmish")
+	for side in 4:
+		var district:=city.get_node("District%d"%side)
+		check(district.get_child_count()>1)
+		for child in district.get_children():
+			check(str(child.name).begins_with("Row"))
+	CityScenery.update_foreground(city,Vector3(18,2,-10),board.size)
+	check(not city.get_node("District0").visible)
+	check(city.get_node("District2").visible)
+	CityScenery.update_foreground(city,Vector3(18,45,18),board.size)
+	for side in 4:
+		check(city.get_node("District%d"%side).visible)
+	city.free()

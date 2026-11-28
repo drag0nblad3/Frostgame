@@ -3,6 +3,11 @@ extends RefCounted
 ## 2D table geometry in inches: segments against axis-aligned terrain footprints.
 
 
+## Inclusive horizontal bounds of a segment, including axis-aligned rays.
+static func segment_bounds(a: Vector2,b: Vector2) -> Rect2:
+	return Rect2(Vector2(minf(a.x,b.x),minf(a.y,b.y)),Vector2(absf(a.x-b.x),absf(a.y-b.y)))
+
+
 ## Parameter range [t0, t1] of segment a→b inside `r`, or empty if it misses.
 ## Liang–Barsky clipping.
 static func clip(a: Vector2, b: Vector2, r: Rect2) -> PackedFloat32Array:

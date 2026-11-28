@@ -33,3 +33,24 @@ func test_room_gate_and_reinforcement_limit() -> void:
 	check_eq(s.figures.size(),before+6)
 	var flags := BattleSnapshot.pack(s,["scenario_data"])
 	check(BattleSnapshot.plain(flags))
+
+
+func test_berserker_without_visible_enemy_pursues_layered_treasure() -> void:
+	var d:=preview_db()
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var f:=Figure.new(100,d.get_def("blood_marked_berserker"),-1,Vector2(5,5),d.unarmed())
+	f.surface_id="street"
+	var c:=make_game(b,[f],Dice.new(19))
+	c.state.scenario_special="red_king_squatter"
+	c.state.active_id=f.id
+	f.actions_left=2
+	var token:=TreasureToken.new(0,Vector2(13,5))
+	token.surface_id="street"
+	c.state.treasures.append(token)
+	check(CreatureBot.closest(c,f)==null)
+	var before:=f.pos.distance_to(token.pos)
+	check(LayeredBattleBot._move(c,f))
+	check(f.pos.distance_to(token.pos)<before)
+	check_eq(f.moves_taken,1)
+	check_eq(token.carrier_id,-1)

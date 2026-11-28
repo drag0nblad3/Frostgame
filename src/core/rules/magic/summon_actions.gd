@@ -4,11 +4,15 @@ extends RefCounted
 const PLACEMENT := ["animate_skull", "imp", "raise_zombie", "summon_demon", "illusionary_soldier"]
 const CONTROL := {"control_animal": "animal", "control_construct": "construct", "control_demon": "demon", "control_undead": "undead", "mind_control": ""}
 
-var c: GameController
+## The controller owns this helper; avoid a RefCounted ownership cycle.
+var _controller_ref: WeakRef
+var c: GameController:
+	get:
+		return _controller_ref.get_ref() as GameController
 
 
 func _init(controller: GameController) -> void:
-	c = controller
+	_controller_ref=weakref(controller)
 
 
 func controlled(f: Figure, id: String) -> Figure:
@@ -55,8 +59,14 @@ func _limit_allows(f: Figure,id: String) -> bool:
 
 
 func can_place(f: Figure,id: String,at: Vector2) -> bool:
+	if not _limit_allows(f,id):
+		return false
+	return _can_place_after_limit(f,id,at)
+
+
+func _can_place_after_limit(f: Figure,id: String,at: Vector2) -> bool:
 	var s:=c.state
-	if not _limit_allows(f,id) or ScenarioNull.field_at(s.board,at) or not s.board.can_stand(at,Figure.BASE_RADIUS):
+	if ScenarioNull.field_at(s.board,at) or not s.board.can_stand(at,Figure.BASE_RADIUS):
 		return false
 	return _placement_at(f,id,at,s.board.height_at(at)) and LineOfSight.check(s.board,f.pos,at).clear
 
@@ -81,9 +91,15 @@ func _placement_at(f: Figure,id: String,at: Vector2,height: float) -> bool:
 
 
 func can_place_floor(f: Figure,id: String,n: Vector3i) -> bool:
+	if not _limit_allows(f,id):
+		return false
+	return _can_place_floor_after_limit(f,id,n)
+
+
+func _can_place_floor_after_limit(f: Figure,id: String,n: Vector3i) -> bool:
 	var s:=c.state
 	var layout:=s.board.floor_geometry()
-	if not _limit_allows(f,id) or not BattlePlacement.floor_open(s,n) or ScenarioNull.field_at(s.board,layout.point(n)):
+	if not BattlePlacement.floor_open(s,n) or ScenarioNull.field_at(s.board,layout.point(n)):
 		return false
 	return _placement_at(f,id,layout.point(n),layout.height(n)) and LineOfSight.floor_point_visible(s.board,layout,f,layout.world(n),s.board.size.length()+12.0 if id=="imp" else 6.0)
 
@@ -94,7 +110,7 @@ func floor_points(f: Figure,id: String,first_only: bool=false,index: int=-1) -> 
 		return out
 	var radius:=6.0 if id=="animate_skull" else (c.state.board.size.length() if id=="imp" else 2.0)
 	for n in BattlePlacement.nodes(c.state.board,f.pos,radius,index):
-		if can_place_floor(f,id,n):
+		if _can_place_floor_after_limit(f,id,n):
 			out.append(n)
 			if first_only:
 				break
@@ -103,6 +119,8 @@ func floor_points(f: Figure,id: String,first_only: bool=false,index: int=-1) -> 
 
 func points(f: Figure, id: String, first_only: bool = false) -> Array[Vector2]:
 	var out: Array[Vector2] = []
+	if not _limit_allows(f,id):
+		return out
 	var grid := MoveGrid.new(c.state.board)
 	var reach := 6.0 if id == "animate_skull" else (2.0 if id != "imp" else c.state.board.size.length())
 	var origin := MovePlanner.node_at(f.pos)
@@ -110,7 +128,7 @@ func points(f: Figure, id: String, first_only: bool = false) -> Array[Vector2]:
 	for x in range(maxi(0, origin.x - radius), mini(grid.cols, origin.x + radius + 1)):
 		for y in range(maxi(0, origin.y - radius), mini(grid.rows, origin.y + radius + 1)):
 			var at := MoveGrid.to_pos(Vector2i(x, y))
-			if can_place(f, id, at):
+			if _can_place_after_limit(f,id,at):
 				out.append(at)
 				if first_only:
 					return out
