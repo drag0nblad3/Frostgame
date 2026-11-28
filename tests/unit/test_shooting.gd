@@ -165,3 +165,41 @@ func test_contact_cover_is_not_one_inch_proximity() -> void:
 func test_partial_visibility_does_not_bypass_portal() -> void:
 	var c:=_shot(make_board([["red_king_portal",14,8,4,4]]),"archer",Vector2(20,10),[])
 	check(not LineOfSight.check_figures(c.state.board,c.state.figure(1),c.state.figure(2)).clear)
+
+## Shared candidate results must retain the exact same cover and heuristic
+## value as independent legality and sight queries on either geometry.
+func test_candidate_sight_reuses_exact_shot_value() -> void:
+	var c:=_shot(make_board([["rubble",14,8,2,4]]),"archer",Vector2(20,10),[])
+	var f:=c.state.figure(1)
+	var t:=c.state.figure(2)
+	var at:=Vector3(10,0,10)
+	var los:=Shooting.candidate_sight(c.state.board,c.state.figures,f,at,t)
+	check(los!=null)
+	if los==null:
+		return
+	var separate:=LineOfSight.check_from_world(c.state.board,f,at,t)
+	check_eq(los.cover,separate.cover)
+	check_eq(los.intervening,separate.intervening)
+	check_eq(BotTargets.shot_value_world(c.state,f,at,t,los),BotTargets.shot_value_world(c.state,f,at,t))
+	t.spell_effects["invisibility"]=true
+	check(Shooting.candidate_sight(c.state.board,c.state.figures,f,at,t)==null)
+	t.spell_effects.erase("invisibility")
+	t.pos=Vector2(36,36)
+	check(Shooting.candidate_sight(c.state.board,c.state.figures,f,at,t)==null)
+
+
+func test_layered_candidate_sight_matches_direct_score() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var c:=_shot(b,"archer",Vector2(20,10),[])
+	var f:=c.state.figure(1)
+	var t:=c.state.figure(2)
+	f.surface_id="street"
+	t.surface_id="street"
+	var point:=Vector3(11,0,10)
+	var los:=Shooting.candidate_sight(b,c.state.figures,f,point,t)
+	check(los!=null)
+	if los!=null:
+		check_eq(BotTargets.shot_value_world(c.state,f,point,t,los),BotTargets.shot_value_world(c.state,f,point,t))
+	t.ring_side=1
+	check(Shooting.candidate_sight(b,c.state.figures,f,point,t)==null)

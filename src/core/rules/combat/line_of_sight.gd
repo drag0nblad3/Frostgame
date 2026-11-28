@@ -30,8 +30,11 @@ static func check_from_world(board: Board,from: Figure,at: Vector3,to: Figure) -
 		result.clear=false
 		return result
 	if board.floor_layout.is_empty():
-		var direct:=check(board,Vector2(at.x,at.z),to.pos,from)
-		if board.reality_sphere or board.ringworld or RuleHooks.first("sight",[board,Vector2(at.x,at.z),to.pos,from])!=null:
+		var special: Variant=RuleHooks.first("sight",[board,Vector2(at.x,at.z),to.pos,from])
+		if special!=null:
+			return special
+		var direct:=plain_check(board,Vector2(at.x,at.z),to.pos,from)
+		if board.reality_sphere or board.ringworld:
 			return direct
 		return BodySight.fallback(board,from,at,to,direct)
 	var layout := board.floor_geometry()

@@ -325,9 +325,10 @@ static func _shooting_spot_inner(c: GameController,f: Figure,layout: FloorLayout
 			continue
 		var point:=layout.world(node)
 		for enemy in enemies:
-			if not Shooting.possible_from_world(c.state.board,c.state.figures,f,point,enemy):
+			var los:=Shooting.candidate_sight(c.state.board,c.state.figures,f,point,enemy)
+			if los==null:
 				continue
-			var score:=BotTargets.shot_value_world(c.state,f,point,enemy)*BotPreference.appeal(c.state,f,enemy.id,"shot")-float(reach.cost[node])*0.01
+			var score:=BotTargets.shot_value_world(c.state,f,point,enemy,los)*BotPreference.appeal(c.state,f,enemy.id,"shot")-float(reach.cost[node])*0.01
 			if score>value:
 				best=node
 				value=score

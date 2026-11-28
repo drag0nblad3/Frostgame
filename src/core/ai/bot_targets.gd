@@ -33,10 +33,10 @@ static func shot_value(s: GameState, f: Figure, at: Vector2, t: Figure) -> float
 	return shot_value_world(s,f,Vector3(at.x,height,at.y),t)
 
 
-static func shot_value_world(s: GameState,f: Figure,at: Vector3,t: Figure) -> float:
+static func shot_value_world(s: GameState,f: Figure,at: Vector3,t: Figure,known_sight: LineOfSight.Result=null) -> float:
 	if not can_harm(f,t,f.ranged):
 		return 0.0
-	var los := LineOfSight.check_from_world(s.board,f,at,t)
+	var los:=known_sight if known_sight!=null else LineOfSight.check_from_world(s.board,f,at,t)
 	if not los.clear:
 		return 0.0
 	var mod := Shooting.target_mod(los)
@@ -82,7 +82,7 @@ static func shooting_spot(s: GameState, f: Figure, r: MoveReach) -> Dictionary:
 	var best_v := 0.0
 	var candidates: Array[Figure]=[]
 	for t in s.figures:
-		if t.side!=f.side and t.in_play() and not RingworldBot.protected_key(s,f,t):
+		if t.side!=f.side and t.in_play() and not RingworldBot.protected_key(s,f,t) and t.ring_side==f.ring_side and IllusionRules.visible_to(s.figures,f,t) and not Contact.in_combat(s.figures,t) and can_harm(f,t,f.ranged):
 			candidates.append(t)
 	if candidates.is_empty():
 		return best
@@ -90,10 +90,16 @@ static func shooting_spot(s: GameState, f: Figure, r: MoveReach) -> Dictionary:
 		var at := MoveGrid.to_pos(n)
 		if _touches_enemy(s, f, at):
 			continue
+		var point:=Vector3(at.x,s.board.height_at(at),at.y)
 		for t in candidates:
-			if not Shooting.possible_from(s.board, s.figures, f, at, t):
+			var los:=Shooting.candidate_sight(s.board,s.figures,f,point,t)
+			if los==null:
 				continue
-			var v: float = shot_value(s, f, at, t)*BotPreference.appeal(s,f,t.id,"shot") - r.cost[n] * 0.01
+			# Legacy off-surface current positions used actual elevation
+			# for scoring but terrain elevation for the hypothetical check.
+			var scoring_point:=BattleSpace.center(f) if at==f.pos else point
+			var shared:=los if scoring_point==point else null
+			var v: float=shot_value_world(s,f,scoring_point,t,shared)*BotPreference.appeal(s,f,t.id,"shot")-r.cost[n]*0.01
 			if v > best_v:
 				best_v = v
 				best = {"node": n, "target": t}

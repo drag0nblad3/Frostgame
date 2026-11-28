@@ -52,15 +52,22 @@ static func possible_from(board: Board, figures: Array[Figure], shooter: Figure,
 ## Shared candidate-shot test for the movement planner. Current-shot
 ## authorization still goes through GameController.can_shoot.
 static func possible_from_world(board: Board,figures: Array[Figure],shooter: Figure,at: Vector3,target: Figure) -> bool:
+	return candidate_sight(board,figures,shooter,at,target)!=null
+
+
+## Legal hypothetical shot and its raw sight result in one query. The
+## result is decision-local; actual attacks still validate independently.
+static func candidate_sight(board: Board,figures: Array[Figure],shooter: Figure,at: Vector3,target: Figure) -> LineOfSight.Result:
 	if shooter.ring_side!=target.ring_side or shooter.ranged==null or not target.in_play() or not IllusionRules.visible_to(figures,shooter,target) or Contact.in_combat(figures,target):
-		return false
+		return null
 	if shooter.ranged.id in ["bow","crossbow"] and Swimming.depth(board,Vector2(at.x,at.z),at.y)==2:
-		return false
+		return null
 	var relation:=RealityCrackGeometry.cross_relation(board,Vector2(at.x,at.z),target.pos)
 	var range_in:=RealityCrackGeometry.world_distance(board,at,Vector3(target.pos.x,target.elevation,target.pos.y))
 	if (range_in if relation!=0 else maxf(range_in-2.0*Figure.BASE_RADIUS,0.0))>shooter.ranged.range_in:
-		return false
-	return LineOfSight.check_from_world(board,shooter,at,target).clear
+		return null
+	var los:=LineOfSight.check_from_world(board,shooter,at,target)
+	return los if los.clear else null
 
 
 ## Bonus to the target's roll from terrain.
