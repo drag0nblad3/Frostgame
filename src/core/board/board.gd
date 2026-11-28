@@ -100,7 +100,7 @@ var _lattice_cols := 0
 var _lattice_size := Vector2.ZERO
 ## Distance-field step costs (no mover) by node index * 8 + direction.
 var static_step_cache := PackedFloat64Array()
-## Bot distance fields by target node (see MovePlanner.distance_field).
+## Bounded LRU bot distance fields by precise target or permitted exit seeds.
 var field_cache := {}
 ## Shared terrain-only open-node answers for repeated AI distance fields.
 var static_open_cache := {}
@@ -125,6 +125,7 @@ func _lattice(p: Vector2) -> int:
 
 
 func _reset_caches() -> void:
+	field_cache.clear()
 	static_open_cache.clear()
 	_lattice_size = size
 	_lattice_cols = int(size.x * 4.0) + 1

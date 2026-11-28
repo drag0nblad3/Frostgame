@@ -19,10 +19,18 @@ func test_bot_game_within_budget() -> void:
 	LayeredGrid.evaluations=0
 	var started := Time.get_ticks_msec()
 	var n := 0
+	var samples: Array[float]=[]
+	var before_fields:=MovePlanner.field_builds
 	while not s.over and n < 1000:
+		var tick:=Time.get_ticks_usec()
 		Bot.play_activation(c)
+		samples.append(float(Time.get_ticks_usec()-tick)/1000.0)
 		n += 1
 	var avg := float(Time.get_ticks_msec() - started) / maxf(1.0, n)
+	if not samples.is_empty():
+		samples.sort()
+		var p95:=samples[mini(samples.size()-1,ceili(samples.size()*0.95)-1)]
+		print("flat/skirmish tail: %.1f ms p95, %.1f ms max, %d flat distance field builds" % [p95,samples[-1],MovePlanner.field_builds-before_fields])
 	print("bot budget: %d activations, %d flat open checks, %d layered open checks, %.1f ms average" % [n, MoveGrid.evaluations,LayeredGrid.evaluations, avg])
 	if not s.board.floor_layout.is_empty():
 		check(LayeredGrid.evaluations>0,"shared grid evaluations measured")

@@ -2,6 +2,8 @@ class_name MovePlanner
 extends RefCounted
 ## Dijkstra over the MoveGrid: everywhere a figure can get to with `allowance`
 ## inches of movement, and distance fields for the bot.
+const FIELD_CACHE_LIMIT:=64
+static var field_builds:=0
 
 static func reach(grid: MoveGrid, from: Vector2, allowance: float) -> MoveReach:
 	var r := MoveReach.new()
@@ -32,13 +34,12 @@ static func reach(grid: MoveGrid, from: Vector2, allowance: float) -> MoveReach:
 ## standing against a wall has a field.
 static func distance_field(board: Board, target: Vector2) -> Dictionary:
 	var base := node_at(target)
-	if board.field_cache.has(base):
-		return board.field_cache[base]
-	if board.field_cache.size() > 64:
-		board.field_cache.clear()
+	# Fractional targets sharing a lattice cell can have distinct seed costs.
+	var key:=target
+	if board.field_cache.has(key):
+		return _cached_field(board,key)
 	var grid := MoveGrid.new(board)
 	var field := {}
-	board.field_cache[base] = field
 	var heap := MinHeap.new()
 	var linked := BoardTopology.linked(board)
 	# A free target seeds its own tile. Only inaccessible objectives
@@ -55,7 +56,24 @@ static func distance_field(board: Board, target: Vector2) -> Dictionary:
 					field[n] = c
 					heap.push(c, n)
 	RouteSearch.expand(grid,null,heap,field,{},INF,false,null,false,2 if linked else 0)
+	_store_field(board,key,field)
 	return field
+
+
+## Dictionary insertion order gives an LRU without another ownership cache.
+static func _cached_field(board: Board,key: Variant) -> Dictionary:
+	var field: Dictionary=board.field_cache[key]
+	board.field_cache.erase(key)
+	board.field_cache[key]=field
+	return field
+
+
+static func _store_field(board: Board,key: Variant,field: Dictionary) -> void:
+	board.field_cache.erase(key)
+	while board.field_cache.size()>=FIELD_CACHE_LIMIT:
+		board.field_cache.erase(board.field_cache.keys()[0])
+	board.field_cache[key]=field
+	field_builds+=1
 
 
 ## Nearest grid node to a point.
@@ -66,22 +84,38 @@ static func node_at(p: Vector2) -> Vector2i:
 
 ## Multi-source exit field avoids getting trapped against a wall near the table edge.
 static func exit_field(s: GameState,side: int=-1) -> Dictionary:
-	var key := "exit:" + s.scenario_special+":"+str(side)
-	if s.board.field_cache.has(key):
-		return s.board.field_cache[key]
 	var grid := MoveGrid.new(s.board)
-	var heap := MinHeap.new()
-	var field := {}
-	s.board.field_cache[key] = field
+	var seeds: Array[Vector2i]=[]
+	# Enumerate the half-inch perimeter strip, not the entire board.
+	# Preserve x-major seed order so equal-cost routes remain deterministic.
 	for x in grid.cols:
-		for y in grid.rows:
-			var node := Vector2i(x, y)
-			var at := MoveGrid.to_pos(node)
-			if TreasureRules.edge_distance(s.board, at) > Figure.BASE_RADIUS + 0.01 or not ScenarioObjectives.exit_allowed(s, at,side) or not grid.open(node):
-				continue
-			field[node] = 0.0
-			heap.push(0.0, node)
+		var edge_x:=minf(x*MoveGrid.STEP,s.board.size.x-x*MoveGrid.STEP)<=Figure.BASE_RADIUS+0.01
+		var ys: Array[int]=[]
+		if edge_x:
+			for y in grid.rows:
+				ys.append(y)
+		else:
+			for y in [0,1,grid.rows-2,grid.rows-1]:
+				if y>=0 and y<grid.rows and not ys.has(y):
+					ys.append(y)
+			ys.sort()
+		for y in ys:
+			var node:=Vector2i(x,y)
+			var at:=MoveGrid.to_pos(node)
+			if TreasureRules.edge_distance(s.board,at)<=Figure.BASE_RADIUS+0.01 and ScenarioObjectives.exit_allowed(s,at,side) and grid.open(node):
+				seeds.append(node)
+	# Exit permissions can change without any terrain mutation (e.g. tethers).
+	# Key by actual legal seeds, not just the scenario name.
+	var key:="exit:"+str(seeds)
+	if s.board.field_cache.has(key):
+		return _cached_field(s.board,key)
+	var heap:=MinHeap.new()
+	var field: Dictionary={}
+	for node in seeds:
+		field[node]=0.0
+		heap.push(0.0,node)
 	RouteSearch.expand(grid,null,heap,field,{},INF,false,null,false,0,true)
+	_store_field(s.board,key,field)
 	return field
 
 
