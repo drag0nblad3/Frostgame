@@ -9,16 +9,19 @@ static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowan
 	var a:=l.world(r.start)
 	# One fixed origin, geometry and occupancy for this exact reach query.
 	var ascents: Dictionary={}
+	var vertical_samples: Dictionary={}
 	for n in BattlePlacement.nodes(s.board,f.pos,allowance):
-		if n==r.start or not grid.open(n):
+		if n==r.start:
 			continue
 		var b:=l.world(n)
 		var cost:=a.distance_to(b)
-		if cost>allowance+0.001 or cost>=float(r.cost.get(n,INF))-0.001 or BattleBoundary.blocks_end(s.board.boundaries,l.point(n)):
+		# Reject destinations already reachable for the same or lower cost
+		# before dynamic occupancy, ward and boundary queries.
+		if cost>allowance+0.001 or cost>=float(r.cost.get(n,INF))-0.001 or not grid.open(n) or BattleBoundary.blocks_end(s.board.boundaries,l.point(n)):
 			continue
 		if RedKingBridge.crosses_void(s.board,f.pos,l.point(n)) or not grid.segment_allowed(a,b) or RedKingVeil.lethal(s,f.pos,l.point(n)):
 			continue
-		var route:=air_route(s,f,l,a,b,ascents)
+		var route:=air_route(s,f,l,a,b,ascents,vertical_samples)
 		if route.is_empty():
 			continue
 		if not r.prev.has(n):
@@ -26,7 +29,7 @@ static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowan
 		r.cost[n]=cost
 		r.air_paths[n]=route
 
-static func air_route(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3,ascents: Dictionary={}) -> PackedVector3Array:
+static func air_route(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3,ascents: Dictionary={},vertical_samples: Dictionary={}) -> PackedVector3Array:
 	# Ascend and descend in clear space, never through a ceiling. Charge
 	# endpoint distance; the clearance altitude has no climb surcharge.
 	var low:=maxf(a.y,b.y)+2.0
@@ -36,14 +39,14 @@ static func air_route(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector
 		var down:=Vector3(b.x,h,b.z)
 		var key:=Vector4(a.x,a.y,a.z,h)
 		if not ascents.has(key):
-			ascents[key]=_clear(s,f,l,a,up)
-		if not bool(ascents[key]) or not _clear(s,f,l,down,b):
+			ascents[key]=_clear(s,f,l,a,up,vertical_samples)
+		if not bool(ascents[key]) or not _clear(s,f,l,down,b,vertical_samples):
 			break
 		if _clear(s,f,l,up,down):
 			return PackedVector3Array([a,up,down,b])
 	return PackedVector3Array()
 
-static func _clear(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3) -> bool:
+static func _clear(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3,vertical_samples: Dictionary={}) -> bool:
 	# Conservative broad phase for continuous trajectory samples. A figure
 	# outside the expanded segment bounds cannot overlap any sample.
 	var nearby: Array[Figure]=[]
@@ -56,12 +59,29 @@ static func _clear(s: GameState,f: Figure,l: FloorLayout,a: Vector3,b: Vector3) 
 		if other.pos.x>=lo.x and other.pos.x<=hi.x and other.elevation>=lo.y and other.elevation<=hi.y and other.pos.y>=lo.z and other.pos.y<=hi.z:
 			nearby.append(other)
 	var steps:=maxi(1,ceili(a.distance_to(b)*4.0))
+	var vertical:=a.x==b.x and a.z==b.z
 	for i in range(steps+1):
 		var at:=a.lerp(b,float(i)/steps)
-		var p:=Vector2(at.x,at.z)
-		if not l.clearance(at,Figure.BASE_RADIUS,1.6) or ScenarioNull.field_at(s.board,p) or TerrainMagic.ward_blocks(s.board,f,p,at.y):
+		var clear: bool
+		# Ascents and descents retry overlapping vertical intervals at
+		# several heights. Only memoize exact sample coordinates within
+		# the unchanged reach query; never quantize the actual trajectory.
+		if vertical and vertical_samples.has(at):
+			clear=bool(vertical_samples[at])
+		else:
+			clear=_sample_clear(s,f,l,at,nearby)
+			if vertical and vertical_samples.size()<32768:
+				vertical_samples[at]=clear
+		if not clear:
 			return false
-		for other in nearby:
-			if absf(other.elevation-at.y)<0.5 and other.pos.distance_to(p)<Contact.OVERLAP:
-				return false
+	return true
+
+
+static func _sample_clear(s: GameState,f: Figure,l: FloorLayout,at: Vector3,nearby: Array[Figure]) -> bool:
+	var p:=Vector2(at.x,at.z)
+	if not l.clearance(at,Figure.BASE_RADIUS,1.6) or ScenarioNull.field_at(s.board,p) or TerrainMagic.ward_blocks(s.board,f,p,at.y):
+		return false
+	for other in nearby:
+		if absf(other.elevation-at.y)<0.5 and other.pos.distance_to(p)<Contact.OVERLAP:
+			return false
 	return true
