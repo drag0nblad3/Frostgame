@@ -334,9 +334,17 @@ func _animate_layered_move(v: FigureView,path: PackedVector3Array) -> void:
 	var t := create_tween()
 	for i in range(1,path.size()):
 		var destination := path[i]
-		var duration := maxf(0.01,path[i-1].distance_to(destination)*0.115)
-		t.tween_callback(v.face_toward.bind(destination))
+		var delta:=destination-path[i-1]
+		var duration := maxf(0.01,delta.length()*0.115)
+		# Preserve the exact authored trajectory. Slow visibly steep legs
+		# without adding artificial arc height or changing the landing.
+		if absf(delta.y)>0.3 and absf(delta.y)>Vector2(delta.x,delta.z).length():
+			duration*=1.35
+		if Vector2(delta.x,delta.z).length()>0.02:
+			t.tween_callback(v.face_toward.bind(destination))
 		t.tween_property(v,"position",destination,duration)
+		if i==path.size()-1 and delta.y< -0.3:
+			t.tween_callback(CombatVfx.sparks.bind(self,destination,Color("b7c8d3"),0.35,speed,0.08))
 	t.tween_callback(v.end_move)
 	_wait_for(t)
 
@@ -466,7 +474,7 @@ func build_treasures() -> void:
 			marker.add_child(label)
 		var height := state.board.height_at(token.pos)
 		if not token.surface_id.is_empty():
-			var layout := FloorLayout.from_dict(state.board.floor_layout)
+			var layout := state.board.floor_geometry()
 			var index := layout.index_of(token.surface_id)
 			if index>=0:
 				height=layout.surfaces[index].height_at(token.pos)

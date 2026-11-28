@@ -527,3 +527,20 @@ func set_performance(text: String) -> void:
 	_performance.visible=not text.is_empty()
 	if _performance.visible:
 		_performance.text=text
+
+
+## Area available for cinematic subjects after the phone-safe command dock
+## and top status text. Clamp to a sensible area during initial layout.
+func battlefield_rect() -> Rect2:
+	var rect:=PhoneSafeArea.safe_rect(get_viewport(),10)
+	if _objective.is_visible_in_tree():
+		var top:=clampf(_objective.get_global_rect().end.y+8.0,rect.position.y,rect.position.y+rect.size.y*0.32)
+		rect.size.y=rect.end.y-top
+		rect.position.y=top
+	if _dock.is_visible_in_tree():
+		var dock:=_dock.get_global_rect()
+		if not _combat_body.vertical:
+			rect.size.x=maxf(rect.size.x*0.45,minf(rect.size.x,dock.position.x-rect.position.x-8.0))
+		else:
+			rect.size.y=maxf(rect.size.y*0.38,minf(rect.size.y,dock.position.y-rect.position.y-8.0))
+	return rect

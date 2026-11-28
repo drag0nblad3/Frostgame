@@ -344,6 +344,7 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	player = EventPlayer.new()
 	player.state = state
 	player.camera_director.rig=_rig
+	player.camera_director.framing_area=hud.battlefield_rect
 	player.speed=BattleHud.PACE_SPEEDS[hud._pace]
 	player.camera_director.enabled=hud._cinematic
 	add_child(player)
@@ -386,6 +387,7 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	_update_status()
 	_dirty = true
 	_map_ms=float(Time.get_ticks_usec()-began)/1000.0
+	_terrain_ms=0.0
 	_last_bot_ms=0.0
 	print("Map load: %s playable scene attached %.1f ms"%[_active_scenario_id,_map_ms])
 
