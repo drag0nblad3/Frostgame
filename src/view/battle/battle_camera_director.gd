@@ -3,6 +3,7 @@ extends RefCounted
 ## Frames visible combatants only. A manual camera gesture always wins.
 var rig: CameraRig
 var enabled := false
+var framing_area: Callable
 var _saved: Dictionary={}
 var _revision := 0
 var _interrupted := false
@@ -13,14 +14,31 @@ func before(event: GameEvent,views: Dictionary) -> void:
 		finish()
 		return
 	var beat := BattlePresentation.beat(event)
-	if beat=="movement" or (beat=="context" and event.type in ["activate","end_activation","phase","turn_start","game_over"]):
+	if beat=="context" and event.type in ["activate","end_activation","phase","turn_start","game_over"]:
 		finish()
-	if beat!="action" or _interrupted:
+	if beat not in ["action","movement"] or _interrupted:
 		return
 	var a: FigureView=views.get(event.data.get("id",-1))
 	var b: FigureView=views.get(event.data.get("target",-1))
-	if not is_instance_valid(a) or not is_instance_valid(b) or not a.is_visible_in_tree() or not b.is_visible_in_tree():
+	if not is_instance_valid(a) or not a.is_visible_in_tree():
 		return
+	if event.type in ["fight","shoot","spell_shot"] and (not is_instance_valid(b) or not b.is_visible_in_tree()):
+		return
+	var points:=PackedVector3Array([a.global_position,a.global_position+Vector3.UP*1.6])
+	if is_instance_valid(b) and b.is_visible_in_tree():
+		points.append(b.global_position)
+		points.append(b.global_position+Vector3.UP*1.6)
+	# For visible movement only, frame a short destination, not a
+	# cross-board portal or a route to an unseen floor.
+	if beat=="movement":
+		if event.data.get("teleport",false):
+			return
+		var path: Variant=event.data.get("path")
+		if path is PackedVector3Array and path.size()>1 and path[-1].distance_to(a.global_position)<9.0 and absf(path[-1].y-a.global_position.y)<2.0:
+			points.append(path[-1])
+			points.append(path[-1]+Vector3.UP*1.6)
+		else:
+			return
 	if not _saved.is_empty() and rig.manual_revision!=_revision:
 		_saved.clear()
 		_interrupted=true
@@ -28,9 +46,10 @@ func before(event: GameEvent,views: Dictionary) -> void:
 	if _saved.is_empty():
 		_saved=rig.presentation_pose()
 		_revision=rig.manual_revision
-	var center := (a.global_position+b.global_position)*0.5+Vector3.UP*0.7
-	var distance := maxf(12.0,a.global_position.distance_to(b.global_position)*1.8+8.0)
-	rig.present_pose({"position":center,"distance":minf(distance,rig.max_distance),"pitch":rig.pitch})
+	var area:=rig.get_viewport().get_visible_rect()
+	if framing_area.is_valid():
+		area=framing_area.call()
+	rig.present_pose(rig.subject_pose(points,area))
 
 
 func finish() -> void:

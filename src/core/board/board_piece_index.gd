@@ -21,7 +21,12 @@ func _init(pieces: Array[TerrainPiece], size: Vector2) -> void:
 		var cell: Array[TerrainPiece] = []
 		_cells.append(cell)
 	for piece in pieces:
-		var r := piece.rect.grow(REACH)
+		var footprint:=piece.rect
+		# Radial rules use x diameter even when the authored z size differs.
+		if piece.circular or piece.kind.id in ["red_king_sinkhole_orb","reality_portal","reality_hoof"]:
+			var circle:=Rect2(piece.rect.get_center()-Vector2.ONE*piece.rect.size.x*0.5,Vector2.ONE*piece.rect.size.x)
+			footprint=footprint.merge(circle)
+		var r:=footprint.grow(REACH)
 		var lo := _coords(r.position)
 		var hi := _coords(r.end)
 		for x in range(lo.x, hi.x + 1):

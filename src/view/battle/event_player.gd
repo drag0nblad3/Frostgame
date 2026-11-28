@@ -197,9 +197,9 @@ func _play(e: GameEvent) -> void:
 			var a := _view(d["id"])
 			var b := _view(d["target"])
 			if int(d["winner"]) == int(d["target"]):
-				_animate_lunge(b,a,false,str(d.get("b_weapon","hand_weapon")),state.critical_hits and int(d.get("b_roll",0))==20)
+				_animate_lunge(b,a,false,str(d.get("b_weapon","hand_weapon")),state.critical_hits and int(d.get("b_roll",0))==20,int(d.get("a_dmg",0))>0)
 			else:
-				_animate_lunge(a,b,int(d["winner"])<0,str(d.get("a_weapon","hand_weapon")),state.critical_hits and int(d.get("a_roll",0))==20)
+				_animate_lunge(a,b,int(d["winner"])<0,str(d.get("a_weapon","hand_weapon")),state.critical_hits and int(d.get("a_roll",0))==20,int(d.get("b_dmg",0))>0)
 		"damage":
 			var v := _view(d["id"])
 			v.refresh(state.figure(d["id"]),int(d["health"]))
@@ -334,9 +334,17 @@ func _animate_layered_move(v: FigureView,path: PackedVector3Array) -> void:
 	var t := create_tween()
 	for i in range(1,path.size()):
 		var destination := path[i]
-		var duration := maxf(0.01,path[i-1].distance_to(destination)*0.115)
-		t.tween_callback(v.face_toward.bind(destination))
+		var delta:=destination-path[i-1]
+		var duration := maxf(0.01,delta.length()*0.115)
+		# Preserve the exact authored trajectory. Slow visibly steep legs
+		# without adding artificial arc height or changing the landing.
+		if absf(delta.y)>0.3 and absf(delta.y)>Vector2(delta.x,delta.z).length():
+			duration*=1.35
+		if Vector2(delta.x,delta.z).length()>0.02:
+			t.tween_callback(v.face_toward.bind(destination))
 		t.tween_property(v,"position",destination,duration)
+		if i==path.size()-1 and delta.y< -0.3:
+			t.tween_callback(CombatVfx.sparks.bind(self,destination,Color("b7c8d3"),0.35,speed,0.08))
 	t.tween_callback(v.end_move)
 	_wait_for(t)
 
@@ -391,13 +399,15 @@ func _animate_shot(from: FigureView,to: FigureView,magic: bool=false,spell: Stri
 	else:
 		t.tween_method(to.guard_pose,0.0,0.75,0.14)
 		t.tween_method(to.guard_pose,0.75,0.0,0.17)
+	if not damaging:
+		t.tween_callback(_float_text.bind(to,"NO DAMAGE",Color("c5d7e5"),0.9))
 	if spell == "elemental_ball" and damaging:
 		t.tween_callback(BattleEffects.pulse.bind(self,to.position+Vector3.UP*0.15,color,1.7))
 	t.tween_interval(0.5)
 	_wait_for(t)
 
 
-func _animate_lunge(a: FigureView,b: FigureView,tied: bool=false,weapon: String="hand_weapon",critical: bool=false) -> void:
+func _animate_lunge(a: FigureView,b: FigureView,tied: bool=false,weapon: String="hand_weapon",critical: bool=false,damaging: bool=true) -> void:
 	a.face_toward(b.position)
 	b.face_toward(a.position)
 	var home := a.position
@@ -413,8 +423,13 @@ func _animate_lunge(a: FigureView,b: FigureView,tied: bool=false,weapon: String=
 	t.tween_callback(CombatVfx.sparks.bind(self,impact,Color("ffe1a2") if critical else Color("cfdbe5"),1.1 if critical else 0.65,speed,0.45))
 	if critical:
 		t.tween_callback(CombatVfx.flash.bind(self,impact,Color("ffd58d"),0.8,speed))
+		t.tween_callback(_float_text.bind(a,"CRITICAL",Color("ffe1a2"),0.9))
+	elif tied:
+		t.tween_callback(_float_text.bind(b,"TIE",Color("d4e1e8"),0.9))
+	elif not damaging:
+		t.tween_callback(_float_text.bind(b,"NO DAMAGE",Color("c5d7e5"),0.9))
 	t.tween_method(b.guard_pose,1.0,0.0,0.06)
-	t.tween_method(b.recoil_pose, 0.0, 0.35 if tied else 1.0, 0.12)
+	t.tween_method(b.recoil_pose, 0.0, 0.35 if tied or not damaging else 1.0, 0.12)
 	t.parallel().tween_property(a, "position", home, 0.20)
 	t.parallel().tween_method(a.attack_pose, 1.0, 0.0, 0.20)
 	t.tween_method(b.recoil_pose, 0.35 if tied else 1.0, 0.0, 0.18)
@@ -422,7 +437,7 @@ func _animate_lunge(a: FigureView,b: FigureView,tied: bool=false,weapon: String=
 	_wait_for(t)
 
 
-func _float_text(v: FigureView, text: String, color: Color = Color(1, 0.35, 0.3)) -> void:
+func _float_text(v: FigureView, text: String, color: Color = Color(1, 0.35, 0.3),hold: float=DAMAGE_HOLD) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -435,8 +450,8 @@ func _float_text(v: FigureView, text: String, color: Color = Color(1, 0.35, 0.3)
 	l.position = v.position + Vector3(0, v.body_height() + 1.5, 0)
 	var t := create_tween()
 	t.tween_interval(0.45)
-	t.tween_property(l,"position:y",l.position.y+1.2,DAMAGE_HOLD-0.45)
-	t.parallel().tween_property(l,"modulate:a",0.0,0.45).set_delay(DAMAGE_HOLD-0.9)
+	t.tween_property(l,"position:y",l.position.y+1.2,hold-0.45)
+	t.parallel().tween_property(l,"modulate:a",0.0,0.45).set_delay(maxf(0.0,hold-0.9))
 	t.tween_callback(l.queue_free)
 	_wait_for(t)
 
@@ -466,7 +481,7 @@ func build_treasures() -> void:
 			marker.add_child(label)
 		var height := state.board.height_at(token.pos)
 		if not token.surface_id.is_empty():
-			var layout := FloorLayout.from_dict(state.board.floor_layout)
+			var layout := state.board.floor_geometry()
 			var index := layout.index_of(token.surface_id)
 			if index>=0:
 				height=layout.surfaces[index].height_at(token.pos)

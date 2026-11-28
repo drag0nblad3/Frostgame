@@ -3,6 +3,7 @@ extends Node3D
 ## Visualize the authored volumes and floor surfaces without modifying rules.
 var upper_nodes: Array[Node3D] = []
 var _cut_height:=INF
+var _bridges: Dictionary={}
 
 
 func build(layout: FloorLayout,include_ground: bool=true,scenario: String="") -> void:
@@ -10,9 +11,10 @@ func build(layout: FloorLayout,include_ground: bool=true,scenario: String="") ->
 		remove_child(child)
 		child.queue_free()
 	upper_nodes.clear()
+	_bridges.clear()
 	for s in layout.surfaces:
 		if s.id.begins_with("bridge:"):
-			_bridge(s)
+			continue
 		elif s.id=="stairs" or s.id.begins_with("stair_") and not is_equal_approx(s.level,s.end_level):
 			_stairs(s)
 		elif s.id=="street" and include_ground:
@@ -74,15 +76,46 @@ func build(layout: FloorLayout,include_ground: bool=true,scenario: String="") ->
 			continue
 		if solid.position.y>0.1:
 			continue
-		for i in range(1,5):
+		var courses:=2 if GraphicsQuality.mode()==0 else (3 if GraphicsQuality.mode()==1 else 5)
+		var strips: Array[Transform3D]=[]
+		var size:=Vector3(solid.size.x+0.035,0.035,solid.size.z+0.035)
+		for i in range(1,courses):
 			var p := solid.get_center()
-			p.y=solid.position.y+solid.size.y*float(i)/5.0
-			var course:=_box(p,Vector3(solid.size.x+0.035,0.035,solid.size.z+0.035),Color(0.23,0.32,0.39),false)
-			course.set_meta("cut_height",solid.position.y)
-			course.set_meta("occlusion_bounds",solid)
+			p.y=solid.position.y+solid.size.y*float(i)/float(courses)
+			strips.append(Transform3D(Basis.IDENTITY.scaled(size),p))
+		var course:=_box_batch(strips,Color(0.23,0.32,0.39))
+		course.set_meta("cut_height",solid.position.y)
+		course.set_meta("occlusion_bounds",solid)
+
+	sync_bridges(layout)
 
 
-func _bridge(s: FloorSurface) -> void:
+## The bridge is independent of static masonry. Keep its node until its
+## authored footprint or heights actually change.
+func sync_bridges(layout: FloorLayout) -> void:
+	var wanted: Dictionary={}
+	for s in layout.surfaces:
+		if s.id.begins_with("bridge:"):
+			wanted[s.id]=s
+	for id in _bridges.keys():
+		var entry: Dictionary=_bridges[id]
+		if not wanted.has(id) or entry["key"]!=_bridge_key(wanted[id]):
+			var node: Node3D=entry["node"]
+			upper_nodes.erase(node)
+			remove_child(node)
+			node.queue_free()
+			_bridges.erase(id)
+	for id in wanted:
+		if not _bridges.has(id):
+			var s: FloorSurface=wanted[id]
+			_bridges[id]={"key":_bridge_key(s),"node":_bridge(s)}
+
+
+static func _bridge_key(s: FloorSurface) -> Array:
+	return [s.rect,s.level,s.end_level,s.axis_y]
+
+
+func _bridge(s: FloorSurface) -> MeshInstance3D:
 	var a := Vector3(s.rect.get_center().x,s.level,s.rect.get_center().y)
 	var b := Vector3(s.rect.get_center().x,s.end_level,s.rect.get_center().y)
 	if s.axis_y:
@@ -103,6 +136,7 @@ func _bridge(s: FloorSurface) -> void:
 	node.position=(a+b)*0.5-Vector3.UP*0.035
 	node.look_at(b-Vector3.UP*0.035,Vector3.UP)
 	upper_nodes.append(node)
+	return node
 
 
 func _stairs(s: FloorSurface) -> void:
@@ -133,10 +167,12 @@ func _deck_edge(solid: AABB) -> void:
 	var y := solid.end.y-0.015
 	var center := solid.get_center()
 	var color := Color(0.74,0.82,0.86)
+	var strips: Array[Transform3D]=[]
 	for z: float in [solid.position.z+0.09,solid.end.z-0.09]:
-		_box(Vector3(center.x,y,z),Vector3(solid.size.x,0.03,0.18),color,true)
+		strips.append(Transform3D(Basis.IDENTITY.scaled(Vector3(solid.size.x,0.03,0.18)),Vector3(center.x,y,z)))
 	for x: float in [solid.position.x+0.09,solid.end.x-0.09]:
-		_box(Vector3(x,y,center.z),Vector3(0.18,0.03,solid.size.z),color,true)
+		strips.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.18,0.03,solid.size.z)),Vector3(x,y,center.z)))
+	upper_nodes.append(_box_batch(strips,color))
 
 
 func _box(at: Vector3,size: Vector3,color: Color,upper: bool) -> MeshInstance3D:
@@ -183,3 +219,26 @@ func apply_camera(camera_at: Vector3,focus: Variant) -> void:
 func show_upper(on: bool) -> void:
 	for n in upper_nodes:
 		n.visible=on
+
+
+## Keep one visibility group per wall/deck, not a global batch that would
+## prevent independent architectural cutaways. No collision geometry.
+func _box_batch(transforms: Array[Transform3D],color: Color) -> MultiMeshInstance3D:
+	var mesh:=BoxMesh.new()
+	mesh.size=Vector3.ONE
+	mesh.material=BoardView.shared_mat(color,0.92)
+	var instances:=MultiMesh.new()
+	instances.transform_format=MultiMesh.TRANSFORM_3D
+	instances.mesh=mesh
+	instances.instance_count=transforms.size()
+	var bounds:=AABB()
+	for i in transforms.size():
+		instances.set_instance_transform(i,transforms[i])
+		var piece:=transforms[i]*AABB(-Vector3.ONE*0.5,Vector3.ONE)
+		bounds=piece if i==0 else bounds.merge(piece)
+	instances.custom_aabb=bounds
+	var node:=MultiMeshInstance3D.new()
+	node.multimesh=instances
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node

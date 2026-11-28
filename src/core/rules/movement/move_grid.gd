@@ -5,8 +5,7 @@ extends RefCounted
 ## stop the move on contact).
 
 const STEP := 0.5
-## Squared distance past which another base can neither block nor stop a move.
-const REACH_SQ := (Contact.CONTACT + 0.001) * (Contact.CONTACT + 0.001)
+const REACH_SQ := 1.002*1.002
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
@@ -67,9 +66,10 @@ func _open(n: Vector2i) -> bool:
 	if not board.can_stand(p, Figure.BASE_RADIUS) or TerrainMagic.ward_blocks(board, mover, p) or BattleBoundary.blocks_position(board.boundaries,p,mover):
 		return false
 	var height := board.height_at(p)
+	if board.has_water and Swimming.avoids_deep(board,mover,p,height):
+		return false
 	for o in others:
-		# Nothing beyond base contact can block (see MovementContact.blocks).
-		if o.pos.distance_squared_to(p) > REACH_SQ:
+		if not BoardTopology.linked(board) and o.pos.distance_squared_to(p)>maxf(REACH_SQ,(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)):
 			continue
 		if MovementContact.blocks(mover,o,others,p,height,running):
 			return false
@@ -85,21 +85,21 @@ func stops(n: Vector2i) -> bool:
 		return true
 	var height := board.height_at(p)
 	for o in others:
-		if o.side != mover.side and o.pos.distance_squared_to(p) <= REACH_SQ and Contact.touches_position(o,p,height):
+		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height):
 			return true
 	return false
 
 
 ## Cost in inches of stepping a→b: rough terrain counts double.
 func step_cost(a: Vector2i, b: Vector2i) -> float:
-	var i := _step_index(a, b)
-	if mover==null and others.is_empty() and i >= 0:
-		var cache := board.static_step_cache
-		if i < cache.size() and cache[i] >= 0.0:
+	var i:=_step_index(a,b)
+	if mover==null and others.is_empty() and i>=0:
+		var cache:=board.static_step_cache
+		if i<cache.size() and cache[i]>=0.0:
 			return cache[i]
-		var cost := segment_cost(to_pos(a),to_pos(b),i)
-		if i < cache.size():
-			board.static_step_cache[i] = cost
+		var cost:=segment_cost(to_pos(a),to_pos(b),i)
+		if i<cache.size():
+			board.static_step_cache[i]=cost
 		return cost
 	return segment_cost(to_pos(a),to_pos(b),i)
 
@@ -112,13 +112,13 @@ func _step_index(a: Vector2i, b: Vector2i) -> int:
 	return -1 if d < 0 else (a.x * rows + a.y) * 8 + d
 
 
-## `slot` is the lattice step index (see _step_index) when pa→pb is a grid
-## step; the terrain part of its cost is then kept on the board.
-func segment_cost(pa: Vector2, pb: Vector2, slot: int = -1) -> float:
+func segment_cost(pa: Vector2, pb: Vector2,slot: int=-1) -> float:
 	if BattleBoundary.blocks_segment(board.boundaries,pa,pb,"movement",mover):
 		return INF
 	var mid := (pa + pb) * 0.5
 	if not board.can_stand(mid, Figure.BASE_RADIUS) or TerrainMagic.ward_blocks(board, mover, mid):
+		return INF
+	if board.has_water and Swimming.avoids_deep(board,mover,mid,board.height_at(mid)):
 		return INF
 	if running:
 		if not MovementContact.run_clear(mover,others,pa,pb,board.height_at(mid)):
@@ -133,21 +133,18 @@ func segment_cost(pa: Vector2, pb: Vector2, slot: int = -1) -> float:
 	return _terrain_cost(pa,pb,slot,false)
 
 
-## Terrain-only travel cost. It depends on the mover only through levitation
-## and expert climbing, so lattice steps are cached per combination of those.
-func _terrain_cost(pa: Vector2, pb: Vector2, slot: int, run: bool) -> float:
-	var levitate := run or (mover != null and mover.levitates())
-	var expert := mover != null and mover.def.traits.has("expert_climber")
-	var k := board.travel_slot((1 if levitate else 0) + (2 if expert else 0), slot) if slot >= 0 and slot < board.static_step_cache.size() else -1
-	if k >= 0 and board.travel_step_cache[k] >= 0.0:
+func _terrain_cost(pa: Vector2,pb: Vector2,slot: int,run: bool) -> float:
+	var levitate:=run or (mover!=null and mover.levitates())
+	var expert:=mover!=null and mover.def.traits.has("expert_climber")
+	var k:=board.travel_slot(int(levitate)+2*int(expert),slot) if not board.has_water and slot>=0 and slot<board.static_step_cache.size() else -1
+	if k>=0 and board.travel_step_cache[k]>=0.0:
 		return board.travel_step_cache[k]
 	var cost: float
 	if board.has_ground_profiles or board.has_ramps:
-		cost = TerrainTravel.cost(board,pa,pb,mover,run)
+		cost=TerrainTravel.cost(board,pa,pb,mover,run)
 	else:
-		# Ramps are handled by TerrainTravel above (has_ramps), so none can be here.
-		var multiplier := 1.0 if levitate else board.move_mult_at((pa + pb) * 0.5)
-		cost = pa.distance_to(pb) * multiplier + board.climb_cost(pa, pb, mover)
-	if k >= 0:
-		board.travel_step_cache[k] = cost
+		var multiplier:=1.0 if levitate else board.move_mult_at((pa+pb)*0.5,mover)
+		cost=pa.distance_to(pb)*multiplier+board.climb_cost(pa,pb,mover)
+	if k>=0:
+		board.travel_step_cache[k]=cost
 	return cost

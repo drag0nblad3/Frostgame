@@ -11,6 +11,8 @@ var pieces: Array[TerrainPiece] = []
 var floor_layout := {}
 var _floor_geometry: FloorLayout
 var _floor_geometry_hash := 0
+## Directional terrain-only edge costs, separated by movement traits.
+var floor_step_costs: Dictionary={}
 ## Serialized rule boundaries; ordinary battlefields have none.
 var boundaries: Array[Dictionary]=[]
 ## Directed links between edge segments and their destination centers.
@@ -30,7 +32,9 @@ var void_regions: Array[Rect2]=[]
 func floor_geometry() -> FloorLayout:
 	var revision:=floor_layout.hash()
 	if _floor_geometry==null or revision!=_floor_geometry_hash:
+		floor_step_costs.clear()
 		_floor_geometry=FloorLayout.from_dict(floor_layout)
+		_floor_geometry.prepare_coarse_navigation()
 		_floor_geometry_hash=revision
 	return _floor_geometry
 
@@ -56,7 +60,13 @@ func pieces_at(p: Vector2) -> Array[TerrainPiece]:
 
 
 ## Movement cost multiplier at a point (the worst piece there).
-func move_mult_at(p: Vector2) -> float:
+func move_mult_at(p: Vector2,mover: Figure=null) -> float:
+	if has_water and (Swimming.immune(mover) or absf(height_at(p)-ground_height_at(p))>=0.5):
+		var result:=1.0
+		for piece in pieces_at(p):
+			if piece.kind.id not in ["deep_water","shallow_water"]:
+				result=maxf(result,piece.kind.move_mult)
+		return result
 	var i := _lattice(p)
 	if i >= 0 and _mult_cache[i] >= 0.0:
 		return _mult_cache[i]
@@ -90,15 +100,15 @@ var _lattice_cols := 0
 var _lattice_size := Vector2.ZERO
 ## Distance-field step costs (no mover) by node index * 8 + direction.
 var static_step_cache := PackedFloat64Array()
-## Mover-specific terrain step costs: four blocks (levitate/expert variants,
-## see MoveGrid._terrain_cost), each indexed like static_step_cache.
+## Terrain step costs by levitation/expert variant. Water boards retain
+## uncached mover-dependent travel because immunity affects terrain cost.
 var travel_step_cache := PackedFloat64Array()
-## Coarse spatial index for pieces_near(); rebuilt after invalidation.
 var _piece_index: BoardPieceIndex
-## Bot distance fields by target node (see MovePlanner.distance_field).
+## Bounded LRU bot distance fields by precise target or permitted exit seeds.
 var field_cache := {}
 ## Shared terrain-only open-node answers for repeated AI distance fields.
 var static_open_cache := {}
+var has_water := false
 var has_ground_profiles := false
 var has_ramps := false
 var _ground_profiles: Array[TerrainPiece]=[]
@@ -119,6 +129,7 @@ func _lattice(p: Vector2) -> int:
 
 
 func _reset_caches() -> void:
+	field_cache.clear()
 	static_open_cache.clear()
 	_lattice_size = size
 	_lattice_cols = int(size.x * 4.0) + 1
@@ -134,33 +145,31 @@ func _reset_caches() -> void:
 	static_step_cache = PackedFloat64Array()
 	static_step_cache.resize((int(size.x / 0.5) + 1) * (int(size.y / 0.5) + 1) * 8)
 	static_step_cache.fill(-1.0)
-	travel_step_cache = PackedFloat64Array()
-	_piece_index = null
+	travel_step_cache=PackedFloat64Array()
+	_piece_index=null
 
 
-## Every piece within BoardPieceIndex.REACH of `p` (and maybe a few more), in board order.
 func pieces_near(p: Vector2) -> Array[TerrainPiece]:
-	if _lattice_size != size:
+	if _lattice_size!=size:
 		_reset_caches()
-	if _piece_index == null:
-		_piece_index = BoardPieceIndex.new(pieces, size)
+	if _piece_index==null:
+		_piece_index=BoardPieceIndex.new(pieces,size)
 	return _piece_index.near(p)
 
 
-## Flat slot for a cached terrain step cost, allocating on first use.
-func travel_slot(variant: int, step: int) -> int:
-	if _lattice_size != size:
+func travel_slot(variant: int,step: int) -> int:
+	if _lattice_size!=size:
 		_reset_caches()
 	if travel_step_cache.is_empty():
-		travel_step_cache.resize(static_step_cache.size() * 4)
+		travel_step_cache.resize(static_step_cache.size()*4)
 		travel_step_cache.fill(-1.0)
-	return variant * static_step_cache.size() + step
+	return variant*static_step_cache.size()+step
 
 
 func _can_stand(p: Vector2, radius: float) -> bool:
 	if not contains(p, radius) or over_void(p,radius):
 		return false
-	for piece in (pieces_near(p) if radius <= BoardPieceIndex.REACH else pieces):
+	for piece in (pieces_near(p) if radius<=BoardPieceIndex.REACH else pieces):
 		if piece.kind.id in ["red_king_sinkhole_orb","reality_portal","reality_hoof"]:
 			if p.distance_to(piece.rect.get_center())<piece.rect.size.x*0.5+radius-0.001:
 				return false
@@ -236,11 +245,14 @@ func climb_cost(a: Vector2, b: Vector2, climber: Figure = null) -> float:
 
 
 func invalidate_terrain() -> void:
+	floor_step_costs.clear()
+	has_water=false
 	has_ground_profiles = false
 	has_ramps = false
 	_ground_profiles.clear()
 	ground_max=0.0
 	for piece in pieces:
+		has_water=has_water or piece.kind.id in ["deep_water","shallow_water"]
 		has_ground_profiles = has_ground_profiles or piece.kind.ground_surface
 		has_ramps = has_ramps or piece.ramp
 		if piece.kind.ground_surface:

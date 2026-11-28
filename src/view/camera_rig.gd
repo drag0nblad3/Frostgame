@@ -213,3 +213,38 @@ func present_pose(pose: Dictionary) -> void:
 		distance=lerpf(from["distance"],pose["distance"],weight)
 		pitch=lerpf(from["pitch"],pose["pitch"],weight)
 		_apply(),0.0,1.0,0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Fit a small set of visible world points using the current orbit direction
+## and the unobstructed screen area, not the full viewport. No rules access.
+func subject_pose(points: PackedVector3Array,area: Rect2) -> Dictionary:
+	if points.is_empty():
+		return presentation_pose()
+	return fitted_pose(points,area,get_viewport().get_visible_rect(),camera.fov,yaw,pitch,min_distance,max_distance)
+
+
+static func fitted_pose(points: PackedVector3Array,area: Rect2,viewport: Rect2,fov: float,orbit: float,incline: float,minimum: float,maximum: float) -> Dictionary:
+	if points.is_empty():
+		return {}
+	var normal:=Vector3(sin(orbit)*cos(incline),sin(incline),cos(orbit)*cos(incline))
+	var right:=Vector3(cos(orbit),0,-sin(orbit))
+	var up:=normal.cross(right).normalized()
+	var center:=Vector3.ZERO
+	for point in points:
+		center+=point
+	center/=float(points.size())
+	var vertical:=tan(deg_to_rad(fov*0.5))
+	var horizontal:=vertical*viewport.size.x/maxf(1.0,viewport.size.y)
+	var fraction:=Vector2(maxf(0.25,area.size.x/maxf(1.0,viewport.size.x)),maxf(0.25,area.size.y/maxf(1.0,viewport.size.y)))
+	var fit:=maxf(12.0,minimum)
+	for point in points:
+		var delta:=point-center
+		var depth:=delta.dot(normal)
+		fit=maxf(fit,depth+(absf(delta.dot(right))+1.1)/maxf(0.01,horizontal*fraction.x*0.86))
+		fit=maxf(fit,depth+(absf(delta.dot(up))+1.1)/maxf(0.01,vertical*fraction.y*0.86))
+	fit=clampf(fit,minimum,maximum)
+	var shift:=(area.get_center()-viewport.get_center())/Vector2(maxf(1.0,viewport.size.x),maxf(1.0,viewport.size.y))*2.0
+	# Move the orbit center opposite the desired screen displacement.
+	center-=right*shift.x*fit*horizontal
+	center+=up*shift.y*fit*vertical
+	return {"position":center,"distance":fit,"pitch":incline}
