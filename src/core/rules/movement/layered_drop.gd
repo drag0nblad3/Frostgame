@@ -56,7 +56,10 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 				continue
 			ledges.append(ledge)
 		if rank.is_valid() and budget>0 and ledges.size()>budget:
-			ledges.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return float(rank.call(layout.world(a)))+float(reach.cost[a])*0.2<float(rank.call(layout.world(b)))+float(reach.cost[b])*0.2)
+			var scores: Dictionary={}
+			for ledge in ledges:
+				scores[ledge]=float(rank.call(layout.world(ledge)))+float(reach.cost[ledge])*0.2
+			ledges.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
 			ledges=ledges.slice(0,budget)
 		for ledge in ledges:
 			var approach_cost:=float(reach.cost[ledge])

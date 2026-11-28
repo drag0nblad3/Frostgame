@@ -13,6 +13,9 @@ var _open_cache := {}
 var memoize_edges:=false
 var _edge_cache: Dictionary={}
 var _stop_cache: Dictionary={}
+## Exact fall destinations, including blocked first supports, for this
+## unchanged compound movement query only.
+var landing_cache: Dictionary={}
 ## Contact neighborhoods are fixed over a single movement query.
 var _nearby: Dictionary={}
 const NO_FIGURES: Array[Figure]=[]
@@ -22,6 +25,7 @@ var running := false:
 			_open_cache.clear()
 			_edge_cache.clear()
 			_stop_cache.clear()
+			landing_cache.clear()
 		running=value
 var board: Board
 var _shared_costs:=false

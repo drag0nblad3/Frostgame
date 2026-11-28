@@ -5,12 +5,24 @@ extends RefCounted
 
 
 static func landing(layout: FloorLayout,grid: LayeredGrid,at: Vector2,above: float) -> Variant:
+	var key:=Vector3(at.x,above,at.y)
+	if grid.memoize_edges and grid.layout==layout and grid.landing_cache.has(key):
+		return grid.landing_cache[key]
+	var result: Variant=_find_landing(layout,grid,at,above)
+	if grid.memoize_edges and grid.layout==layout and grid.landing_cache.size()<4096:
+		grid.landing_cache[key]=result
+	return result
+
+
+static func _find_landing(layout: FloorLayout,grid: LayeredGrid,at: Vector2,above: float) -> Variant:
 	var best: Variant = null
 	var height := -INF
-	for surface in layout.surfaces:
+	var xy:=MovePlanner.node_at(at)
+	for i in layout.surfaces.size():
+		var surface:=layout.surfaces[i]
 		if surface.id.begins_with("climb:"):
 			continue
-		var n := layout.node(surface.id,at)
+		var n:=Vector3i(xy.x,xy.y,i)
 		if not layout.contains(n) or surface.height_at(at)>=above-0.001:
 			continue
 		var h := layout.height(n)

@@ -774,3 +774,35 @@ func test_chained_fall_preview_matches_rule_damage_without_mutation() -> void:
 	check_eq(f.health,hp)
 	check_eq(c.dice._rng.state,rng)
 	check_eq(f.actions_left,2)
+
+func test_compound_fall_cache_preserves_first_support_and_occupancy() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0},{"id":"deck","rect":[6,6,6,6],"level":2}]}
+	var f:=fig("thug",0,Vector2(5,5))
+	var other:=fig("thug",1,Vector2(8,8))
+	f.surface_id="street"
+	other.surface_id="deck"
+	other.elevation=2.0
+	var c:=make_game(b,[f,other],Dice.new(1))
+	var l:=b.floor_geometry()
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	grid.memoize_edges=true
+	var at:=Vector2(8,8)
+	var key:=Vector3(8,5,8)
+	check(LayeredFall.landing(l,grid,at,5.0)==null,"occupied higher support blocks descent")
+	check(grid.landing_cache.has(key),"blocked landing also cached")
+	check(LayeredFall.landing(l,grid,at,5.0)==null)
+	var fresh:=LayeredGrid.new(l,f,c.state.figures)
+	check_eq(LayeredFall.landing(l,fresh,Vector2(9,9),5.0),LayeredFall.landing(l,grid,Vector2(9,9),5.0))
+	grid.running=true
+	check(grid.landing_cache.is_empty())
+	other.pos=Vector2(10,10)
+	var changed:=LayeredGrid.new(l,f,c.state.figures)
+	changed.memoize_edges=true
+	check_eq(LayeredFall.landing(l,changed,at,5.0),l.node("deck",at))
+	check_eq(LayeredFall.landing(l,changed,at,1.0),l.node("street",at))
+	b.floor_layout["surfaces"].pop_back()
+	var revised:=b.floor_geometry()
+	var updated:=LayeredGrid.new(revised,f,c.state.figures)
+	updated.memoize_edges=true
+	check_eq(LayeredFall.landing(revised,updated,at,5.0),revised.node("street",at))

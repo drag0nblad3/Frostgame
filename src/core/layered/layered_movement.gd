@@ -544,7 +544,10 @@ static func chain_aerial(c: GameController,base: Dictionary,shared_grid: Layered
 	var allowance:=MoveRules.allowance(f)
 	var seeds: Array=base.keys()
 	if rank.is_valid() and budget>0 and seeds.size()>budget:
-		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return float(rank.call(layout.world(a)))+float(base[a]["cost"])*0.2<float(rank.call(layout.world(b)))+float(base[b]["cost"])*0.2)
+		var scores: Dictionary={}
+		for landing: Vector3i in seeds:
+			scores[landing]=float(rank.call(layout.world(landing)))+float(base[landing]["cost"])*0.2
+		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
 		seeds=seeds.slice(0,budget)
 	for landing: Vector3i in seeds:
 		var first: Dictionary=base[landing]
