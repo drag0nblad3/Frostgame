@@ -80,13 +80,17 @@ static func best_legal_shot(c: GameController,f: Figure) -> Figure:
 static func shooting_spot(s: GameState, f: Figure, r: MoveReach) -> Dictionary:
 	var best := {}
 	var best_v := 0.0
+	var candidates: Array[Figure]=[]
+	for t in s.figures:
+		if t.side!=f.side and t.in_play() and not RingworldBot.protected_key(s,f,t):
+			candidates.append(t)
+	if candidates.is_empty():
+		return best
 	for n: Vector2i in BotPreference.positions(s,f,r.nodes()):
 		var at := MoveGrid.to_pos(n)
 		if _touches_enemy(s, f, at):
 			continue
-		for t in s.figures:
-			if t.side == f.side or not t.in_play() or RingworldBot.protected_key(s,f,t):
-				continue
+		for t in candidates:
 			if not Shooting.possible_from(s.board, s.figures, f, at, t):
 				continue
 			var v: float = shot_value(s, f, at, t)*BotPreference.appeal(s,f,t.id,"shot") - r.cost[n] * 0.01
@@ -98,15 +102,27 @@ static func shooting_spot(s: GameState, f: Figure, r: MoveReach) -> Dictionary:
 
 ## Reachable node touching an enemy, as {node, target}; weakest enemy, then shortest move.
 static func charge_spot(s: GameState, f: Figure, r: MoveReach) -> Dictionary:
+	# Eligibility and personal preferences depend on the unchanged decision
+	# state, not the candidate destination. Evaluate them once per opponent.
+	var candidates: Array[Dictionary]=[]
+	for t in s.figures:
+		if t.side==f.side or not t.in_play() or RingworldBot.protected_key(s,f,t) or t.ring_side!=f.ring_side or not IllusionRules.visible_to(s.figures,f,t):
+			continue
+		candidates.append({"target":t,"base":t.health*10.0/BotPreference.appeal(s,f,t.id,"charge"),"penalty":0.0 if can_harm(f,t,f.melee) else 1000.0,"priority":RedKingTethers.pylon(t) or RedKingRingworld.key_master(t) or RedKingMadMan.is_ryce(t)})
 	var best := {}
+	if candidates.is_empty():
+		return best
 	var best_score := INF
+	# Retain node-major order and strict comparison for deterministic ties.
 	for n: Vector2i in r.nodes():
 		var at := MoveGrid.to_pos(n)
-		for t in s.figures:
-			if t.side == f.side or not t.in_play() or RingworldBot.protected_key(s,f,t) or t.ring_side!=f.ring_side or not IllusionRules.visible_to(s.figures, f, t) or not Contact.touching(at, t.pos) or absf(s.board.height_at(at) - t.elevation) >= 0.5:
+		var height:=s.board.height_at(at)
+		for candidate in candidates:
+			var t: Figure=candidate["target"]
+			if not Contact.touching(at,t.pos) or absf(height-t.elevation)>=0.5:
 				continue
-			var score: float = t.health * 10.0 / BotPreference.appeal(s,f,t.id,"charge") + r.cost[n] + (0.0 if can_harm(f, t, f.melee) else 1000.0)
-			if RedKingTethers.pylon(t) or RedKingRingworld.key_master(t) or RedKingMadMan.is_ryce(t):
+			var score: float=candidate["base"]+r.cost[n]+candidate["penalty"]
+			if candidate["priority"]:
 				score-=50.0
 			if score < best_score:
 				best_score = score
