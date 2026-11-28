@@ -413,6 +413,8 @@ func _deployment_complete() -> void:
 
 ## Plays one bot activation for whichever side is to move.
 func step() -> void:
+	if _terrain_pending or _bots.busy():
+		return
 	if is_instance_valid(_deployment_panel) or ModalInput.blocked():
 		return
 	if controller.state.over or not player.idle() or controller.awaiting_reaction():
@@ -440,6 +442,8 @@ func _collect_bot_turn() -> void:
 	for event in _bots.take_events():
 		player.push(event)
 		_on_event(event)
+	if _terrain_pending:
+		call_deferred("_sync_terrain")
 	_update_status()
 
 
@@ -735,6 +739,8 @@ func _notification(what: int) -> void:
 
 
 func _sync_terrain() -> void:
+	if not _terrain_pending or _bots.busy():
+		return
 	_terrain_pending=false
 	if is_inside_tree() and controller!=null:
 		var started:=Time.get_ticks_usec()

@@ -3,6 +3,7 @@ extends Node3D
 ## Visualize the authored volumes and floor surfaces without modifying rules.
 var upper_nodes: Array[Node3D] = []
 var _cut_height:=INF
+var _bridges: Dictionary={}
 
 
 func build(layout: FloorLayout,include_ground: bool=true,scenario: String="") -> void:
@@ -10,9 +11,10 @@ func build(layout: FloorLayout,include_ground: bool=true,scenario: String="") ->
 		remove_child(child)
 		child.queue_free()
 	upper_nodes.clear()
+	_bridges.clear()
 	for s in layout.surfaces:
 		if s.id.begins_with("bridge:"):
-			_bridge(s)
+			continue
 		elif s.id=="stairs" or s.id.begins_with("stair_") and not is_equal_approx(s.level,s.end_level):
 			_stairs(s)
 		elif s.id=="street" and include_ground:
@@ -85,8 +87,35 @@ func build(layout: FloorLayout,include_ground: bool=true,scenario: String="") ->
 		course.set_meta("cut_height",solid.position.y)
 		course.set_meta("occlusion_bounds",solid)
 
+	sync_bridges(layout)
 
-func _bridge(s: FloorSurface) -> void:
+
+## The bridge is independent of static masonry. Keep its node until its
+## authored footprint or heights actually change.
+func sync_bridges(layout: FloorLayout) -> void:
+	var wanted: Dictionary={}
+	for s in layout.surfaces:
+		if s.id.begins_with("bridge:"):
+			wanted[s.id]=s
+	for id in _bridges.keys():
+		var entry: Dictionary=_bridges[id]
+		if not wanted.has(id) or entry["key"]!=_bridge_key(wanted[id]):
+			var node: Node3D=entry["node"]
+			upper_nodes.erase(node)
+			remove_child(node)
+			node.queue_free()
+			_bridges.erase(id)
+	for id in wanted:
+		if not _bridges.has(id):
+			var s: FloorSurface=wanted[id]
+			_bridges[id]={"key":_bridge_key(s),"node":_bridge(s)}
+
+
+static func _bridge_key(s: FloorSurface) -> Array:
+	return [s.rect,s.level,s.end_level,s.axis_y]
+
+
+func _bridge(s: FloorSurface) -> MeshInstance3D:
 	var a := Vector3(s.rect.get_center().x,s.level,s.rect.get_center().y)
 	var b := Vector3(s.rect.get_center().x,s.end_level,s.rect.get_center().y)
 	if s.axis_y:
@@ -107,6 +136,7 @@ func _bridge(s: FloorSurface) -> void:
 	node.position=(a+b)*0.5-Vector3.UP*0.035
 	node.look_at(b-Vector3.UP*0.035,Vector3.UP)
 	upper_nodes.append(node)
+	return node
 
 
 func _stairs(s: FloorSurface) -> void:

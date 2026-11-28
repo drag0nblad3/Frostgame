@@ -33,3 +33,26 @@ func test_batched_masonry_respects_original_cutaway_groups() -> void:
 	for strip in strips:
 		check(strip.visible)
 	art.free()
+
+
+func test_dynamic_bridge_refresh_preserves_static_masonry() -> void:
+	var data: Dictionary={"surfaces":[{"id":"street","rect":[0,0,16,16],"level":0},{"id":"upper","rect":[8,2,6,6],"level":3}],"solids":[[4,0,3,3,3,0.5]]}
+	var art:=LayeredGatehouseArt.new()
+	art.build(FloorLayout.from_dict(data),false)
+	var wall:=art.get_child(0)
+	var original:=BoardView.static_floor_key(data)
+	data["bridges"]=[{"owner":1,"surface":{"id":"bridge:1","rect":[2,4,6,2],"level":0,"end_level":3},"links":[]}]
+	check_eq(BoardView.static_floor_key(data),original)
+	art.sync_bridges(FloorLayout.from_dict(data))
+	check(art.get_child(0)==wall)
+	check(art._bridges.has("bridge:1"))
+	var bridge: Node3D=art._bridges["bridge:1"]["node"]
+	art.sync_bridges(FloorLayout.from_dict(data))
+	check(art._bridges["bridge:1"]["node"]==bridge)
+	data["bridges"]=[]
+	art.sync_bridges(FloorLayout.from_dict(data))
+	check(art._bridges.is_empty())
+	check(art.get_child(0)==wall)
+	data["solids"].clear()
+	check(BoardView.static_floor_key(data)!=original)
+	art.free()

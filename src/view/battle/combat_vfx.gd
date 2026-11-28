@@ -17,6 +17,7 @@ const SPECIAL := {
 	"destructive_sphere":"burst", "call_storm":"burst", "scatter_shot":"burst"
 }
 static var _meshes := {}
+static var _weapon_arcs: Dictionary={}
 
 
 static func motif(spell: String,school: String) -> String:
@@ -162,6 +163,9 @@ static func magic(root: Node3D,at: Vector3,kind: String,color: Color,radius: flo
 static func weapon_arc(weapon: String) -> ArrayMesh:
 	var thrust:=weapon in ["dagger","staff","natural","unarmed"]
 	var heavy:=weapon=="two_handed"
+	var key:=Vector2i(int(thrust),int(heavy))
+	if _weapon_arcs.has(key):
+		return _weapon_arcs[key]
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segments:=12
@@ -174,7 +178,9 @@ static func weapon_arc(weapon: String) -> ArrayMesh:
 		var width_b:=sin(PI*b)*(0.18 if heavy else 0.10)
 		for v: Vector3 in [p+Vector3.UP*width_a,p-Vector3.UP*width_a,q+Vector3.UP*width_b,q+Vector3.UP*width_b,p-Vector3.UP*width_a,q-Vector3.UP*width_b]:
 			s.add_vertex(v)
-	return s.commit()
+	var result:=s.commit()
+	_weapon_arcs[key]=result
+	return result
 
 
 static func _arc_point(t: float,thrust: bool,heavy: bool) -> Vector3:

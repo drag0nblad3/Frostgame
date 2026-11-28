@@ -21,6 +21,7 @@ var _ground: Node3D
 var _floor: MeshInstance3D
 var _floor_art: LayeredGatehouseArt
 var _floor_revision := 0
+var _static_floor_key: Dictionary={}
 var _boundary_view: Node3D
 var _boundary_key := ""
 var _ground_key := ""
@@ -77,6 +78,7 @@ func build(board: Board) -> void:
 	_floor=null
 	_floor_art=null
 	_floor_revision=0
+	_static_floor_key={}
 	_cutaway_focus=null
 	_cut_floor_id=""
 	_cut_floor_height=INF
@@ -173,10 +175,16 @@ func sync_terrain(board: Board,baked: Node3D=null) -> void:
 	if not board.floor_layout.is_empty():
 		var revision:=board.floor_layout.hash()
 		if not is_instance_valid(_floor_art) or _floor_revision!=revision:
-			_remove(_floor_art)
-			_floor_art=LayeredGatehouseArt.new()
-			add_child(_floor_art)
-			_floor_art.build(board.floor_geometry(),false,scenario)
+			var static_key:=static_floor_key(board.floor_layout)
+			var layout:=board.floor_geometry()
+			if not is_instance_valid(_floor_art) or static_key!=_static_floor_key:
+				_remove(_floor_art)
+				_floor_art=LayeredGatehouseArt.new()
+				add_child(_floor_art)
+				_floor_art.build(layout,false,scenario)
+				_static_floor_key=static_key
+			else:
+				_floor_art.sync_bridges(layout)
 			_floor_revision=revision
 			_floor_art.cut_at(_cut_floor_height)
 			_cutaway_dirty=true
@@ -240,6 +248,15 @@ func sync_terrain(board: Board,baked: Node3D=null) -> void:
 		add_child(_decoration)
 		_decoration_key=deco_key
 	_cutaway_dirty=true
+
+
+## Dynamic wall volumes are rendered as TerrainPieces, and bridges are
+## independently updated. All other authored changes require a rebuild.
+static func static_floor_key(data: Dictionary) -> Dictionary:
+	var key:=data.duplicate(true)
+	key.erase("bridges")
+	key.erase("walls")
+	return key
 
 
 func _remove(node: Node) -> void:
