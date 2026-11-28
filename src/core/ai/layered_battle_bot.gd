@@ -161,13 +161,23 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 			return true
 	# Ordinary combat, treasure and extraction all use bounded, goal-directed
 	# search. Preserve full exploration for special topology and spell tactics.
-	if not safe_route and not center_escape and column==null and not extracting and f.side>=0 and not LayeredObjectiveRoute.eligible(c,f,false) and not BoardTopology.linked(c.state.board) and c.state.board.floor_layout.get("jumps",[]).is_empty():
+	var use_targeted:=LayeredObjectiveRoute.eligible(c,f,extracting)
+	if not safe_route and not center_escape and column==null and not extracting and f.side>=0 and not use_targeted and not BoardTopology.linked(c.state.board) and c.state.board.floor_layout.get("jumps",[]).is_empty():
 		# A caster who can reach loot already has no reason to enumerate
 		# the entire distant field merely to investigate magical shortcuts.
 		var nearby:=LayeredObjectiveRoute.treasure_search(c.state,f,grid,reach.start,true,reach,true)
 		if not nearby.is_empty() and nearby["goal"]!=reach.start:
 			return c.move_from_fresh_reach(nearby["goal"],reach)
-	if not safe_route and not center_escape and column==null and LayeredObjectiveRoute.eligible(c,f,extracting):
+		# Only a plausible bridge needs a wide graph comparison. Direct
+		# magical placements use a shortlist and exact action validators.
+		if not LayeredTactics.needs_bridge_field(c,f):
+			started=c.ai_begin()
+			var shortcut:=LayeredTactics.direct_shortcut(c,f,layout,reach,grid)
+			c.ai_end("direct_shortcut",started)
+			if shortcut:
+				return true
+			use_targeted=true
+	if not safe_route and not center_escape and column==null and use_targeted:
 		started=c.ai_begin()
 		var moved:=LayeredObjectiveRoute.move(c,f,layout,reach,grid,quarry,extracting)
 		c.ai_end("objective_route",started)

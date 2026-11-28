@@ -336,3 +336,26 @@ func test_spent_casting_action_uses_ordinary_goal_routing() -> void:
 	f.actions_left=1
 	check(not c.can_act())
 	check(LayeredObjectiveRoute.eligible(c,f,false))
+
+
+func test_direct_shortcut_considers_legal_teleport_without_wide_field() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var f:=fig("wizard",0,Vector2(5,5))
+	f.surface_id="street"
+	var c:=make_game(b,[f],Dice.new(2))
+	c.state.active_id=f.id
+	f.actions_left=2
+	c.state.spellbooks[0]={"teleport":10}
+	var token:=TreasureToken.new(0,Vector2(17,5))
+	token.surface_id="street"
+	c.state.treasures.append(token)
+	var layout:=b.floor_geometry()
+	var grid:=LayeredGrid.new(layout,f,c.state.figures)
+	grid.ai_work={"remaining":240}
+	var reach:=c.layered_reach()
+	check(not LayeredTactics.needs_bridge_field(c,f))
+	check(LayeredTactics.direct_shortcut(c,f,layout,reach,grid))
+	check(c.history.any(func(e: GameEvent) -> bool:return e.type=="cast_roll"))
+	check(int(grid.ai_work["remaining"])<240)
+	check_eq(f.moves_taken,0)

@@ -195,3 +195,76 @@ static func aerial_damage(s: GameState,f: Figure,plan: Dictionary) -> int:
 	if plan.has("next"):
 		damage+=aerial_damage(s,f,plan["next"])
 	return damage
+
+
+## Bridge planning compares hypothetical floor graphs, but direct Teleport
+## and Leap can be considered using a few actual legal destinations.
+## Called on ordinary unlinked topology, after checking exact local loot.
+static func needs_bridge_field(c: GameController,f: Figure) -> bool:
+	if not LayeredBridge.eligible(c):
+		return false
+	for token in c.state.treasures:
+		if token.on_ground() and not token.frozen and token.ring_side==f.ring_side and token.surface_id!=f.surface_id:
+			return true
+	return false
+
+
+static func direct_shortcut(c: GameController,f: Figure,layout: FloorLayout,reach: LayeredReach,grid: LayeredGrid) -> bool:
+	if f.treasure_id>=0 or not CasterLoadout.is_caster(f.def.role) or not c.can_act() or f.health<=3 or ScenarioNull.muted(f):
+		return false
+	if c._magic.available_spell(f,"teleport"):
+		var candidates: Array[Dictionary]=[]
+		for n in loot_nodes(c.state,layout,grid):
+			if reach.can_reach(n):
+				continue
+			var gain:=BattleSpace.center(f).distance_to(layout.world(n))-MoveRules.allowance(f)
+			if gain<3.0:
+				continue
+			candidates.append({"node":n,"score":gain*BotPreference.appeal(c.state,f,hash(n),"teleport_loot")})
+		candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:return a["score"]>b["score"])
+		for i in mini(6,candidates.size()):
+			if not grid.spend_ai_work(30):
+				break
+			if BattleSpellAction.execute(c,"place",{"spell":"teleport","at":candidates[i]["node"]}):
+				return resolve(c)
+	if not c._magic.available_spell(f,"leap"):
+		return false
+	var targets: Array[Dictionary]=[]
+	for ally in c.state.figures:
+		if ally==f or not ally.in_play() or ally.side!=f.side or ally.ring_side!=f.ring_side or ally.activated or ally.magic_exhausted or ally.treasure_id>=0 or ally.def.traits.has("animal"):
+			continue
+		var origin:=BattleSpace.center(ally)
+		var value:=0.0
+		for token in c.state.treasures:
+			if not token.on_ground() or token.frozen or token.ring_side!=ally.ring_side:
+				continue
+			var node:=layout.node(token.surface_id,token.pos)
+			if node.z<0:
+				continue
+			var d:=origin.distance_to(layout.world(node))
+			if d<=10.8 and d>MoveRules.allowance(ally)+1.0:
+				value=maxf(value,10.8-d+2.0)
+		if value>0:
+			targets.append({"figure":ally,"score":value*BotPreference.appeal(c.state,f,ally.id,"leap_loot")})
+	targets.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:return a["score"]>b["score"])
+	for i in mini(3,targets.size()):
+		var ally: Figure=targets[i]["figure"]
+		if not grid.spend_ai_work(40):
+			break
+		if not LayeredLeap.eligible(c,ally):
+			continue
+		var ally_grid:=LayeredGrid.new(layout,ally,c.state.figures)
+		var origin:=BattleSpace.center(ally)
+		var candidates: Array[Dictionary]=[]
+		for n in loot_nodes(c.state,layout,ally_grid):
+			var distance:=origin.distance_to(layout.world(n))
+			if distance>10.001 or distance<=MoveRules.allowance(ally)+1.0:
+				continue
+			candidates.append({"node":n,"score":distance*BotPreference.appeal(c.state,f,hash(n),"leap_loot_node")})
+		candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:return a["score"]>b["score"])
+		for j in mini(4,candidates.size()):
+			if not grid.spend_ai_work(40):
+				break
+			if BattleSpellAction.execute(c,"move",{"spell":"leap","target":ally.id,"at":candidates[j]["node"]}):
+				return resolve(c)
+	return false
