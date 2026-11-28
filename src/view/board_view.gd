@@ -116,8 +116,12 @@ func build(board: Board) -> void:
 
 func show_floor(layout: FloorLayout,id: String) -> void:
 	var index:=layout.index_of(id)
-	_cut_floor_id=id if index>=0 else ""
-	_cut_floor_height=INF if index<0 else maxf(layout.surfaces[index].level,layout.surfaces[index].end_level)
+	var next_id:=id if index>=0 else ""
+	var next_height:=INF if index<0 else maxf(layout.surfaces[index].level,layout.surfaces[index].end_level)
+	if next_id==_cut_floor_id and next_height==_cut_floor_height:
+		return
+	_cut_floor_id=next_id
+	_cut_floor_height=next_height
 	if is_instance_valid(_floor_art):
 		_floor_art.cut_at(_cut_floor_height)
 	_cutaway_dirty=true

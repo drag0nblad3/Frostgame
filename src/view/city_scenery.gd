@@ -5,7 +5,7 @@ extends RefCounted
 
 
 static func baked_path(board: Board,scenario: String,cinematic: bool=false) -> String:
-	return BakedVisuals.DIR+"city/v4_%s_%s_%d_%s.scn"%[scenario,str(board.size).sha256_text().substr(0,12),GraphicsQuality.mode(),"title" if cinematic else "battle"]
+	return BakedVisuals.DIR+"city/v5_%s_%s_%d_%s.scn"%[scenario,str(board.size).sha256_text().substr(0,12),GraphicsQuality.mode(),"title" if cinematic else "battle"]
 
 
 static func load_baked(board: Board,scenario: String,cinematic: bool=false) -> Node3D:
@@ -33,9 +33,22 @@ static func build_district(board: Board,scenario: String,cinematic: bool,side: i
 	var floor_color := Color(str(palette.get("floor","687781"))).lerp(sky,0.18)
 	var district := Node3D.new()
 	district.name="District%d"%side
+	var chunks: Dictionary={}
 	for entry in ExteriorProfile.plan(board.size,scenario,GraphicsQuality.mode(),GraphicsQuality.city_rings(),side,cinematic):
 		var at: Vector2=entry["at"]
 		var row:=int(entry["row"])
+		# Row and half-district bounds allow engine frustum culling of
+		# off-screen meshes instead of submitting an entire side of town.
+		# Keep the existing district parent for foreground hiding.
+		var u:=at.x if side%2==0 else at.y
+		var length:=board.size.x if side%2==0 else board.size.y
+		var key:=Vector2i(row,1 if u>=length*0.5 else 0)
+		if not chunks.has(key):
+			var chunk:=Node3D.new()
+			chunk.name="Row%dHalf%d"%[key.x,key.y]
+			district.add_child(chunk)
+			chunks[key]=chunk
+		var root: Node3D=chunks[key]
 		var seed:=int(entry["seed"])
 		var kind:=str(entry["kind"])
 		var tone:=floor_color.lerp(sky,clampf(0.12+0.16*row,0.0,0.6))
@@ -43,11 +56,11 @@ static func build_district(board: Board,scenario: String,cinematic: bool,side: i
 			var h:=2.8+float(posmod(seed,19))*0.14+(1.4 if cinematic and row>1 else 0.0)
 			var w:=2.5+float(posmod(seed,5))*0.30
 			var d:=2.8+float(posmod(seed,7))*0.21
-			_building(district,at,ground_y,h,w,d,tone,seed)
+			_building(root,at,ground_y,h,w,d,tone,seed)
 			if GraphicsQuality.mode()>0:
-				DistrictArchitecture.finish(district,at,ground_y,h,w,d,tone,seed)
+				DistrictArchitecture.finish(root,at,ground_y,h,w,d,tone,seed)
 		else:
-			ExteriorMotifs.build(district,kind,Vector3(at.x,ground_y,at.y),tone,side,seed)
+			ExteriorMotifs.build(root,kind,Vector3(at.x,ground_y,at.y),tone,side,seed)
 	MiniatureBatch.bake(district)
 	_no_shadows(district)
 	return district
