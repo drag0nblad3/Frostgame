@@ -62,6 +62,8 @@ func height_at(p: Vector2) -> float:
 	if not profiles.is_empty():
 		var profile:=profile_at(p)
 		return profile.surface_height(p) if profile!=null else level
+	if level==end_level:
+		return level
 	var run := rect.size.y if axis_y else rect.size.x
 	var offset := p.y-rect.position.y if axis_y else p.x-rect.position.x
 	return lerpf(level,end_level,clampf(offset/maxf(run,0.001),0.0,1.0))

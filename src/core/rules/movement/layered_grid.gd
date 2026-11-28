@@ -137,8 +137,8 @@ func _compute_neighbors(n: Vector3i) -> Array[Dictionary]:
 	if not open(n):
 		return out
 	var start := layout.world(n)
-	for d: Vector2i in MoveGrid.NEIGHBORS:
-		var next := n+Vector3i(d.x,d.y,0)
+	var mode:=_cost_mode()
+	for next in layout.walk_neighbors(n):
 		if not open(next):
 			continue
 		var finish := layout.world(next)
@@ -146,9 +146,7 @@ func _compute_neighbors(n: Vector3i) -> Array[Dictionary]:
 			continue
 		if board!=null and not board.void_regions.is_empty() and RedKingBridge.crosses_void(board,layout.point(n),layout.point(next)):
 			continue
-		if not layout.neighbor_clear(n,next):
-			continue
-		var cost:=_terrain_cost(n,next,start,finish)
+		var cost:=_terrain_cost(n,next,start,finish,mode)
 		out.append({"to":next,"cost":cost})
 	for edge: Dictionary in (reverse_links if reversed else layout.links).get(n,[]):
 		var next: Vector3i = edge["to"]
@@ -179,8 +177,13 @@ func _compute_neighbors(n: Vector3i) -> Array[Dictionary]:
 
 ## Cache only terrain costs. Dynamic occupation and scenario restrictions
 ## remain in open(), stops(), segment_allowed() and run_segment_clear().
-func _terrain_cost(n: Vector3i,next: Vector3i,start: Vector3,finish: Vector3) -> float:
-	var mode:=int(running or (mover!=null and (mover.levitates() or mover.def.traits.has("flying"))))+2*int(mover!=null and mover.def.traits.has("expert_climber"))+4*int(Swimming.immune(mover))+8*int(board!=null and board.low_gravity)
+func _cost_mode() -> int:
+	return int(running or (mover!=null and (mover.levitates() or mover.def.traits.has("flying"))))+2*int(mover!=null and mover.def.traits.has("expert_climber"))+4*int(Swimming.immune(mover))+8*int(board!=null and board.low_gravity)
+
+
+func _terrain_cost(n: Vector3i,next: Vector3i,start: Vector3,finish: Vector3,mode: int=-1) -> float:
+	if mode<0:
+		mode=_cost_mode()
 	var key:=Vector4i(n.x,n.y,n.z,MoveGrid.NEIGHBORS.find(Vector2i(next.x-n.x,next.y-n.y)))
 	var cache: Dictionary={}
 	if _shared_costs:

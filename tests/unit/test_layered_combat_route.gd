@@ -396,3 +396,48 @@ func test_closed_exits_do_not_consume_optional_search_budget() -> void:
 	var start:=layout.node("street",f.pos)
 	check(LayeredObjectiveRoute.exit_search(c.state,f,grid,start,true).is_empty())
 	check_eq(grid.ai_work["remaining"],500)
+
+func test_cached_static_neighbors_match_exhaustive_geometry() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,24,24],"level":0},{"id":"deck","rect":[4,4,8,8],"level":3}],"solids":[[7,0,5,1,4,7]]}
+	var l:=b.floor_geometry()
+	for z in l.surfaces.size():
+		for x in range(2,28,2):
+			for y in range(2,28,2):
+				var n:=Vector3i(x,y,z)
+				var expected: Array[Vector3i]=[]
+				if l.standable(n):
+					for d: Vector2i in MoveGrid.NEIGHBORS:
+						var next:=n+Vector3i(d.x,d.y,0)
+						if l.standable(next) and l.neighbor_clear(n,next):
+							expected.append(next)
+				check_eq(l.walk_neighbors(n),expected)
+				check_eq(l.walk_neighbors(n),expected)
+	check(not l._walk_neighbors.is_empty())
+	var start:=l.node("street",Vector2(6.5,9))
+	var across:=l.node("street",Vector2(7,9))
+	check(not l.walk_neighbors(start).has(across))
+	b.floor_layout["solids"]=[]
+	var revised:=b.floor_geometry()
+	check(revised._walk_neighbors.is_empty())
+	check(revised.walk_neighbors(start).has(across))
+
+
+func test_static_neighbors_do_not_cache_dynamic_occupation() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var f:=fig("knight",0,Vector2(5,5))
+	var other:=fig("thug",1,Vector2(5.5,5))
+	f.surface_id="street"
+	other.surface_id="street"
+	var c:=make_game(b,[f,other],Dice.new(2))
+	var l:=b.floor_geometry()
+	var n:=l.node("street",f.pos)
+	var blocked:=l.node("street",other.pos)
+	check(l.walk_neighbors(n).has(blocked))
+	var first:=LayeredGrid.new(l,f,c.state.figures)
+	check(not first.open(blocked))
+	other.pos=Vector2(20,20)
+	var second:=LayeredGrid.new(l,f,c.state.figures)
+	check(second.open(blocked))
+	check(second.neighbors(n).any(func(edge: Dictionary) -> bool:return edge["to"]==blocked))

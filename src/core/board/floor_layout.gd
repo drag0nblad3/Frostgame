@@ -20,6 +20,8 @@ var profiled_ground: FloorSurface
 var _sealed:=false
 var _standing: Dictionary={}
 var _midpoints: Dictionary={}
+## Read-only geometry-only candidates, in canonical direction order.
+var _walk_neighbors: Dictionary={}
 
 
 static func from_dict(d: Dictionary) -> FloorLayout:
@@ -136,6 +138,22 @@ func neighbor_clear(a: Vector3i,b: Vector3i) -> bool:
 	if not _midpoints.has(key):
 		_midpoints[key]=surfaces[a.z].contains(p,Figure.BASE_RADIUS) and clearance(midpoint,Figure.BASE_RADIUS,1.6)
 	return _midpoints[key]
+
+
+## Shared static fine-grid adjacency. Occupancy, wards, boundaries, water
+## and scenario restrictions are deliberately left to LayeredGrid.
+func walk_neighbors(n: Vector3i) -> Array[Vector3i]:
+	if _sealed and _walk_neighbors.has(n):
+		return _walk_neighbors[n]
+	var out: Array[Vector3i]=[]
+	if standable(n):
+		for d: Vector2i in MoveGrid.NEIGHBORS:
+			var next:=n+Vector3i(d.x,d.y,0)
+			if standable(next) and neighbor_clear(n,next):
+				out.append(next)
+	if _sealed:
+		_walk_neighbors[n]=out
+	return out
 
 
 func clearance(at: Vector3,radius: float,body: float) -> bool:
@@ -371,6 +389,11 @@ func _coarse_neighbors(n: Vector3i) -> Array[Vector3i]:
 ## from accumulating an unbounded number of fields.
 func _horizontal_field(goal: Vector3i) -> Dictionary:
 	if _horizontal_fields.has(goal):
+		# Keep hot coarse objectives rather than evicting one just because
+		# it was created before several short-lived pursuit targets.
+		if _horizontal_order[-1]!=goal:
+			_horizontal_order.erase(goal)
+			_horizontal_order.append(goal)
 		return _horizontal_fields[goal]
 	if not standable(goal):
 		return {}
