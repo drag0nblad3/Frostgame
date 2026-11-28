@@ -61,8 +61,13 @@ static func shortcut(c: GameController,f: Figure,layout: FloorLayout,reach: Laye
 	return false
 
 
+## Called only after a spell declaration has been accepted. A Beauty or
+## resistance reaction can suspend that declaration before a roll exists.
+## Do not continue planning or issue a movement using a stale reach field.
 static func resolve(c: GameController) -> bool:
-	return MagicBot.resolve(c)
+	if not c.awaiting_reaction() and not c.state.pending_cast.is_empty():
+		MagicBot.resolve(c)
+	return true
 
 
 ## Consider the same compound routes offered to the player, but only where
