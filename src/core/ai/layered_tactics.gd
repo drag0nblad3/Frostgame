@@ -7,7 +7,7 @@ extends RefCounted
 static func loot_nodes(s: GameState,layout: FloorLayout,grid: LayeredGrid) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	for t in s.treasures:
-		if not t.on_ground() or t.frozen:
+		if not t.on_ground() or t.frozen or (grid.mover!=null and grid.mover.ring_side!=t.ring_side):
 			continue
 		var center := layout.node(t.surface_id,t.pos)
 		if center.z<0:
@@ -28,9 +28,9 @@ static func shortcut(c: GameController,f: Figure,layout: FloorLayout,reach: Laye
 		return false
 	if not CasterLoadout.is_caster(f.def.role) or not c.can_act() or ScenarioNull.muted(f) or f.health<=3:
 		return false
-	if LayeredBridgeTactics.try_cast(c,f,layout,long_route,grid):
+	if c._magic.available_spell(f,"bridge") and LayeredBridgeTactics.try_cast(c,f,layout,long_route,grid):
 		return true
-	var candidates := loot_nodes(c.state,layout,grid)
+	var candidates := loot_nodes(c.state,layout,grid) if c._magic.available_spell(f,"teleport") else [] as Array[Vector3i]
 	var best: Variant = null
 	var gain := 3.0
 	for n in candidates:
@@ -43,6 +43,8 @@ static func shortcut(c: GameController,f: Figure,layout: FloorLayout,reach: Laye
 		return resolve(c)
 	# Leap a friendly soldier to a token if its ordinary move cannot get
 	# there. A landed target cannot pick up until the next turn.
+	if not c._magic.available_spell(f,"leap"):
+		return false
 	for t in c.state.figures:
 		if t==f or t.activated or t.magic_exhausted or t.treasure_id>=0 or not LayeredLeap.eligible(c,t):
 			continue

@@ -319,3 +319,20 @@ func test_indexed_treasure_goal_handles_off_lattice_tokens() -> void:
 			best=minf(best,float(reach.cost[n]))
 	check_eq(result["cost"],best)
 	check_eq(result["expanded"],0)
+
+
+func test_spent_casting_action_uses_ordinary_goal_routing() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	var f:=fig("wizard",0,Vector2(5,5))
+	f.surface_id="street"
+	var c:=make_game(b,[f],Dice.new(2))
+	c.state.active_id=f.id
+	f.actions_left=2
+	c.state.spellbooks[0]={"teleport":10,"leap":8}
+	check(not LayeredObjectiveRoute.eligible(c,f,false))
+	f.acted=true
+	f.non_moves=1
+	f.actions_left=1
+	check(not c.can_act())
+	check(LayeredObjectiveRoute.eligible(c,f,false))

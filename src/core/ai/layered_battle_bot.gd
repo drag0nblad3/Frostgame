@@ -161,6 +161,12 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 			return true
 	# Ordinary combat, treasure and extraction all use bounded, goal-directed
 	# search. Preserve full exploration for special topology and spell tactics.
+	if not safe_route and not center_escape and column==null and not extracting and f.side>=0 and not LayeredObjectiveRoute.eligible(c,f,false) and not BoardTopology.linked(c.state.board) and c.state.board.floor_layout.get("jumps",[]).is_empty():
+		# A caster who can reach loot already has no reason to enumerate
+		# the entire distant field merely to investigate magical shortcuts.
+		var nearby:=LayeredObjectiveRoute.treasure_search(c.state,f,grid,reach.start,true,reach,true)
+		if not nearby.is_empty() and nearby["goal"]!=reach.start:
+			return c.move_from_fresh_reach(nearby["goal"],reach)
 	if not safe_route and not center_escape and column==null and LayeredObjectiveRoute.eligible(c,f,extracting):
 		started=c.ai_begin()
 		var moved:=LayeredObjectiveRoute.move(c,f,layout,reach,grid,quarry,extracting)
@@ -243,7 +249,7 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 				break
 			if run.can_reach(route[i]) and c.commit_movement("run_talisman",route[i]):
 				return true
-	if not safe_route and not long_route.truncated and grid.spend_ai_work(120):
+	if not safe_route and not long_route.truncated and f.side>=0 and CasterLoadout.is_caster(f.def.role) and c.can_act() and f.health>3 and grid.spend_ai_work(120):
 		started=c.ai_begin()
 		var shortcut:=LayeredTactics.shortcut(c,f,layout,reach,long_route,grid,goal)
 		c.ai_end("spell_shortcut",started)

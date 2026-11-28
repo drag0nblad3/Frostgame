@@ -7,7 +7,7 @@ extends RefCounted
 static func eligible(c: GameController,f: Figure,extracting: bool) -> bool:
 	if BoardTopology.linked(c.state.board) or not c.state.board.floor_layout.get("jumps",[]).is_empty():
 		return false
-	if f.side<0 or extracting or not CasterLoadout.is_caster(f.def.role):
+	if f.side<0 or extracting or not CasterLoadout.is_caster(f.def.role) or not c.can_act() or f.health<=3:
 		return true
 	for id: String in ["teleport","leap","bridge"]:
 		if c._magic.available_spell(f,id):
@@ -15,7 +15,7 @@ static func eligible(c: GameController,f: Figure,extracting: bool) -> bool:
 	return true
 
 
-static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vector3i,imperfect: bool=false,local: LayeredReach=null) -> Dictionary:
+static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vector3i,imperfect: bool=false,local: LayeredReach=null,local_only: bool=false) -> Dictionary:
 	if f.side<0 or f.def.traits.has("animal") or RuleHooks.any("cannot_carry_treasure",[s,f]):
 		return {}
 	var layout:=grid.layout
@@ -85,6 +85,8 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 			elif t.pos.distance_to(layout.point(n))<=0.8:
 				return float(penalties[t.id])
 		return INF
+	if local_only:
+		return LayeredCombatRoute.local_goal(local,evaluate,true) if local!=null else {}
 	return LayeredCombatRoute.search_or_reuse(grid,start,heuristic,evaluate,local,"treasure",true,BotPreference.route_budget(f) if imperfect else 0)
 
 
