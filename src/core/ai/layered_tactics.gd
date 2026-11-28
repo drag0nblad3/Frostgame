@@ -30,7 +30,9 @@ static func shortcut(c: GameController,f: Figure,layout: FloorLayout,reach: Laye
 		return false
 	if c._magic.available_spell(f,"bridge") and LayeredBridgeTactics.try_cast(c,f,layout,long_route,grid):
 		return true
-	var candidates := loot_nodes(c.state,layout,grid) if c._magic.available_spell(f,"teleport") else [] as Array[Vector3i]
+	var candidates: Array[Vector3i]=[]
+	if c._magic.available_spell(f,"teleport"):
+		candidates=loot_nodes(c.state,layout,grid)
 	var best: Variant = null
 	var gain := 3.0
 	for n in candidates:
