@@ -71,3 +71,45 @@ func test_run_for_it_and_talisman() -> void:
 	check_eq(f.pos,Vector2(15,10))
 	check_eq(f.actions_left,0)
 	check(not ActiveGear.ready(f,RunForIt.TALISMAN))
+
+## The fresh AI route must be identical to normal movement, while avoiding
+## a second reach search. A previous action invalidates the decision.
+func test_fresh_flat_route_matches_normal_move() -> void:
+	var a:=make_game(make_board(),[fig("thug",0,Vector2(10,10))],Dice.new(7))
+	var b:=make_game(make_board(),[fig("thug",0,Vector2(10,10))],Dice.new(7))
+	var r:=_reach(a,1)
+	_reach(b,1)
+	var n:=MovePlanner.node_at(Vector2(13,10))
+	check(r.can_reach(n))
+	check(not b.move_from_fresh_flat_reach(n,r),"foreign controller rejected")
+	var before:=MoveGrid.evaluations
+	check(a.move_from_fresh_flat_reach(n,r))
+	check_eq(MoveGrid.evaluations,before,"no repeated reach search")
+	check(b.move_to(n))
+	check_eq(a.state.active().pos,b.state.active().pos)
+	check_eq(a.state.active().actions_left,b.state.active().actions_left)
+	check_eq(a.dice._rng.state,b.dice._rng.state)
+	check_eq(BattleRecord.pack(a.history),BattleRecord.pack(b.history))
+	check_eq(a.command_history,b.command_history)
+	check(not a.move_from_fresh_flat_reach(n,r),"stale reach rejected")
+
+
+func test_fresh_flat_route_rejects_unreachable_destination() -> void:
+	var c:=make_game(make_board(),[fig("thug",0,Vector2(10,10))],Dice.new(7))
+	var r:=_reach(c,1)
+	check(not c.move_from_fresh_flat_reach(Vector2i(70,70),r))
+	check_eq(c.state.active().actions_left,2)
+
+
+func test_fresh_flat_exit_matches_normal_exit() -> void:
+	var a:=make_game(make_board(),[fig("thug",0,Vector2(2,10))],Dice.new(7))
+	var b:=make_game(make_board(),[fig("thug",0,Vector2(2,10))],Dice.new(7))
+	var r:=_reach(a,1)
+	_reach(b,1)
+	var n:=MovePlanner.node_at(Vector2(0.5,10))
+	check(a.can_exit_table(n,r))
+	check(a.exit_from_fresh_flat_reach(n,r))
+	check(b.exit_table(n))
+	check(a.state.figure(1).exited)
+	check_eq(BattleRecord.pack(a.history),BattleRecord.pack(b.history))
+	check_eq(a.command_history,b.command_history)

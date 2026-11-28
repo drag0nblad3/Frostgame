@@ -5,6 +5,8 @@ extends RefCounted
 var start := Vector2.ZERO
 var cost := {}
 var prev := {}
+## Transient identity for immediate controller-owned decisions, never saved.
+var decision_stamp: Array=[]
 
 
 func can_reach(n: Vector2i) -> bool:

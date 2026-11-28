@@ -98,7 +98,7 @@ static func play(c: GameController, f: Figure) -> void:
 			node=wander_destination(c,f,r,PackRules.heading(c,f))
 		if node == null or MoveGrid.to_pos(node).distance_to(f.pos) < 0.01:
 			return
-		c.move_to(node)
+		c.move_from_fresh_flat_reach(node,r)
 		# A deliberate pursuit is one move; a second action is a fight only.
 		# A blind wander may instead discover a target and proceed to step 2.
 		if target!=null and weakest(c.state,f)==null:

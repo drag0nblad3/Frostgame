@@ -156,7 +156,7 @@ static func _play_fighter(c: GameController, f: Figure) -> void:
 		var r := c.reach()
 		var spot := BotTargets.charge_spot(c.state, f, r)
 		if not spot.is_empty():
-			c.move_to(spot["node"])
+			c.move_from_fresh_flat_reach(spot["node"],r)
 			_fight_if_engaged(c, f)
 			return
 		if not _advance(c, f, r):
@@ -182,7 +182,7 @@ static func _play_shooter(c: GameController, f: Figure) -> void:
 	var r := c.reach()
 	var spot := BotTargets.shooting_spot(c.state, f, r)
 	if not spot.is_empty():
-		c.move_to(spot["node"])
+		c.move_from_fresh_flat_reach(spot["node"],r)
 		if c.can_shoot(spot["target"].id):
 			BattleAction.execute(c,"ammo_shot" if c.can_shoot(spot["target"].id,false,true) else "shoot",spot["target"].id)
 		return
@@ -196,7 +196,7 @@ static func _advance(c: GameController, f: Figure, r: MoveReach) -> bool:
 	var n: Variant = BotTargets.advance_node(c.state, f, r, target)
 	if n == null:
 		return false
-	return c.move_to(n)
+	return c.move_from_fresh_flat_reach(n,r)
 
 
 

@@ -54,7 +54,7 @@ static func play(c: GameController, f: Figure) -> bool:
 			for node: Vector2i in reach.nodes():
 				var at := MoveGrid.to_pos(node)
 				if at.distance_to(f.pos) > 0.1 and ScenarioColumns.contact(c.state.board, at) == ScenarioColumns.contact(c.state.board, f.pos):
-					moved = c.move_to(node)
+					moved = c.move_from_fresh_flat_reach(node,reach)
 					if moved:
 						break
 			if moved:
@@ -77,7 +77,7 @@ static func play(c: GameController, f: Figure) -> bool:
 			if value < score - 0.05:
 				best = n
 				score = value
-		if best == null or not c.move_to(best):
+		if best == null or not c.move_from_fresh_flat_reach(best,r):
 			break
 		acted = true
 	if Contact.in_combat(c.state.figures, f) and c.can_act():
@@ -128,7 +128,7 @@ static func _escape(c: GameController, f: Figure) -> bool:
 			if d<score-0.01:
 				best=n
 				score=d
-		return best!=null and c.move_to(best)
+		return best!=null and c.move_from_fresh_flat_reach(best,r)
 	if RealityCracks.blocks_exit(c.state):
 		return false
 	if not c.can_move():
@@ -141,12 +141,12 @@ static func _escape(c: GameController, f: Figure) -> bool:
 		var at := MoveGrid.to_pos(n)
 		var d: float = field.get(n, INF)
 		if TreasureRules.edge_distance(c.state.board, at) <= Figure.BASE_RADIUS + 0.01 and r.cost[n] + Figure.BASE_RADIUS <= MoveRules.allowance(f) + 0.001:
-			if c.exit_table(n):
+			if c.exit_from_fresh_flat_reach(n,r):
 				return true
 		if d < score - 0.05:
 			best = n
 			score = d
-	return best != null and c.move_to(best)
+	return best != null and c.move_from_fresh_flat_reach(best,r)
 
 
 static func _veil_progress(c: GameController,f: Figure) -> bool:
@@ -171,11 +171,11 @@ static func _veil_progress(c: GameController,f: Figure) -> bool:
 		if not safe:
 			continue
 		if c.can_exit_table(node,r):
-			return c.exit_table(node)
+			return c.exit_from_fresh_flat_reach(node,r)
 		if at.y>score+0.01:
 			score=at.y
 			best=node
-	return best!=null and c.move_to(best)
+	return best!=null and c.move_from_fresh_flat_reach(best,r)
 
 
 static func _mind_move(c: GameController,f: Figure) -> bool:
@@ -193,4 +193,4 @@ static func _mind_move(c: GameController,f: Figure) -> bool:
 		if d<score-0.05:
 			score=d
 			best=n
-	return best!=null and c.move_to(best)
+	return best!=null and c.move_from_fresh_flat_reach(best,r)

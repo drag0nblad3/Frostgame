@@ -172,7 +172,34 @@ func commit_movement(mode: String,node: Variant) -> bool:
 
 
 func reach() -> MoveReach:
-	return ControllerMovement.reach(self)
+	var r:=ControllerMovement.reach(self)
+	if state.active()!=null and state.board.floor_layout.is_empty():
+		r.decision_stamp=_flat_reach_stamp()
+	return r
+
+
+func _flat_reach_stamp() -> Array:
+	var f:=state.active()
+	if f==null:
+		return []
+	return [get_instance_id(),state.board.get_instance_id(),f.id,f.pos,f.elevation,f.actions_left,f.moves_taken,MoveRules.allowance(f),history.size()]
+
+
+## Only for immediate read-only AI decisions. Never retain across an action.
+func fresh_flat_reach(r: MoveReach) -> bool:
+	return r!=null and can_move() and state.board.floor_layout.is_empty() and r.decision_stamp==_flat_reach_stamp() and r.start.is_equal_approx(state.active().pos)
+
+
+func move_from_fresh_flat_reach(node: Vector2i,r: MoveReach) -> bool:
+	if not fresh_flat_reach(r):
+		return false
+	return BattleRecord.run(self,"move_to",{"node":node,"cape":false},func() -> bool: return ControllerMovement.declare_move(self,node,r))
+
+
+func exit_from_fresh_flat_reach(node: Vector2i,r: MoveReach) -> bool:
+	if not fresh_flat_reach(r):
+		return false
+	return BattleRecord.run(self,"exit_table",{"node":node},func() -> bool: return _loot.exit_table(node,r))
 
 
 func move_to(node: Vector2i,cape: bool=false) -> bool:

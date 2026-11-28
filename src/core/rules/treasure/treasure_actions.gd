@@ -193,11 +193,12 @@ func can_exit(node: Vector2i, r: MoveReach = null) -> bool:
 	return true
 
 
-func exit_table(node: Vector2i) -> bool:
-	if not can_exit(node):
+func exit_table(node: Vector2i,r: MoveReach=null) -> bool:
+	if not can_exit(node,r):
 		return false
 	var f := _c.state.active()
-	if not _c.move_to(node):
+	var moved:=_c.move_to(node) if r==null else _c.move_from_fresh_flat_reach(node,r)
+	if not moved:
 		return false
 	if not f.in_play() or f.pos.distance_to(MoveGrid.to_pos(node)) > 0.01 or Contact.in_combat(_c.state.figures, f):
 		return true
