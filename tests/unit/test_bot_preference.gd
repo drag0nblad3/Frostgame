@@ -89,3 +89,32 @@ func test_loyalty_responds_to_threatened_companions_without_role_lock() -> void:
 	f.side=-1
 	enemy.pos=Vector2(9,4)
 	check_eq(BotPreference.ally_pressure(c.state,f,enemy),0.0)
+
+
+func test_treasure_cooperation_respects_ally_availability_and_support() -> void:
+	var b:=make_board()
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0},{"id":"deck","rect":[10,6,6,6],"level":3}]}
+	var f:=fig("thug",0,Vector2(4,8))
+	var ally:=fig("archer",0,Vector2(12,8),2)
+	f.surface_id="street"
+	ally.surface_id="street"
+	var c:=make_game(b,[f,ally],Dice.new(19))
+	var token:=TreasureToken.new(0,Vector2(14,8))
+	token.surface_id="street"
+	c.state.treasures.append(token)
+	var rng:=c.dice._rng.state
+	var competition:=BotPreference.treasure_penalty(c.state,f,token)
+	check(competition>0.0)
+	ally.activated=true
+	check_eq(BotPreference.treasure_penalty(c.state,f,token),0.0)
+	ally.activated=false
+	ally.surface_id="deck"
+	ally.elevation=3.0
+	check_eq(BotPreference.treasure_penalty(c.state,f,token),0.0)
+	ally.surface_id="street"
+	ally.elevation=0.0
+	ally.treasure_id=1
+	check_eq(BotPreference.treasure_penalty(c.state,f,token),0.0)
+	ally.treasure_id=-1
+	check_eq(BotPreference.treasure_penalty(c.state,f,token),competition)
+	check_eq(c.dice._rng.state,rng)

@@ -96,7 +96,7 @@ static func aerial_progress(c: GameController,f: Figure,layout: FloorLayout,reac
 				if is_nan(height):
 					continue
 				var at:=Vector3(token.pos.x,height,token.pos.y)
-				var score:=origin.distance_to(at)+BotPreference.variation(s,f,token.id,"aerial_loot")
+				var score:=origin.distance_to(at)+BotPreference.variation(s,f,token.id,"aerial_loot")+BotPreference.treasure_penalty(s,f,token)
 				if score<nearest:
 					nearest=score
 					objective=at

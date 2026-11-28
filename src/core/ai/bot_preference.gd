@@ -113,3 +113,33 @@ static func charge_penalty(s: GameState,f: Figure,enemy: Figure) -> float:
 	var rescue:=ally_pressure(s,f,enemy)
 	var risk:=maxf(0.0,float(enemy.effective_fight()-f.effective_fight()))*trait_value(f,"caution")*(1.0 if f.health*2<=f.def.health else 0.35)
 	return maxf(0.0,base+risk-rescue)
+
+
+## Soft cooperation, not reservations: a loyal figure is less interested in
+## loot a free companion is already well placed to collect. An ally on a
+## different support is not assumed able to reach it. Threat estimates use
+## only visible opponents and never authorize or forbid a move.
+static func treasure_penalty(s: GameState,f: Figure,t: TreasureToken) -> float:
+	if f.side<0:
+		return 0.0
+	var height:=TreasureRules.token_height(s,t)
+	if is_nan(height):
+		return 0.0
+	var at:=Vector3(t.pos.x,height,t.pos.y)
+	var distance:=BattleSpace.center(f).distance_to(at)
+	var competition:=0.0
+	var danger:=0.0
+	for other in s.figures:
+		if other==f or not other.in_play() or other.ring_side!=f.ring_side:
+			continue
+		var d:=BattleSpace.center(other).distance_to(at)
+		if other.side==f.side:
+			if other.treasure_id>=0 or other.activated or other.def.traits.has("animal") or other.magic_exhausted or Contact.in_combat(s.figures,other) or RuleHooks.any("cannot_carry_treasure",[s,other]):
+				continue
+			if not t.surface_id.is_empty() and other.surface_id!=t.surface_id:
+				continue
+			if d+2.0<distance and d<=MoveRules.allowance(other)+0.8:
+				competition=maxf(competition,clampf((distance-d-2.0)*0.5,0.0,2.5))
+		elif d<=2.5 and not other.spell_effects.has("plane_walk") and IllusionRules.visible_to(s.figures,f,other):
+			danger=maxf(danger,2.0 if BotTargets.can_harm(f,other,f.melee) else 5.0)
+	return competition*(0.35+0.65*trait_value(f,"loyalty"))+danger*trait_value(f,"caution")*(1.0-0.4*trait_value(f,"greed"))

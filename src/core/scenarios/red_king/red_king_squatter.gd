@@ -148,3 +148,35 @@ static func approach_treasure(s: GameState,f: Figure,r: MoveReach,at: Vector2) -
 			best_distance=d
 			best=node
 	return best
+
+
+## Same special pursuit as the flat-board creature policy, with real
+## support identity and a legal route prefix rather than a random heading.
+static func approach_floor_treasure(c: GameController,f: Figure,reach: LayeredReach,grid: LayeredGrid) -> bool:
+	var target: Variant=null
+	var best:=INF
+	var layout:=grid.layout
+	for token in c.state.treasures:
+		if not token.unresolved() or token.ring_side!=f.ring_side:
+			continue
+		var carrier:=c.state.figure(token.carrier_id)
+		var n:=layout.node(carrier.surface_id,carrier.pos) if carrier!=null else layout.node(token.surface_id,token.pos)
+		if n.z<0:
+			continue
+		var distance:=layout.world(reach.start).distance_to(layout.world(n))
+		if distance<best:
+			best=distance
+			target=n
+	if target==null or best<=Figure.BASE_RADIUS+TreasureRules.TOKEN_RADIUS+0.25:
+		return false
+	var dest: Vector3i=target
+	var heuristic:=func(n: Vector3i) -> float:return maxf(0.0,layout.coarse_distance(n,dest)-0.8)
+	var evaluate:=func(n: Vector3i) -> float:return 0.0 if n.z==dest.z and layout.point(n).distance_to(layout.point(dest))<=0.8 else INF
+	var route:=LayeredCombatRoute.search_or_reuse(grid,reach.start,heuristic,evaluate,reach,"berserker_loot",false,BotPreference.route_budget(f))
+	if route.is_empty():
+		return false
+	var path: Array[Vector3i]=route["path"]
+	for i in range(path.size()-1,0,-1):
+		if reach.can_reach(path[i]):
+			return c.move_from_fresh_reach(path[i],reach)
+	return false

@@ -127,6 +127,8 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 			quarry=CreatureBot.closest(c,f)
 		PackRules.remember(c.state,f,quarry)
 		if quarry==null:
+			if RedKingSquatter.active(c.state) and f.def.id=="blood_marked_berserker":
+				return RedKingSquatter.approach_floor_treasure(c,f,reach,grid)
 			return _wander(c,f,layout,reach)
 	# Flyers evaluate actual reachable landings instead of a walking-only
 	# long-range route; the creature's normal pursuit target is unchanged.
@@ -196,10 +198,12 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	var goal: Variant = null
 	var best := INF
 	var tokens: Array[TreasureToken]=[]
+	var loot_penalties: Dictionary={}
 	if not extracting and not center_escape and f.side>=0 and not f.def.traits.has("animal") and not RuleHooks.any("cannot_carry_treasure",[c.state,f]):
 		for token in c.state.treasures:
 			if token.on_ground() and token.ring_side==f.ring_side:
 				tokens.append(token)
+				loot_penalties[token.id]=BotPreference.treasure_penalty(c.state,f,token)
 	for n: Vector3i in long_route.cost:
 		var distance: float = long_route.cost[n]
 		if distance>=best:
@@ -222,8 +226,10 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 						continue
 				elif token.pos.distance_to(layout.point(n))>0.8:
 					continue
-				goal=n
-				best=distance
+				var score:=distance+float(loot_penalties[token.id])
+				if score<best:
+					goal=n
+					best=score
 	# When not extracting or pursuing a reachable objective, seek a legal
 	# firing position rather than forcing every shooter into melee.
 	if f.treasure_id<0 and (goal==null or goal==reach.start) and f.ranged!=null and f.actions_left>=2 and c.can_act() and (not f.ranged.needs_reload or f.loaded):

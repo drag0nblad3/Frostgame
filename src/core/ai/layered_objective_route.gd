@@ -25,6 +25,7 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 			tokens.append(t)
 	if tokens.is_empty():
 		return {}
+	var preferences: Dictionary={}
 	if imperfect:
 		var scores: Array[float]=[]
 		for t in tokens:
@@ -32,7 +33,9 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 			var distance:=layout.point(start).distance_to(t.pos)
 			if n.z>=0:
 				distance=layout.world(start).distance_to(layout.world(n))
-			scores.append(distance+2.0+2.0*BotPreference.variation(s,f,t.id,"treasure"))
+			var penalty:=2.0+2.0*BotPreference.variation(s,f,t.id,"treasure")+BotPreference.treasure_penalty(s,f,t)
+			preferences[t.id]=penalty
+			scores.append(distance+penalty)
 		var selected: Array[TreasureToken]=[]
 		for i in BotPreference.objective_indices(f,scores):
 			selected.append(tokens[i])
@@ -44,7 +47,7 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 	if imperfect:
 		layout.prepare_coarse_navigation()
 	for t in tokens:
-		penalties[t.id]=2.0+2.0*BotPreference.variation(s,f,t.id,"treasure") if imperfect else 0.0
+		penalties[t.id]=float(preferences.get(t.id,0.0))
 	var heuristic:=func(n: Vector3i) -> float:
 		var at:=layout.point(n)
 		var best:=INF
