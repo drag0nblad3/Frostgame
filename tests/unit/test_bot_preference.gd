@@ -118,3 +118,49 @@ func test_treasure_cooperation_respects_ally_availability_and_support() -> void:
 	ally.treasure_id=-1
 	check_eq(BotPreference.treasure_penalty(c.state,f,token),competition)
 	check_eq(c.dice._rng.state,rng)
+
+## Compare the optimized scan with the original node-major decision,
+## including hidden targets, different heights and deterministic tie order.
+func test_charge_scan_preserves_original_selection() -> void:
+	var f:=fig("knight",0,Vector2(4,4))
+	var a:=fig("thug",1,Vector2(8,4))
+	var b:=fig("thug",1,Vector2(8,6))
+	var ally:=fig("thug",0,Vector2(6,4))
+	var c:=make_game(make_board(),[f,a,b,ally],Dice.new(19))
+	var reach:=MoveReach.new()
+	for n: Vector2i in [Vector2i(14,8),Vector2i(14,12),Vector2i(15,8),Vector2i(15,12)]:
+		reach.cost[n]=3.0
+	var rng:=c.dice._rng.state
+	check(not BotTargets.charge_spot(c.state,f,reach).is_empty())
+	check_eq(BotTargets.charge_spot(c.state,f,reach),_original_charge(c.state,f,reach))
+	a.spell_effects["invisibility"]=true
+	check_eq(BotTargets.charge_spot(c.state,f,reach),_original_charge(c.state,f,reach))
+	b.elevation=3.0
+	check(BotTargets.charge_spot(c.state,f,reach).is_empty())
+	check_eq(c.dice._rng.state,rng)
+
+
+func _original_charge(s: GameState,f: Figure,r: MoveReach) -> Dictionary:
+	var best: Dictionary={}
+	var best_score:=INF
+	for n: Vector2i in r.nodes():
+		var at:=MoveGrid.to_pos(n)
+		for t in s.figures:
+			if t.side==f.side or not t.in_play() or RingworldBot.protected_key(s,f,t) or t.ring_side!=f.ring_side or not IllusionRules.visible_to(s.figures,f,t) or not Contact.touching(at,t.pos) or absf(s.board.height_at(at)-t.elevation)>=0.5:
+				continue
+			var score: float=t.health*10.0/BotPreference.appeal(s,f,t.id,"charge")+r.cost[n]+(0.0 if BotTargets.can_harm(f,t,f.melee) else 1000.0)
+			if RedKingTethers.pylon(t) or RedKingRingworld.key_master(t) or RedKingMadMan.is_ryce(t):
+				score-=50.0
+			if score<best_score:
+				best_score=score
+				best={"node":n,"target":t}
+	return best
+
+
+func test_empty_enemy_set_skips_destination_scans() -> void:
+	var f:=fig("archer",0,Vector2(4,4))
+	var c:=make_game(make_board(),[f],Dice.new(19))
+	var reach:=MoveReach.new()
+	reach.cost[Vector2i(10,8)]=1.0
+	check(BotTargets.charge_spot(c.state,f,reach).is_empty())
+	check(BotTargets.shooting_spot(c.state,f,reach).is_empty())
