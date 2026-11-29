@@ -19,6 +19,7 @@ signal guide_pressed
 signal atmosphere_toggled
 signal graphics_requested
 signal camera_requested(mode: int)
+signal tactical_labels_toggled
 signal presentation_changed(speed: float,cinematic: bool)
 signal title_requested
 signal training_requested
@@ -468,6 +469,7 @@ func _menu_action(id: int) -> void:
 		16: journal_requested.emit()
 		19: resume_expedition_pressed.emit()
 		20: camera_requested.emit(3)
+		21: tactical_labels_toggled.emit()
 		17:
 			_pace=(_pace+1)%PACE_NAMES.size()
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
