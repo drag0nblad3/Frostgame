@@ -349,6 +349,14 @@ func set_floors(layout: FloorLayout,selected: String="") -> void:
 	_floor_choice.select(selected_index)
 
 
+func select_floor_value(id: String) -> void:
+	for i in _floor_choice.item_count:
+		if str(_floor_choice.get_item_metadata(i))==id:
+			_floor_choice.select(i)
+			return
+	_floor_choice.select(0)
+
+
 func set_active_summary(f: Figure) -> void:
 	_summary.visible=f!=null
 	_summary.text=active_summary(f)
@@ -487,6 +495,9 @@ func _menu_action(id: int) -> void:
 		23: headlines_toggled.emit()
 		24: hotseat_requested.emit()
 		25: hotseat_resume_requested.emit()
+		26: camera_requested.emit(4)
+		27: camera_requested.emit(5)
+		28: camera_requested.emit(6)
 		17:
 			_pace=(_pace+1)%PACE_NAMES.size()
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
