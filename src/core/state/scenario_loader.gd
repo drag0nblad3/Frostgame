@@ -120,6 +120,7 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 			for item: Dictionary in entry.get("items", []):
 				unit.items.append(item.duplicate(true))
 			unit.campaign_id = int(entry.get("campaign_id", -1))
+			unit.personal_name = str(entry.get("personal_name",""))
 			assign_support(s,unit,str(entry.get("surface",at[2] if at.size()>2 else "")))
 			s.figures.append(unit)
 			next_id += 1
