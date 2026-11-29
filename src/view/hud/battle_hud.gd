@@ -65,8 +65,8 @@ var _context_tip: Label
 var _tips_enabled := true
 var _pace := 0
 var _cinematic := false
-const PACE_NAMES := ["Normal","Fast","Cinematic"]
-const PACE_SPEEDS := [0.8,1.6,0.55]
+const PACE_NAMES := ["Normal","Fast","Cinematic","Adaptive"]
+const PACE_SPEEDS := [0.8,1.6,0.55,0.8]
 var _training_panel: VBoxContainer
 var _training_text: Label
 var _training_next_button: Button
