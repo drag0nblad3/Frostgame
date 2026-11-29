@@ -6,6 +6,8 @@ signal step_pressed
 signal auto_toggled(on: bool)
 signal watch_toggled(on: bool)
 signal new_game_pressed
+signal hotseat_requested
+signal hotseat_resume_requested
 signal roster_pressed
 signal campaign_pressed
 signal save_battle_pressed
@@ -474,6 +476,8 @@ func _menu_action(id: int) -> void:
 		21: tactical_labels_toggled.emit()
 		22: latest_action_requested.emit()
 		23: headlines_toggled.emit()
+		24: hotseat_requested.emit()
+		25: hotseat_resume_requested.emit()
 		17:
 			_pace=(_pace+1)%PACE_NAMES.size()
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
