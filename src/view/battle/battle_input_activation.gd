@@ -158,6 +158,8 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 		bi.available.append("drop")
 		if f.second_treasure_id >= 0:
 			bi.available.append("drop_shrunk")
+	if f.in_play() and f.actions_left>0:
+		bi.available.append("check_threats")
 	if SoldierOrders.allowed(bi):
 		bi.available.append("orders_open")
 		if bi.orders.order_for(f)!="manual":
