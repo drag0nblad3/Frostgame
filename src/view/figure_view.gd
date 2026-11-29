@@ -5,6 +5,7 @@ extends Node3D
 const SIDE_COLORS := [Color(0.25, 0.5, 0.95), Color(0.9, 0.3, 0.25), Color(0.3, 0.8, 0.4), Color(0.9, 0.8, 0.3)]
 var figure_id := 0
 var _plate: Label3D
+var _tactical: Label3D
 var _model: Node3D
 var _model_key := ""
 var _base: MeshInstance3D
@@ -160,6 +161,25 @@ func refresh(f: Figure,health_override: Variant=null) -> void:
 	_plate.modulate = Color(1, 1, 1) if health * 2 > f.def.health else Color(1, 0.6, 0.4)
 
 
+## Updated only at settled action boundaries, never during a bot worker.
+func set_tactical_status(info: Dictionary) -> void:
+	if info.is_empty():
+		if is_instance_valid(_tactical):
+			_tactical.hide()
+		return
+	if not is_instance_valid(_tactical):
+		_tactical=Label3D.new()
+		_tactical.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		_tactical.font_size=38
+		_tactical.pixel_size=0.008
+		_tactical.outline_size=9
+		add_child(_tactical)
+	_tactical.position.y=_height+0.96
+	_tactical.text=str(info["text"])
+	_tactical.modulate=info["color"]
+	_tactical.show()
+
+
 func face_toward(at: Vector3) -> void:
 	var dir := at - position
 	if Vector2(dir.x, dir.z).length_squared() < 0.0001:
@@ -253,6 +273,8 @@ func take_out() -> Tween:
 	_active=false
 	_moving=false
 	_plate.visible = false
+	if is_instance_valid(_tactical):
+		_tactical.hide()
 	_ring.visible = false
 	_health_fill.hide()
 	_health_track.hide()
