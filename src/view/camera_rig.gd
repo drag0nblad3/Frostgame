@@ -269,6 +269,16 @@ func frame_board_in_area(size: Vector2,area: Rect2,overhead: bool=false) -> void
 	present_pose(pose)
 
 
+func frame_surface_in_area(surface: FloorSurface,area: Rect2) -> void:
+	manual_camera()
+	var points:=PackedVector3Array()
+	for at: Vector2 in [surface.rect.position,Vector2(surface.rect.end.x,surface.rect.position.y),surface.rect.end,Vector2(surface.rect.position.x,surface.rect.end.y)]:
+		points.append(TableSpace.to_world(at,surface.height_at(at)))
+	var pose:=fitted_pose(points,area,get_viewport().get_visible_rect(),camera.fov,yaw,deg_to_rad(60.0),min_distance,240.0)
+	max_distance=maxf(max_distance,float(pose["distance"]))
+	present_pose(pose)
+
+
 func quarter_turn(direction: int) -> void:
 	manual_camera()
 	yaw=wrapf(yaw+signf(float(direction))*PI*0.5,-PI,PI)
