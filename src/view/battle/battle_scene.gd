@@ -212,6 +212,7 @@ func _leave_training() -> void:
 func _presentation_changed(speed: float,cinematic: bool) -> void:
 	if player!=null:
 		player.speed=speed
+		player.adaptive_pacing=BattleHud.PACE_NAMES[hud._pace]=="Adaptive"
 		player.camera_director.enabled=cinematic
 		if not cinematic:
 			player.camera_director.finish()
@@ -351,6 +352,7 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	player.camera_director.rig=_rig
 	player.camera_director.framing_area=hud.battlefield_rect
 	player.speed=BattleHud.PACE_SPEEDS[hud._pace]
+	player.adaptive_pacing=BattleHud.PACE_NAMES[hud._pace]=="Adaptive"
 	player.camera_director.enabled=hud._cinematic
 	add_child(player)
 	var figures_started:=Time.get_ticks_usec()
@@ -712,7 +714,7 @@ func _update_status() -> void:
 	hud.set_training(_training, _training_complete, _training_failed)
 	var score := ""
 	for side in s.side_count():
-		score += "  |  %s: %d" % [s.side_names[side], s.secured_count(side)]
+		score += "  |  "+BattleObjectiveSummary.side_score(s,side)
 	if s.pending_initiative:
 		hud.set_status("Turn %d · Initiative choice%s" % [s.turn, score])
 		return
