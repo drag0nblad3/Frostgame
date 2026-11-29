@@ -27,6 +27,7 @@ var _quick_prepare: Button
 var _quick_gear: Button
 var _quick_warband: Button
 var _quick_report: Button
+var _preparation: VBoxContainer
 const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle"]
 var campaign: CampaignProgress
 var summary: Label
@@ -356,6 +357,7 @@ func refresh(in_battle: bool) -> void:
 	if not _nav.visible:
 		_show_section(0)
 	if d.is_empty():
+		_preparation.hide()
 		_campaign_header.text="Choose your campaign"
 		_depart_status.hide()
 		summary.show()
@@ -397,6 +399,7 @@ func refresh(in_battle: bool) -> void:
 	_depart_status.visible=not in_battle
 	_depart_status.text=ExpeditionStage.route(d,in_battle,blockers.is_empty())+("\nReady to depart" if blockers.is_empty() else "\nBefore departure:\n• "+"\n• ".join(blockers))
 	_depart_status.modulate=Color("a9ddbf") if blockers.is_empty() else Color("f2c392")
+	_refresh_preparation(d,blockers,not in_battle)
 	lines.append("Base: %s | Stored loot: %d" % [str(d.get("base", "")).capitalize(), d["loot"].size()])
 	roster_lines.append("Stat advances: %s" % str(d.get("advances", {})))
 	_roster_summary.text="\n".join(roster_lines)
@@ -534,6 +537,8 @@ func _build_sections(col: VBoxContainer) -> void:
 	_quick_report=_command(_sections[0],"Read latest battle report",func() -> void: _show_section(5))
 	_sections[0].add_child(_briefing)
 	_sections[0].add_child(_depart_status)
+	_preparation=VBoxContainer.new()
+	_sections[0].add_child(_preparation)
 	_sections[1].add_child(_roster_summary)
 	_identity_picker=OptionButton.new()
 	_sections[1].add_child(_identity_picker)
@@ -552,7 +557,8 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[0].move_child(_scenario,1)
 	_sections[0].move_child(_briefing,2)
 	_sections[0].move_child(_depart_status,3)
-	_sections[0].move_child(begin,4)
+	_sections[0].move_child(_preparation,4)
+	_sections[0].move_child(begin,5)
 	_move_controls(1,[spells,improve,stat,upgrade,recruit,_recruit_compare,_recruit_detail,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
 	_move_controls(2,[inventory])
 	_move_controls(3,[rituals])
@@ -560,6 +566,30 @@ func _build_sections(col: VBoxContainer) -> void:
 	_move_controls(5,[reality_option,wounded_option,mantle_option])
 	_touch_controls(col)
 	_show_section(0)
+
+
+func _refresh_preparation(d: Dictionary,blockers: Array[String],enabled: bool) -> void:
+	for child in _preparation.get_children():
+		_preparation.remove_child(child)
+		child.queue_free()
+	_preparation.visible=enabled and not d.is_empty()
+	if not _preparation.visible:
+		return
+	var tasks:=ExpeditionStage.checklist(d,db,blockers)
+	if tasks.is_empty():
+		return
+	WorkshopUI.label(_preparation,"EXPEDITION PREPARATION",23,WorkshopUI.GOLD)
+	for task in tasks:
+		var section:=int(task["section"])
+		var prefix:="Required · " if task["required"] else "Optional · "
+		if section==0:
+			var note:=_info_label()
+			note.text=prefix+str(task["text"])
+			_preparation.add_child(note)
+		else:
+			var button:=WorkshopUI.button(_preparation,prefix+str(task["text"]),_show_section.bind(section))
+			button.custom_minimum_size.y=60
+			button.tooltip_text=button.text
 
 
 func _refresh_identity(d: Dictionary,editable: bool) -> void:
