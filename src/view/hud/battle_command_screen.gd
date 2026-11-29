@@ -9,7 +9,7 @@ const GROUPS := [
 	["EXPEDITION",[[0,"Campaign headquarters"],[1,"Warband workshop"],[2,"New skirmish"],[24,"Local two-player"],[14,"Return to home"]]],
 	["BATTLE & SAVES",[[3,"Save battle"],[4,"Resume saved battle"],[25,"Resume local two-player"],[5,"Scenario briefing"],[6,"Combat log"],[16,"Battle journal"],[22,"Review last action"],[19,"Resume expedition checkpoint"]]],
 	["GUIDANCE",[[7,"Field guide"],[8,"Extra rules tips"],[9,"Training yard"]]],
-	["VIEW & PERFORMANCE",[[11,"Frame battlefield"],[12,"Overhead view"],[13,"Focus active figure"],[20,"Toggle interior cutaway"],[21,"Toggle tactical labels"],[10,"Toggle atmosphere"],[15,"Graphics quality"],[17,"Playback speed"],[18,"Action camera"],[23,"Toggle battle headlines"]]]
+	["VIEW & PERFORMANCE",[[11,"Frame battlefield"],[12,"Overhead view"],[13,"Focus active figure"],[26,"Rotate view left"],[27,"Rotate view right"],[28,"Toggle figure locators"],[20,"Toggle interior cutaway"],[21,"Toggle tactical labels"],[10,"Toggle atmosphere"],[15,"Graphics quality"],[17,"Playback speed"],[18,"Action camera"],[23,"Toggle battle headlines"]]]
 ]
 
 
