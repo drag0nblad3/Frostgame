@@ -4,6 +4,8 @@ extends RefCounted
 
 
 static func tap(bi: BattleInput, screen: Vector2) -> bool:
+	if bi.mode=="opportunities":
+		return false
 	if bi.mode=="ruler":
 		bi.ruler.tap(bi,screen)
 		return false
