@@ -6,6 +6,9 @@ const SIDE_COLORS := [Color(0.25, 0.5, 0.95), Color(0.9, 0.3, 0.25), Color(0.3, 
 var figure_id := 0
 var _plate: Label3D
 var _tactical: Label3D
+var _locator: MeshInstance3D
+static var _locator_mesh: TorusMesh
+static var _locator_materials: Dictionary={}
 var _model: Node3D
 var _model_key := ""
 var _base: MeshInstance3D
@@ -277,6 +280,7 @@ func take_out() -> Tween:
 	if is_instance_valid(_tactical):
 		_tactical.hide()
 	_ring.visible = false
+	set_locator(0)
 	_health_fill.hide()
 	_health_track.hide()
 	_shield_ring.hide()
@@ -289,3 +293,34 @@ func take_out() -> Tween:
 
 func body_height() -> float:
 	return _height * 0.65
+
+
+## Low-cost through-terrain position cue, not a second miniature or a
+## claim of rules visibility. 0=off, 1=ready ally, 2=active ally.
+func set_locator(kind: int) -> void:
+	if kind==0:
+		if is_instance_valid(_locator):
+			_locator.hide()
+		return
+	if not is_instance_valid(_locator):
+		if _locator_mesh==null:
+			_locator_mesh=TorusMesh.new()
+			_locator_mesh.inner_radius=0.72
+			_locator_mesh.outer_radius=0.79
+			_locator_mesh.rings=24
+			_locator_mesh.ring_segments=5
+		_locator=MeshInstance3D.new()
+		_locator.mesh=_locator_mesh
+		_locator.position.y=0.18
+		_locator.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_locator)
+	if not _locator_materials.has(kind):
+		var m:=StandardMaterial3D.new()
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test=true
+		m.albedo_color=Color(1.0,0.84,0.38,0.92) if kind==2 else Color(0.36,0.85,0.95,0.64)
+		m.render_priority=2
+		_locator_materials[kind]=m
+	_locator.material_override=_locator_materials[kind]
+	_locator.show()
