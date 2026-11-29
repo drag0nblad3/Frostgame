@@ -22,6 +22,8 @@ var _identity_name: LineEdit
 var _identity_save: Button
 var _identity_career: Label
 var _identity_appearance: OptionButton
+var _identity_order: OptionButton
+var _identity_editable:=false
 var _identity_preview: MiniaturePortrait
 var _identity_preview_button: Button
 var _briefing: Label
@@ -611,6 +613,11 @@ func _build_sections(col: VBoxContainer) -> void:
 		_identity_appearance.add_item("Appearance: look %d"%(i+1))
 	_sections[1].add_child(_identity_appearance)
 	_identity_appearance.item_selected.connect(func(_i: int) -> void: _preview_identity())
+	_identity_order=OptionButton.new()
+	for order: String in CampaignOrders.ORDERS:
+		_identity_order.add_item("Order: "+order.capitalize())
+	_sections[1].add_child(_identity_order)
+	_identity_order.item_selected.connect(_save_identity_order)
 	_identity_preview_button=_command(_sections[1],"Preview miniature",_preview_identity)
 	_identity_preview=MiniaturePortrait.new()
 	_identity_preview.custom_minimum_size.y=220
@@ -673,6 +680,7 @@ func _refresh_preparation(d: Dictionary,blockers: Array[String],enabled: bool) -
 
 
 func _refresh_identity(d: Dictionary,editable: bool) -> void:
+	_identity_editable=editable
 	var selected_id:=-1
 	if _identity_picker.selected>=0:
 		selected_id=int(_identity_picker.get_selected_metadata())
@@ -687,6 +695,7 @@ func _refresh_identity(d: Dictionary,editable: bool) -> void:
 	_identity_save.visible=editable
 	_identity_career.visible=editable
 	_identity_appearance.visible=editable
+	_identity_order.hide()
 	_identity_preview_button.visible=editable
 	_identity_preview.hide()
 	_show_identity()
@@ -696,6 +705,7 @@ func _show_identity() -> void:
 	if _identity_picker.selected<0:
 		_identity_save.disabled=true
 		_identity_career.text=""
+		_identity_order.hide()
 		return
 	var id:=int(_identity_picker.get_selected_metadata())
 	for unit: Dictionary in campaign.data.get("units",[]):
@@ -710,7 +720,25 @@ func _show_identity() -> void:
 			_identity_career.text+="\nEarned title: "+str(unit["nickname"])
 		_identity_appearance.select(CampaignAppearance.variant(unit)+1)
 		_identity_appearance.disabled=not living
+		_identity_order.visible=_identity_editable and living and db.available(str(unit["type"])) and db.get_def(str(unit["type"])).role=="soldier"
+		_identity_order.select(CampaignOrders.ORDERS.find(CampaignOrders.normalize(str(unit.get("standing_order","manual")))))
 		_identity_preview.hide()
+		return
+
+
+func _save_identity_order(index: int) -> void:
+	if not _identity_editable or not _identity_order.visible or _identity_picker.selected<0 or index<0 or index>=CampaignOrders.ORDERS.size():
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	for unit: Dictionary in campaign.data.get("units",[]):
+		if int(unit["id"])!=id or unit.get("dead",false) or unit.get("dismissed",false) or not db.available(str(unit["type"])) or db.get_def(str(unit["type"])).role!="soldier":
+			continue
+		var before:=unit.duplicate(true)
+		unit["standing_order"]=CampaignOrders.ORDERS[index]
+		if not campaign.save():
+			unit.assign(before)
+			_identity_order.select(CampaignOrders.ORDERS.find(CampaignOrders.normalize(str(unit.get("standing_order","manual")))))
+			_identity_career.text="Could not save standing order."
 		return
 
 
