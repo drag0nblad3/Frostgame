@@ -106,6 +106,30 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key=="move_shortcuts" and available.has(key):
+		if mode!="move" or movement==null:
+			mode="move"
+			preview()
+		available.assign(["approach_enemy","approach_exit","seek_cover","shortcut_back"])
+		hud.set_actions(available,mode,"Choose a suggested movement destination. Nothing is committed.")
+		return false
+	if key=="shortcut_back" and available.has(key):
+		refresh()
+		return false
+	if key in ["approach_enemy","approach_exit","seek_cover"] and available.has(key):
+		var n: Variant=null
+		match key:
+			"approach_enemy": n=BattleMoveShortcuts.engagement(self)
+			"approach_exit":
+				var target: Variant=BattleMoveShortcuts.extraction_target(self)
+				if target!=null:
+					n=BattleMoveShortcuts.toward(self,target)
+			"seek_cover": n=BattleMoveShortcuts.cover(self)
+		if n==null or not move_plan.choose_node(self,n):
+			hud.set_hint("No suggested destination found. Try another shortcut or choose a marked point.")
+		elif key=="seek_cover":
+			hud.set_hint(move_plan.draft_hint+"\nNear cover terrain; actual protection depends on the direction of attack.")
+		return false
 	if key.begins_with("followup_") and available.has(key):
 		match key:
 			"followup_menu":
