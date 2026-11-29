@@ -140,23 +140,26 @@ static func _approach_key_floor(c: GameController,f: Figure) -> bool:
 			keys.append(key)
 	if keys.is_empty():
 		return BattleScenarioAction.execute(c,"ring_switch")
-	var reach:=c.layered_reach()
+	var started:=c.ai_begin()
+	var grid:=LayeredGrid.new(layout,f,c.state.figures)
+	grid.memoize_edges=true
+	grid.ai_work=c.ai_work
+	var reach:=LayeredMovement.reach(c,false,false,false,grid)
+	c.ai_end("ring_local_reach",started)
 	if reach.cost.is_empty():
 		return false
-	var route:=LayeredReach.search(LayeredGrid.new(layout,f,c.state.figures),reach.start,100.0)
-	var best: Variant=null
-	var score:=INF
-	for n: Vector3i in route.cost:
-		if n==reach.start or float(route.cost[n])>=score:
-			continue
-		for key in keys:
-			if Contact.touches_position(key,layout.point(n),layout.height(n),layout.surface_id(n)):
-				score=float(route.cost[n])
-				best=n
-	if best==null:
+	var weights: Array[float]=[]
+	for key in keys:
+		weights.append(0.0)
+	started=c.ai_begin()
+	# A key is a contact objective, not a whole-board exploration. Use
+	# wrapped distance guidance and the same exact contact evaluator.
+	var route:=LayeredCombatRoute.search(grid,reach.start,keys,weights,BotPreference.route_budget(f),reach)
+	c.ai_end("ring_key_route",started)
+	if route.is_empty():
 		return false
-	var path:=route.path_to(best)
+	var path: Array[Vector3i]=route["path"]
 	for i in range(path.size()-1,0,-1):
 		if reach.can_reach(path[i]):
-			return c.move_on_floor(path[i])
+			return c.move_from_fresh_reach(path[i],reach)
 	return false

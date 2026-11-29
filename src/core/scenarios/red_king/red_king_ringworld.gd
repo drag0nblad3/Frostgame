@@ -118,7 +118,7 @@ static func _random_move(c: GameController,f: Figure) -> void:
 				best_floor=n
 				score_floor=delta.dot(direction)
 		if best_floor!=null:
-			c.move_on_floor(best_floor)
+			c.move_from_fresh_reach(best_floor,options)
 			_switch_at_edge(c,f)
 		return
 	var reach := c.reach()

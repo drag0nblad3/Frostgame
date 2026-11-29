@@ -30,7 +30,8 @@ static func options(s: GameState,index: int) -> Array[Dictionary]:
 			continue
 		for x in range(maxi(1,ceili(area.position.x*2.0)),mini(floori(s.board.size.x*2.0),floori(area.end.x*2.0)+1)):
 			for y in range(maxi(1,ceili(area.position.y*2.0)),mini(floori(s.board.size.y*2.0),floori(area.end.y*2.0)+1)):
-				var n:=Vector3i(x,y,z)
+				var xy:=MovePlanner.node_at(Vector2(x,y)*0.5)
+				var n:=Vector3i(xy.x,xy.y,z)
 				var at:=layout.point(n)
 				if Geom.point_rect_distance(at,rect)>9.0 or not layout.standable(n) or s.board.over_void(at,Figure.BASE_RADIUS):
 					continue
@@ -61,7 +62,8 @@ static func _guard_option(s: GameState,index: int,layout: FloorLayout,n: Vector3
 	var at:=layout.point(n)
 	var height:=layout.height(n)
 	for d: Vector2i in [Vector2i(0,2),Vector2i(2,0),Vector2i(0,-2),Vector2i(-2,0),Vector2i(1,1),Vector2i(-1,1),Vector2i(1,-1),Vector2i(-1,-1)]:
-		var guard:=n+Vector3i(d.x,d.y,0)
+		var scale:=roundi(0.5/MoveGrid.STEP)
+		var guard:=n+Vector3i(d.x*scale,d.y*scale,0)
 		var guard_at:=layout.point(guard)
 		if not layout.standable(guard) or s.board.over_void(guard_at,Figure.BASE_RADIUS):
 			continue

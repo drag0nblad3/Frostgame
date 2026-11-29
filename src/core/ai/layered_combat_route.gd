@@ -58,7 +58,8 @@ static func search(grid: LayeredGrid,start: Vector3i,enemies: Array[Figure],weig
 			return lower_bound(layout,n,enemies,weights)
 		var best:=INF
 		for i in goals.size():
-			best=minf(best,maxf(0.0,layout.coarse_distance(n,goals[i])-Contact.CONTACT)+weights[i])
+			var distance:=LayeredPlanningEdges.distance(grid.board,layout.point(n),layout.point(goals[i])) if grid.board!=null and BoardTopology.linked(grid.board) else layout.coarse_distance(n,goals[i])
+			best=minf(best,maxf(0.0,distance-Contact.CONTACT)+weights[i])
 		return best
 	# Contact is possible only in the small horizontal neighborhood of
 	# a target. Index those neighborhoods once per unchanged decision.
@@ -205,7 +206,7 @@ static func search_or_reuse(grid: LayeredGrid,start: Vector3i,heuristic: Callabl
 	var route: Dictionary={}
 	# Exact local reach is already available. Only optional AI deliberation
 	# uses the intermediate lattice; retain a fine fallback for tight gaps.
-	if local!=null and budget>0 and grid.board!=null and not BoardTopology.linked(grid.board):
+	if local!=null and budget>0 and grid.board!=null:
 		var middle_budget:=maxi(1,floori(budget*0.67))
 		route=search_goal(grid,start,heuristic,evaluate,allow_start,100.0,middle_budget,true)
 		if not route.is_empty() and not bool(route.get("partial",false)):
