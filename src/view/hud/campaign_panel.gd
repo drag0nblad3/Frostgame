@@ -37,6 +37,7 @@ const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rul
 var campaign: CampaignProgress
 var summary: Label
 var base_banner: BaseBanner
+var _base_vista: BaseBanner
 var _spell_catalog: Dictionary
 var spells: OptionButton
 var improve: Button
@@ -294,6 +295,7 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 func refresh(in_battle: bool) -> void:
 	var d := campaign.data
 	base_banner.refresh(d)
+	_base_vista.refresh(d)
 	start.visible = d.is_empty()
 	story_start.visible=d.is_empty() and db.content_profile.enabled.has("red_king") and db.content_profile.allows("campaigns","red_king")
 	story_veil.visible=story_start.visible
@@ -534,6 +536,8 @@ func _reflow() -> void:
 	_layout.vertical=narrow
 	_nav.columns=3 if narrow else 1
 	base_banner._art.custom_minimum_size.y=100 if narrow else 165
+	_base_vista._art.custom_minimum_size.y=135 if narrow else 210
+	_base_vista._grounds.custom_minimum_size.y=110 if narrow else 180
 	if inventory!=null:
 		inventory.reflow(narrow)
 
@@ -616,6 +620,9 @@ func _build_sections(col: VBoxContainer) -> void:
 	_move_controls(1,[spells,_spell_detail,improve,stat,upgrade,recruit,_recruit_compare,_recruit_detail,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
 	_move_controls(2,[inventory])
 	_move_controls(3,[rituals])
+	_base_vista=BaseBanner.new()
+	_base_vista.expanded=true
+	_sections[4].add_child(_base_vista)
 	_move_controls(4,[base_choice,base_button,base_upgrades])
 	_move_controls(5,[reality_option,wounded_option,mantle_option])
 	_touch_controls(col)
@@ -752,6 +759,7 @@ func _show_section(index: int) -> void:
 	if index<0 or index>=_sections.size():
 		return
 	_section_picker.select(index)
+	base_banner.visible=index!=4
 	for i in _nav_buttons.size():
 		_nav_buttons[i].disabled=i==index
 	for i in _sections.size():
