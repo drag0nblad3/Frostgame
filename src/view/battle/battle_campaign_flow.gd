@@ -109,6 +109,7 @@ static func _resume_battle(bs: BattleScene,automatic: bool=false) -> void:
 	if bs.controller != null and not bs.player.idle():
 		bs.hud.notify("Finish the current animation before resuming.")
 		return
+	bs._expedition_autosave.finish()
 	var data := CampaignBattleCheckpoint.read() if automatic else BattleSnapshot.read()
 	if data.is_empty():
 		bs.hud.notify("No compatible expedition checkpoint." if automatic else "No compatible saved battle.")
@@ -185,6 +186,7 @@ static func _finish_campaign_battle(bs: BattleScene, plant_target: int,survival_
 		bs.hud.notify("Could not save campaign settlement. Battle retained.")
 		return
 	bs._campaign_battle=false
+	bs._expedition_autosave.finish()
 	CampaignBattleCheckpoint.clear()
 	var checkpoint := BattleSnapshot.read()
 	if checkpoint.get("meta",{}).get("campaign",false):
