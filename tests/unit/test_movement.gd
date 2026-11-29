@@ -64,10 +64,10 @@ func test_run_for_it_and_talisman() -> void:
 	f.actions_left=f.action_limit()
 	f.items.append({"gear":RunForIt.TALISMAN,"gear_info":RedKingRewards.catalog()[RunForIt.TALISMAN]})
 	check(RunForIt.ready(c))
-	check(not RunForIt.reach(c).can_reach(Vector2i(30,20)))
-	check(RunForIt.reach(c,true).can_reach(Vector2i(30,20)))
-	check(not RunForIt.reach(c,true).can_reach(Vector2i(20,27)))
-	check(RunForIt.apply(c,Vector2i(30,20),true))
+	check(not RunForIt.reach(c).can_reach(MovePlanner.node_at(Vector2(15,10))))
+	check(RunForIt.reach(c,true).can_reach(MovePlanner.node_at(Vector2(15,10))))
+	check(not RunForIt.reach(c,true).can_reach(MovePlanner.node_at(Vector2(10,13.5))))
+	check(RunForIt.apply(c,MovePlanner.node_at(Vector2(15,10)),true))
 	check_eq(f.pos,Vector2(15,10))
 	check_eq(f.actions_left,0)
 	check(not ActiveGear.ready(f,RunForIt.TALISMAN))
@@ -97,7 +97,7 @@ func test_fresh_flat_route_matches_normal_move() -> void:
 func test_fresh_flat_route_rejects_unreachable_destination() -> void:
 	var c:=make_game(make_board(),[fig("thug",0,Vector2(10,10))],Dice.new(7))
 	var r:=_reach(c,1)
-	check(not c.move_from_fresh_flat_reach(Vector2i(70,70),r))
+	check(not c.move_from_fresh_flat_reach(MovePlanner.node_at(Vector2(35,35)),r))
 	check_eq(c.state.active().actions_left,2)
 
 
@@ -126,7 +126,7 @@ func test_distance_fields_keep_precise_targets_and_recent_entries() -> void:
 	var builds:=MovePlanner.field_builds
 	check_eq(MovePlanner.distance_field(b,a),first)
 	check_eq(MovePlanner.field_builds,builds)
-	# Synthetic entries exercise eviction without 64 full board searches.
+	# Synthetic entries exercise eviction without a full cache of board searches.
 	for i in MovePlanner.FIELD_CACHE_LIMIT-2:
 		MovePlanner._store_field(b,"fixture:"+str(i),{})
 	MovePlanner.distance_field(b,a)
@@ -141,8 +141,8 @@ func test_distance_fields_keep_precise_targets_and_recent_entries() -> void:
 func test_exit_fields_follow_current_permitted_edges() -> void:
 	var b:=make_board([],Vector2(12,12))
 	var c:=make_game(b,[fig("thug",0,Vector2(6,6))],Dice.new(1))
-	var corner:=Vector2i(1,1)
-	var doorway:=Vector2i(1,12)
+	var corner:=MovePlanner.node_at(Vector2(0.5,0.5))
+	var doorway:=MovePlanner.node_at(Vector2(0.5,6))
 	var normal:=MovePlanner.exit_field(c.state,0)
 	check_eq(normal[corner],0.0)
 	c.state.scenario_special="underground_library"
