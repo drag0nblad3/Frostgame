@@ -10,6 +10,8 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 			bi.available.append("group")
 		if BattleAction.legal(bi.c,"pass_phase"):
 			bi.available.append("pass_phase")
+		if not bi.c.activatable().is_empty():
+			bi.available.append("focus_next")
 		bi.mode = "select"
 		bi.preview()
 		return
