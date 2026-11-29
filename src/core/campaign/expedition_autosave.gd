@@ -16,7 +16,7 @@ static func stamp(c: GameController,watch: bool) -> String:
 	return "%d:%d:%d:%d:%d:%d"%[s.turn,s.phase,s.active_id,c.history.size(),c.command_history.size(),int(watch)]
 
 
-func request(c: GameController,scenario: String,fingerprint: String,watch: bool,force: bool=false) -> bool:
+func request(c: GameController,scenario: String,fingerprint: String,watch: bool,force: bool=false,location: String="") -> bool:
 	poll()
 	if _worker!=null or fingerprint.is_empty() or not BattleSnapshot.can_save(c):
 		return false
@@ -32,7 +32,8 @@ func request(c: GameController,scenario: String,fingerprint: String,watch: bool,
 	_last_request=now
 	_pending=key
 	_worker=Thread.new()
-	var result:=_worker.start(BattleSnapshot.write_data.bind(data,CampaignBattleCheckpoint.path()))
+	var destination:=CampaignBattleCheckpoint.path() if location.is_empty() else location
+	var result:=_worker.start(BattleSnapshot.write_data.bind(data,destination))
 	if result!=OK:
 		_worker=null
 		_pending=""
