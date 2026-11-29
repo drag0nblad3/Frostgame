@@ -95,6 +95,8 @@ static func preview(bi: BattleInput) -> void:
 	if SoldierOrders.allowed(bi) and bi.orders.order_for(f)!="manual":
 		s.hint+="\nOrder: "+bi.orders.order_for(f).capitalize()
 	bi.hud.set_actions(bi.available,bi.mode,s.hint)
+	if bi.available.has("opportunities_open") and not bi.opportunities.entries.is_empty():
+		bi.hud.set_opportunity_hint(str(bi.opportunities.entries[0]["title"]))
 
 
 
