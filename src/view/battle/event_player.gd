@@ -12,6 +12,7 @@ const NOTICES := ["hut_discovered", "disc_transport", "disc_stay", "well_drink",
 ## Animation speed multiplier (higher is faster).
 var speed := 0.8
 var adaptive_pacing:=false
+var dramatic_headlines:=true
 var _event_speed:=0.8
 var camera_director := BattleCameraDirector.new()
 const RESULT_HOLD := 0.8
@@ -60,16 +61,19 @@ func _play(e: GameEvent) -> void:
 	_event_speed=BattlePresentation.adaptive_speed(e,speed) if adaptive_pacing else speed
 	camera_director.before(e,views)
 	var line := Explainer.text(state, e)
+	var display_line:=BattleNarration.decorate(e,state.critical_hits,line) if dramatic_headlines else line
 	if line != "":
 		if e.type in NOTICES:
-			notice.emit(line)
+			notice.emit(display_line)
 		else:
 			line_logged.emit(line)
 	if not line.is_empty() and e.type in ["damage","heal","out_of_action","spell_effect","spell_expired","poison","shield_absorb","weapon_destroyed","treasure_pickup","treasure_secured","treasure_lost","terrain_fall","ring_switch","creature_transformed"]:
 		if _batching:
-			_batch_outcomes.append(line)
+			_batch_outcomes.append(display_line)
 		else:
-			outcome.emit(line)
+			outcome.emit(display_line)
+	if dramatic_headlines and not line.is_empty() and e.type in ["fight","shoot","spell_shot","cast_result","resistance_result","column_opened"] and display_line!=line:
+		outcome.emit(display_line)
 	var result := RollSummary.describe(state, e)
 	if not result.is_empty():
 		roll_resolved.emit(result)
