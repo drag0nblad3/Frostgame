@@ -57,12 +57,12 @@ Stargrave is planned as a second content set on the same engine.
 | `src/core/ai/` | `Bot` (one activation via the controller), `BotTargets`, treasure/magic/creature/scenario bots |
 | `src/core/campaign/` | Between-game campaign: progress, inventory, injuries, base, rituals, Red King campaign |
 | `src/core/explain/` | `Explainer` (event → log line) |
-| `src/view/` | `TableSpace`, `BoardView`, `FigureView`, `CameraRig`, procedural miniatures (`MiniatureFactory`, `MiniatureBatch`, `MiniatureSurface`) and scenery |
+| `src/view/` | `TableSpace`, `BoardView`, `FigureView`, `CameraRig`, procedural miniatures (`MiniatureFactory`, `MiniatureBatch`, `MiniatureSurface`, `MiniatureStatic` merged standing copy), `FrameGovernor` (fps cap) and scenery |
 | `src/view/battle/` | `BattleScene` (composition root; campaign and training flow in `BattleCampaignFlow`, `BattleTraining`), `BotRunner` (bot on a worker thread), `EventPlayer`, `BattleInput` (+ `BattleInputMenu`, `…Activation`, `…Preview`, `…ActionPreview`, `…ReactionPreview`, `…Actions`, `…SpellActions`, `…Tap`) |
 | `src/view/hud/` | `BattleHud` (labels from `data/action_labels.json`), dialogs, panels, campaign screens |
 | `data/` | `figures.json`, `weapons.json`, `terrain.json`, `action_labels.json`, `boards/*.json`, `scenarios/*.json` |
 | `tests/` | `run_tests.gd` runner, `test_case.gd` base + fixtures, `LoadedDice`, `unit/test_*.gd` (incl. `test_sim.gd` whole bot games, `test_bot_budget.gd` bot speed budget), `*_smoke.gd` scene smoke runs |
-| `tools/` | `capture.gd` and friends: render scenes to PNG |
+| `tools/` | `capture.gd` and friends: render scenes to PNG; `render_stats.gd` prints draw calls per graphics mode |
 | `docs/` | `architecture.md`, `rules-coverage.md`, `PLANNING.md`, expansion notes |
 
 ## Commands

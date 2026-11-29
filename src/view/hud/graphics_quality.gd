@@ -27,6 +27,8 @@ static func select_mode(value: int) -> bool:
 static func apply(viewport: Viewport) -> void:
 	viewport.scaling_3d_scale=[0.68,0.82,1.0][mode()]
 	viewport.msaa_3d=Viewport.MSAA_DISABLED if mode()<2 else Viewport.MSAA_2X
+	if FrameGovernor.enabled():
+		Engine.max_fps=FrameGovernor.active_fps()
 
 
 static func shadow_distance() -> float:

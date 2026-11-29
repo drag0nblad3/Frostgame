@@ -6,6 +6,8 @@ const SIDE_COLORS := [Color(0.25, 0.5, 0.95), Color(0.9, 0.3, 0.25), Color(0.3, 
 var figure_id := 0
 var _plate: Label3D
 var _model: Node3D
+var _static: Node3D
+var _jointed: Array[MeshInstance3D] = []
 var _model_key := ""
 var _base: MeshInstance3D
 var _ring: MeshInstance3D
@@ -83,14 +85,29 @@ func setup(f: Figure, _side_name: String) -> void:
 	_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_plate.no_depth_test = true
 	_plate.font_size = 44
-	_plate.pixel_size = 0.009
 	_plate.outline_size = 9
+	_plate.visibility_range_end_margin = LABEL_FADE
+	_plate.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_style_plate(false)
 	add_child(_plate)
 	position = TableSpace.to_world(f.pos, f.elevation)
 	refresh(f)
 
 
 static var _ward: StandardMaterial3D
+## Name plates fade out when the camera is too far to read them; the active
+## figure's plate instead keeps a constant on-screen size.
+const LABEL_RANGE := 26.0
+const LABEL_FADE := 6.0
+const LABEL_WORLD_PIXEL := 0.0105
+const LABEL_SCREEN_PIXEL := 0.00065
+
+
+func _style_plate(active: bool) -> void:
+	_plate.fixed_size = active
+	_plate.pixel_size = LABEL_SCREEN_PIXEL if active else LABEL_WORLD_PIXEL
+	_plate.visibility_range_end = 0.0 if active else LABEL_RANGE
 
 
 static func _ward_material() -> StandardMaterial3D:
@@ -127,6 +144,9 @@ func refresh(f: Figure,health_override: Variant=null) -> void:
 		_model_key = key
 		if transparent:
 			MiniatureBatch.fade(_model)
+		_static = MiniatureStatic.ensure(_model)
+		_jointed = MiniatureStatic.parts(_model)
+		_sync_static()
 	_height = 2.0 if f.def.traits.has("large") else (1.8 if f.def.role in ["wizard", "apprentice"] else 1.5)
 	if f.def.traits.has("animal") and f.def.id != "white_gorilla":
 		_height = 0.95 if not f.def.traits.has("large") else 1.3
@@ -160,6 +180,11 @@ func refresh(f: Figure,health_override: Variant=null) -> void:
 	_plate.modulate = Color(1, 1, 1) if health * 2 > f.def.health else Color(1, 0.6, 0.4)
 
 
+## Standing figures draw the merged copy; moving, posing or active ones the joints.
+func _sync_static() -> void:
+	MiniatureStatic.show_static(_static,_jointed,not _moving and not _active and not _posing)
+
+
 func face_toward(at: Vector3) -> void:
 	var dir := at - position
 	if Vector2(dir.x, dir.z).length_squared() < 0.0001:
@@ -176,6 +201,7 @@ func begin_move(distance: float=0.0) -> void:
 	_stride = 0.0
 	_last_move_pos=position
 	set_process(true)
+	_sync_static()
 
 
 func end_move() -> void:
@@ -187,6 +213,7 @@ func end_move() -> void:
 		_model.rotation.z = 0.0
 		MiniatureMotion.reset(_model)
 		_model.rotation.y=_facing
+	_sync_static()
 
 
 func _process(delta: float) -> void:
@@ -208,37 +235,45 @@ func _process(delta: float) -> void:
 
 
 func attack_pose(amount: float) -> void:
-	_posing=not is_zero_approx(amount)
+	_set_posing(amount)
 	if _model != null:
 		MiniatureMotion.action(_model,_profile,"attack",amount,_model_rest_y,_weapon)
 
 
 func cast_pose(amount: float) -> void:
-	_posing=not is_zero_approx(amount)
+	_set_posing(amount)
 	if _model != null:
 		MiniatureMotion.action(_model,_profile,"cast",amount,_model_rest_y,_weapon)
 
 
 func shot_pose(amount: float) -> void:
-	_posing=not is_zero_approx(amount)
+	_set_posing(amount)
 	if _model != null:
 		MiniatureMotion.action(_model,_profile,"shot",amount,_model_rest_y,_ranged)
 
 
 func guard_pose(amount: float) -> void:
-	_posing=not is_zero_approx(amount)
-	if _model!=null:
+	_set_posing(amount)
+	if _model != null:
 		MiniatureMotion.action(_model,_profile,"guard",amount,_model_rest_y,_weapon)
 
 
 func recoil_pose(amount: float) -> void:
-	_posing=not is_zero_approx(amount)
+	_set_posing(amount)
 	if _model != null:
 		MiniatureMotion.action(_model,_profile,"recoil",amount,_model_rest_y,_weapon)
 
 
+func _set_posing(amount: float) -> void:
+	var posing:=not is_zero_approx(amount)
+	if posing!=_posing:
+		_posing=posing
+		_sync_static()
+
+
 func set_active(on: bool) -> void:
 	_ring.visible = on
+	_style_plate(on)
 	_active=on
 	set_process(_moving or (on and GraphicsQuality.mode()>0))
 	if not on and not _moving and not _posing and _model!=null:
@@ -246,6 +281,7 @@ func set_active(on: bool) -> void:
 		_model.position.y=_model_rest_y
 		_model.rotation.x=0.0
 		_model.rotation.z=0.0
+	_sync_static()
 
 
 func take_out() -> Tween:

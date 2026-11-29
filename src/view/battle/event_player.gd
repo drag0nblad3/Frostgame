@@ -32,6 +32,11 @@ func push(e: GameEvent) -> void:
 	_queue.append(e)
 
 
+## Events are playing on screen (unlike idle(), ignores a thinking bot).
+func animating() -> bool:
+	return _busy or not _queue.is_empty()
+
+
 func idle() -> bool:
 	return not _busy and not thinking and _queue.is_empty()
 

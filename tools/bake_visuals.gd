@@ -124,7 +124,10 @@ func _bake_figure(f: Figure,color: Color) -> void:
 		return
 	var path := MiniatureFactory.baked_path(f,color)
 	if not _written.has(path):
-		_save(path,MiniatureFactory.create_procedural(f,color))
+		var model := MiniatureFactory.create_procedural(f,color)
+		# Standing copy with mesh LODs; too slow to simplify on a phone at load.
+		MiniatureStatic.ensure(model,true)
+		_save(path,model)
 
 
 func _own_children(node: Node,owner_root: Node) -> void:
