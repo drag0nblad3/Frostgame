@@ -49,7 +49,7 @@ static func target_plan(c: GameController,f: Figure) -> Dictionary:
 			if id in MagicTactics.BUFFS and t.side==f.side and not threats.has(t.id):
 				threats[t.id]=MagicTactics.near_enemy(c.state,t)
 			var start:=c.ai_begin()
-			var score := MagicTactics.value(c,f,t,id,float(threats.get(t.id,-1.0)),probability)*appeal
+			var score := MagicTactics.value(c,f,t,id,float(threats.get(t.id,-1.0)),probability)*appeal*BotPreference.support_appeal(f,t)
 			c.ai_end("magic_score",start)
 			if score>1.5:
 				candidates.append({"spell":id,"target":t.id,"score":score,"order":candidates.size()})
@@ -264,7 +264,7 @@ static func resolve(c: GameController) -> bool:
 	var f := c.state.figure(p["caster"])
 	var needed := maxi(0, int(p["tn"]) - int(p["total"]))
 	var id := str(p["id"])
-	var budget := PowerPool.available(f,id)+(0 if PowerPool.words_only(f,id) else mini(2,maxi(0,f.health-2)))
+	var budget := PowerPool.available(f,id)+(0 if PowerPool.words_only(f,id) else BotPreference.casting_health_budget(f))
 	if not p.get("scroll", false) and needed > budget and int(p["raw"]) <= 8:
 		if BattleSpellAction.execute(c,"cast_fate"):
 			needed = maxi(0, int(p["tn"]) - int(p["total"]))
