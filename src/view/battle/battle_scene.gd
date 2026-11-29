@@ -575,7 +575,9 @@ func set_watch_mode(on: bool) -> void:
 
 
 func _human_turn() -> bool:
-	if controller!=null and controller.state.local_hotseat:
+	if controller==null or _bots.busy():
+		return false
+	if controller.state.local_hotseat:
 		var owner:=HotseatOwnership.owner(controller)
 		return not _info_open() and not controller.state.over and owner>=0 and owner==_hotseat_ack and owner==player_side
 	return not is_instance_valid(_deployment_panel) and not (_training >= 0 and (_training_complete or _training_failed)) and not _info_open() and (_setup == null or not _setup.visible) and not watch_mode and not controller.state.over and ((controller.state.current_side() == player_side and (controller.state.active() == null or controller.state.active().side >= 0)) or controller.awaiting_reaction())
@@ -887,7 +889,7 @@ func _confirm_hotseat() -> void:
 		var choices:=OptionButton.new()
 		choices.custom_minimum_size.y=56
 		choices.fit_to_longest_item=false
-		for id: String in ScenarioBriefing.ENTRIES:
+		for id: String in ScenarioBriefing.available_entries(_figures.content_profile):
 			choices.add_item(ScenarioBriefing.title(id))
 			choices.set_item_metadata(choices.item_count-1,id)
 			if id==_scenario_id:
@@ -904,7 +906,7 @@ func _confirm_hotseat() -> void:
 
 func _hotseat_ready() -> bool:
 	var owner:=HotseatOwnership.owner(controller)
-	if owner<0:
+	if owner<0 or owner>=controller.state.side_count():
 		_hotseat_ack=-1
 		return true
 	if owner==_hotseat_ack:
@@ -917,10 +919,10 @@ func _hotseat_ready() -> bool:
 		_hotseat_prompt.get_ok_button().text="Ready"
 		_hotseat_prompt.confirmed.connect(func() -> void:
 			var next:=HotseatOwnership.owner(controller)
-			if next>=0:
+			if next>=0 and next<controller.state.side_count():
 				_hotseat_ack=next
 				player_side=next
-				controller.state.reaction_side=next
+				# Handoff changes UI ownership only; both sides already have human reactions.
 			_dirty=true)
 		add_child(_hotseat_prompt)
 	_hotseat_prompt.title="Pass the device"
