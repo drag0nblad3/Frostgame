@@ -12,6 +12,8 @@
   "group_draft_activate": "Activate planned",
   "orders_open": "Orders",
   "orders_follow": "Follow order",
+  "orders_delegate": "Delegate routine moves",
+  "orders_stop": "Stop delegation",
   "orders_back": "Back",
   "order_manual": "Manual control",
   "order_retrieve": "Retrieve treasure",
