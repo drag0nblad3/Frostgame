@@ -170,6 +170,9 @@ func plan_attack(id: int) -> void:
 			info+="\nShot into combat: the actual target is determined by a roll."
 	else:
 		info+="\nOpposed Fight rolls · weapon %s"%details["weapon"]
+	var forecast:=CombatPrediction.describe(details.get("prediction",{}),mode=="fight",bool(details.get("random_target",false)))
+	if not forecast.is_empty():
+		info+="\n"+forecast
 	info+="\nCosts %d action."%details["cost"]
 	markers.show_world_plan(PackedVector3Array([TableSpace.to_world(t.pos,t.elevation)]))
 	hud.set_actions(available,mode,info+"\nConfirm attack to roll, or tap another legal target.")
