@@ -24,7 +24,7 @@ func attempt(t: Figure, tn: int, done: Callable, bonus: int = 0, anyone: bool = 
 	data["resources"] = t.health + PowerPool.available(t,spell) if caster or anyone else 0
 	var amulet := not success and raw != 1 and ActiveGear.ready(t, "gear_amulet_resistance")
 	var fate := not success and ActiveGear.ready(t, "gear_fate_stone")
-	if not success and (max_health > 0 or amulet or fate) and t.side == c.state.reaction_side:
+	if not success and (max_health > 0 or amulet or fate) and c.state.human_controls(t.side):
 		c.state.pending_resistance = data
 		continuation = done
 		c.emit("resistance_offer", data.duplicate())
