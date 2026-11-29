@@ -134,7 +134,7 @@ func _bridge(s: FloorSurface) -> MeshInstance3D:
 	node.material_override=mat
 	add_child(node)
 	node.position=(a+b)*0.5-Vector3.UP*0.035
-	node.look_at(b-Vector3.UP*0.035,Vector3.UP)
+	node.basis=Basis.looking_at(b-Vector3.UP*0.035-node.position,Vector3.UP)
 	upper_nodes.append(node)
 	return node
 
@@ -208,7 +208,7 @@ func apply_camera(camera_at: Vector3,focus: Variant) -> void:
 		var shown:=float(child.get_meta("cut_height",child.position.y))<=_cut_height+0.1
 		if shown and focus!=null and child.has_meta("occlusion_bounds"):
 			var bounds: AABB=child.get_meta("occlusion_bounds")
-			var prism: ArchitecturePrism=child.get_meta("occlusion_prism",null)
+			var prism: ArchitecturePrism=child.get_meta("occlusion_prism") if child.has_meta("occlusion_prism") else null
 			var key: Variant=prism if prism!=null else bounds
 			if not hidden.has(key):
 				hidden[key]=ArchitectureCutaway.blocks(camera_at,focus,bounds,prism)
