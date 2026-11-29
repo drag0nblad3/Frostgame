@@ -26,8 +26,11 @@ static func idle_fps() -> int:
 	return active_fps()
 
 
+## Off for headless runs and for tool/test scripts (a scripted SceneTree),
+## which count frames and must not be slowed down.
 static func enabled() -> bool:
-	return DisplayServer.get_name() != "headless"
+	var tree := Engine.get_main_loop()
+	return DisplayServer.get_name() != "headless" and tree != null and tree.get_script() == null
 
 
 func _ready() -> void:
