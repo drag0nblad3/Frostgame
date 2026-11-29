@@ -108,6 +108,7 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	var grid:=LayeredGrid.new(layout,f,c.state.figures)
 	grid.memoize_edges=true
 	grid.ai_work=c.ai_work
+	BotRouteMemo.seed_empty_checks(c,f,grid)
 	# Choose an objective before generating a dense movement field. A
 	# bounded planned route contains actual legal fine edges and can be
 	# declared immediately inside the deterministic bot command.

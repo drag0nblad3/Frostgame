@@ -214,3 +214,65 @@ func test_scheduler_cancels_obsolete_prediction_without_waiting() -> void:
 	planner.finish()
 	check(planner._task<0)
 	check(planner._ready.is_empty())
+
+
+func test_empty_node_prediction_survives_remote_movement_but_not_new_blocker() -> void:
+	var c:=_planning_fixture()
+	var f:=c.state.figure(1)
+	var l:=c.state.board.floor_geometry()
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	grid.memoize_edges=true
+	var safe:=l.node("street",Vector2(4,5))
+	var blocked:=l.node("street",Vector2(7,5))
+	check(grid.open(safe))
+	check(not grid.stops(safe))
+	check(grid.open(blocked))
+	check(not grid.stops(blocked))
+	var old_context:=BotRouteMemo.context(c)
+	c.ai_route_hints={"figure":f.id,"context":old_context,"empty_checks":grid.export_empty_checks()}
+	# An unrelated move does not invalidate the geometry/empty-space checks.
+	c.state.figure(2).pos=Vector2(7,5)
+	var live:=LayeredGrid.new(l,f,c.state.figures)
+	live.memoize_edges=true
+	live.ai_work={"remaining":100}
+	BotRouteMemo.seed_empty_checks(c,f,live)
+	check(live.open(safe))
+	check(not live.stops(safe))
+	check_eq(live.ai_work.get("speculative_node_hits",0),2)
+	check(not live.open(blocked))
+	check(live.stops(blocked))
+	check_eq(live.ai_work.get("speculative_node_hits",0),2)
+	var fresh:=LayeredGrid.new(l,f,c.state.figures)
+	for n in [safe,blocked]:
+		check_eq(live.open(n),fresh.open(n))
+		check_eq(live.stops(n),fresh.stops(n))
+	# Movement-affecting actor changes invalidate the entire empty cache.
+	f.spell_effects["levitate"]=1
+	var changed:=LayeredGrid.new(l,f,c.state.figures)
+	BotRouteMemo.seed_empty_checks(c,f,changed)
+	check(changed.speculative_empty.is_empty())
+	c.ai_route_hints={}
+
+
+func test_empty_checks_do_not_reuse_old_occupied_nodes() -> void:
+	var c:=_planning_fixture()
+	var f:=c.state.figure(1)
+	var l:=c.state.board.floor_geometry()
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	grid.memoize_edges=true
+	var n:=l.node("street",Vector2(12,5))
+	check(not grid.open(n))
+	check(grid.stops(n))
+	var cache:=grid.export_empty_checks()
+	check(not cache["open"].has(n))
+	check(not cache["stops"].has(n))
+	c.ai_route_hints={"figure":f.id,"context":BotRouteMemo.context(c),"empty_checks":cache}
+	c.state.figure(2).pos=Vector2(14,10)
+	var live:=LayeredGrid.new(l,f,c.state.figures)
+	live.memoize_edges=true
+	live.ai_work={"remaining":100}
+	BotRouteMemo.seed_empty_checks(c,f,live)
+	check(live.open(n))
+	check(not live.stops(n))
+	check_eq(live.ai_work.get("speculative_node_hits",0),0)
+	c.ai_route_hints={}

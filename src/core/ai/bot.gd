@@ -39,7 +39,7 @@ static func _budgeted_resume(c: GameController) -> bool:
 	if c.ai_profile_enabled:
 		c.ai_profile["count_planning_units_used"]=int(c.ai_work.get("initial",0))-int(c.ai_work["remaining"])
 		c.ai_profile["count_planning_units_remaining"]=int(c.ai_work["remaining"])
-		for key: String in ["local_goals","route_reuses","directed_attempts","directed_moves","directed_expanded","directed_fallbacks","flight_candidates","speculative_hits","speculative_misses","speculative_units","speculative_walk_hits","speculative_shot_hits"]:
+		for key: String in ["local_goals","route_reuses","directed_attempts","directed_moves","directed_expanded","directed_fallbacks","flight_candidates","speculative_hits","speculative_misses","speculative_units","speculative_walk_hits","speculative_shot_hits","speculative_node_hits"]:
 			c.ai_profile["count_"+key]=int(c.ai_work.get(key,0))
 	c.ai_work={}
 	return result

@@ -228,3 +228,5 @@ Completed lookahead keeps up to two figure-specific results. A completed failed 
 
 
 A prediction is cooperatively cancelled if its figure dies, changes position or allegiance, the phase advances, the treasure state or board changes, or the live executor is about to act with that figure before the prediction has completed. The scheduler does not wait on cancellation; it starts another task only after joining the completed one. Cancelling a prediction does not alter authoritative search budgets or actions. Coarse geometry assembly is still an indivisible part of the query, so cancellation is cooperative rather than an immediate thread kill.
+
+The executor also imports a lazy, bounded memo of open/stop checks where both the predicted and live grid have no nearby occupants. The board, scenario state and moving figure must match, and linked topology, lantern-sensitive demons/undead and special running/hazard modes are excluded. Occupied neighborhoods are always recomputed, including when a previously empty node gains a blocker. This reuses partial work without changing search order, budget, or random state.

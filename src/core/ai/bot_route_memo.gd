@@ -28,6 +28,30 @@ static func context(c: GameController) -> Dictionary:
 	return {"state":state,"board":BattleSnapshotParts.board_data(s.board),"figures":figures,"treasures":tokens}
 
 
+## Share the board and mover checks, not the old occupancy map. Require
+## identical scenario state, terrain and actor (apart from action counters).
+## Local contact/visibility checks are recalculated whenever any figure is
+## near the queried node, so remote true-sight/beauty changes cannot leak in.
+static func seed_empty_checks(c: GameController,f: Figure,grid: LayeredGrid) -> void:
+	var memo:=c.ai_route_hints
+	if memo.is_empty() or int(memo.get("figure",-1))!=f.id or not memo.has("empty_checks") or grid.board==null or BoardTopology.linked(grid.board) or grid.running or grid.avoid_lethal or f.is_demon() or f.is_undead():
+		return
+	var old: Dictionary=memo["context"]
+	var state:=BattleSnapshot.pack(c.state,BattleSnapshot.STATE)
+	state.erase("active_id")
+	state.erase("order_index")
+	if old["state"]!=state or old["board"]!=BattleSnapshotParts.board_data(c.state.board):
+		return
+	var actor:=BattleSnapshotParts.figure_data(f)
+	for key in VOLATILE_FIGURE_FIELDS:
+		actor.erase(key)
+	for row: Dictionary in old["figures"]:
+		if int(row["id"])==f.id:
+			if row==actor:
+				grid.speculative_empty=memo["empty_checks"]
+			return
+
+
 static func goal_key(goal: Dictionary) -> Array:
 	var kind:=str(goal["kind"])
 	if kind=="loot":

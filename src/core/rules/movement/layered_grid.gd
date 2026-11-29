@@ -15,6 +15,9 @@ var _open_cache := {}
 var memoize_edges:=false
 var _edge_cache: Dictionary={}
 var _stop_cache: Dictionary={}
+## Empty-neighborhood checks from a joined, isolated prediction. The
+## live grid consults these lazily; no broad main-thread cache merge.
+var speculative_empty: Dictionary={}
 ## Exact fall destinations, including blocked first supports, for this
 ## unchanged compound movement query only.
 var landing_cache: Dictionary={}
@@ -28,6 +31,7 @@ var running := false:
 			_edge_cache.clear()
 			_stop_cache.clear()
 			landing_cache.clear()
+			speculative_empty={}
 		running=value
 var board: Board
 var _shared_costs:=false
@@ -93,7 +97,12 @@ func _init(floors: FloorLayout,f: Figure = null,figures: Array[Figure] = []) -> 
 
 func open(n: Vector3i) -> bool:
 	if not _open_cache.has(n):
-		_open_cache[n]=_compute_open(n)
+		var saved: Dictionary=speculative_empty.get("open",{})
+		if saved.has(n) and not _nearby.has(Vector2i(n.x,n.y)):
+			_open_cache[n]=saved[n]
+			_speculative_check()
+		else:
+			_open_cache[n]=_compute_open(n)
 	return _open_cache[n]
 
 
@@ -118,7 +127,12 @@ func stops(n: Vector3i) -> bool:
 	if not memoize_edges:
 		return _compute_stops(n)
 	if not _stop_cache.has(n):
-		_stop_cache[n]=_compute_stops(n)
+		var saved: Dictionary=speculative_empty.get("stops",{})
+		if saved.has(n) and not _nearby.has(Vector2i(n.x,n.y)):
+			_stop_cache[n]=saved[n]
+			_speculative_check()
+		else:
+			_stop_cache[n]=_compute_stops(n)
 	return bool(_stop_cache[n])
 
 
@@ -260,3 +274,25 @@ func segment_allowed(a: Vector3,b: Vector3) -> bool:
 
 func run_segment_clear(a: Vector3,b: Vector3) -> bool:
 	return MovementContact.run_clear(mover,others,Vector2(a.x,a.z),Vector2(b.x,b.z),(a.y+b.y)*0.5)
+
+
+## No dynamic figure was consulted for these nodes in the old grid.
+## Do not export linked maps (which scan all occupants) or lantern-sensitive
+## demons/undead, whose ward checks depend on remote figures.
+func export_empty_checks() -> Dictionary:
+	if board==null or BoardTopology.linked(board) or mover==null or mover.is_demon() or mover.is_undead() or running or avoid_lethal:
+		return {}
+	var out: Dictionary={"open":{},"stops":{}}
+	for kind in ["open","stops"]:
+		var source:=_open_cache if kind=="open" else _stop_cache
+		for n: Vector3i in source:
+			if not _nearby.has(Vector2i(n.x,n.y)):
+				out[kind][n]=source[n]
+				if out[kind].size()>=4096:
+					break
+	return out
+
+
+func _speculative_check() -> void:
+	if not ai_work.is_empty():
+		ai_work["speculative_node_hits"]=int(ai_work.get("speculative_node_hits",0))+1
