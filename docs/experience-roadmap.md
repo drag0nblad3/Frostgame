@@ -9,7 +9,7 @@ Preserve standard Frostgrave rules, use the same controllers and floor-aware leg
 - Expand movement shortcuts to extraction, cover and engagement. Extend destination visibility previews with visual markers, threat overlays and a persistent ghost/start marker. Respect hidden information, elevation, and existing move/undo/confirm.
 - Combined move + action plans and group movement drafts; validate at execution, stop on new information, dice, reactions or invalidation.
 - Optional per-soldier standing orders (escort, retrieve/extract treasure, guard, engage, cover), distinct from soldier type. Reuse bot controller on isolated state, validate and stop for player decisions.
-- Smart prompts including minimum useful empowerment/resistance, without automatic consumption of health or items.
+- Implemented in pass 2: minimum useful empowerment/resistance selection when success is attainable, without automatic consumption of health or items. More smart prompts still planned.
 
 ## 2 — Readability and pacing
 - Extend existing overhead camera, cutaway and floor filtering to show useful outlines and ghosted floors, climbing links and persistent status/activation indicators; add free ruler.
