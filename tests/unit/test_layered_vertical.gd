@@ -821,3 +821,23 @@ func test_intermediate_placement_is_subset_of_exact_lattice() -> void:
 		check_eq(posmod(n.x-origin.x,3),0)
 		check_eq(posmod(n.y-origin.y,3),0)
 	check(sampled.has(b.floor_geometry().node("street",center)))
+
+
+func test_descent_geometry_cache_is_exact_and_rebuilt_on_terrain_change() -> void:
+	var b:=make_board([],Vector2(12,12))
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,12,12],"level":0},{"id":"upper","rect":[0,0,4,6],"level":2}]}
+	var l:=b.floor_geometry()
+	var takeoff:=l.node("upper",Vector2(3.5,3))
+	check(LayeredDrop._near_edge(l,takeoff))
+	check(l.drop_edge_cache.has(takeoff))
+	var at:=Vector3(4.5,0,3)
+	check(LayeredFall.clear_descent(l,at,2.0))
+	check(l.descent_clear_cache.has(Vector4(at.x,at.y,at.z,2.0)))
+	check_eq(LayeredFall.clear_descent(l,at,2.0),LayeredFall._scan_descent(l,at,2.0))
+	b.floor_layout["solids"]=[[4,1,2,2,0.5,2]]
+	var revised:=b.floor_geometry()
+	check(revised!=l)
+	check(revised.drop_edge_cache.is_empty())
+	check(revised.descent_clear_cache.is_empty())
+	check(not LayeredFall.clear_descent(revised,at,2.0))
+	check(LayeredFall.clear_descent(l,at,2.0))

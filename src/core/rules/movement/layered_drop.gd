@@ -52,8 +52,9 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 			if support.id=="street" and support.profiles.is_empty() and is_equal_approx(support.level,support.end_level):
 				continue
 			# Most interior points cannot fall; avoid building paths for them.
-			if rank.is_valid() and budget>0 and (posmod(ledge.x-start.x,3)!=0 or posmod(ledge.y-start.y,3)!=0) and ledge.z==start.z:
-				continue
+			# Ledges are tactical constraints, not intermediate-grid points.
+			# A narrow terrace can require an off-stride quarter-inch takeoff.
+			# Cheap static edge detection still runs before expensive falls.
 			if not _near_edge(layout,ledge):
 				continue
 			ledges.append(ledge)
@@ -87,6 +88,15 @@ static func _ledge_offsets() -> Array[Vector2i]:
 
 
 static func _near_edge(layout: FloorLayout,n: Vector3i) -> bool:
+	if layout._sealed and layout.drop_edge_cache.has(n):
+		return bool(layout.drop_edge_cache[n])
+	var result:=_scan_edge(layout,n)
+	if layout._sealed and layout.drop_edge_cache.size()<8192:
+		layout.drop_edge_cache[n]=result
+	return result
+
+
+static func _scan_edge(layout: FloorLayout,n: Vector3i) -> bool:
 	var h:=layout.height(n)
 	for d in _ledge_offsets():
 		if d==Vector2i.ZERO:

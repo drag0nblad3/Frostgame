@@ -22,6 +22,9 @@ var _standing: Dictionary={}
 var _midpoints: Dictionary={}
 ## Read-only geometry-only candidates, in canonical direction order.
 var _walk_neighbors: Dictionary={}
+## Static aerial geometry only; never contains dynamic occupation results.
+var drop_edge_cache: Dictionary={}
+var descent_clear_cache: Dictionary={}
 
 
 static func from_dict(d: Dictionary) -> FloorLayout:

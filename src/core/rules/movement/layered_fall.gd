@@ -83,6 +83,16 @@ static func treasure_landing(s: GameState,at: Vector2,above: float) -> Variant:
 
 
 static func clear_descent(layout: FloorLayout,to: Vector3,above: float) -> bool:
+	var key:=Vector4(to.x,to.y,to.z,above)
+	if layout._sealed and layout.descent_clear_cache.has(key):
+		return bool(layout.descent_clear_cache[key])
+	var clear:=_scan_descent(layout,to,above)
+	if layout._sealed and layout.descent_clear_cache.size()<8192:
+		layout.descent_clear_cache[key]=clear
+	return clear
+
+
+static func _scan_descent(layout: FloorLayout,to: Vector3,above: float) -> bool:
 	var steps := maxi(1,ceili((above-to.y)/0.1))
 	for i in range(steps+1):
 		var h := lerpf(above,to.y,float(i)/steps)
