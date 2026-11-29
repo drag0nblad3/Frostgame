@@ -215,7 +215,7 @@ func _presentation_changed(speed: float,cinematic: bool) -> void:
 	if player!=null:
 		player.speed=speed
 		player.adaptive_pacing=BattleHud.PACE_NAMES[hud._pace]=="Adaptive"
-	player.dramatic_headlines=_dramatic_headlines
+		player.dramatic_headlines=_dramatic_headlines
 		player.camera_director.enabled=cinematic
 		if not cinematic:
 			player.camera_director.finish()
