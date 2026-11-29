@@ -101,23 +101,28 @@ static func _save_battle(bs: BattleScene) -> bool:
 		bs.hud.notify("Finish the current roll or animation before saving.")
 		return false
 	var meta := {"scenario": bs._active_scenario_id, "campaign": bs._campaign_battle, "campaign_hash": bs._campaign_fingerprint() if bs._campaign_battle else "", "watch": bs.watch_mode}
-	if BattleSnapshot.save(bs.controller, meta):
+	var path:=WarbandSlots.path_for("user://frostgame_hotseat_v2.dat") if bs.controller.state.local_hotseat else ""
+	if BattleSnapshot.save(bs.controller, meta,path):
 		bs.hud.notify("Battle saved.")
 		return true
 	bs.hud.notify("Could not save this battle.")
 	return false
 
 
-static func _resume_battle(bs: BattleScene,automatic: bool=false) -> void:
+static func _resume_battle(bs: BattleScene,automatic: bool=false,hotseat: bool=false) -> void:
 	if bs.controller != null and not bs.player.idle():
 		bs.hud.notify("Finish the current animation before resuming.")
 		return
 	bs._expedition_autosave.finish()
-	var data := CampaignBattleCheckpoint.read() if automatic else BattleSnapshot.read()
+	var path:=WarbandSlots.path_for("user://frostgame_hotseat_v2.dat") if hotseat else ""
+	var data := CampaignBattleCheckpoint.read() if automatic else BattleSnapshot.read(path)
 	if data.is_empty():
 		bs.hud.notify("No compatible expedition checkpoint." if automatic else "No compatible saved battle.")
 		return
 	var meta: Dictionary = data.get("meta", {})
+	if bool(data.get("state",{}).get("local_hotseat",false))!=hotseat:
+		bs.hud.notify("This checkpoint belongs to a different play mode.")
+		return
 	if not bs._figures.content_profile.same(meta.get("expansions",[])):
 		bs.hud.notify("Restore this checkpoint's rulebook content selection from Home before resuming.")
 		return
