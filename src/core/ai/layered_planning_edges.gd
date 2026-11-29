@@ -59,3 +59,44 @@ static func distance(board: Board,a: Vector2,b: Vector2) -> float:
 	if board.wrap_short_edges:
 		delta.y=minf(delta.y,maxf(0.0,board.size.y-delta.y))
 	return delta.length()
+
+
+
+## A bounded, sparse field for specialized AI policies that compare several
+## objective types. It is always advisory: never used as local legal reach.
+static func field(grid: LayeredGrid,start: Vector3i,allowance: float,leave_contact: bool,budget: int,evaluate: Callable) -> LayeredReach:
+	var r:=LayeredReach.new()
+	r.start=start
+	r.truncated=true
+	if not grid.open(start):
+		return r
+	grid.memoize_edges=true
+	r.cost[start]=0.0
+	var heap:=MinHeap.new()
+	heap.push(0.0,start)
+	var expanded:=0
+	while not heap.is_empty() and expanded<budget:
+		var item:=heap.pop()
+		var n: Vector3i=item[1]
+		var paid: float=item[0]
+		if paid>float(r.cost[n]):
+			continue
+		if not grid.spend_ai_work():
+			break
+		expanded+=1
+		if grid.stops(n) and not (leave_contact and n==start):
+			continue
+		for edge in neighbors(grid,n,evaluate):
+			var next: Vector3i=edge["to"]
+			var total:=paid+float(edge["cost"])
+			if total>allowance+0.001 or total>=float(r.cost.get(next,INF)):
+				continue
+			r.cost[next]=total
+			r.prev[next]=n
+			r.planning_segments[next]=edge["steps"]
+			heap.push(total,next)
+	if grid.board!=null:
+		for n: Vector3i in r.cost.keys():
+			if n!=start and BattleBoundary.blocks_end(grid.board.boundaries,grid.layout.point(n)):
+				r.cost.erase(n)
+	return r

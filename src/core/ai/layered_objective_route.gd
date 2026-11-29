@@ -5,7 +5,7 @@ extends RefCounted
 ## solver. Spell-aware searches also retain their wider exploration.
 
 static func eligible(c: GameController,f: Figure,extracting: bool) -> bool:
-	if BoardTopology.linked(c.state.board) or not c.state.board.floor_layout.get("jumps",[]).is_empty():
+	if not c.state.board.floor_layout.get("jumps",[]).is_empty():
 		return false
 	if f.side<0 or extracting or not CasterLoadout.is_caster(f.def.role) or not c.can_act() or f.health<=3:
 		return true
@@ -54,7 +54,7 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 		for t in tokens:
 			# Guardians allow a slightly wider contact region than normal loot.
 			var radius:=1.5 if t.frozen and s.scenario_special=="complex_temple" else 0.8
-			var distance:=layout.coarse_distance(n,goals[t.id]) if imperfect else at.distance_to(t.pos)
+			var distance:=LayeredPlanningEdges.distance(s.board,at,t.pos) if BoardTopology.linked(s.board) else (layout.coarse_distance(n,goals[t.id]) if imperfect else at.distance_to(t.pos))
 			best=minf(best,maxf(0.0,distance-radius)+float(penalties[t.id]))
 		return best
 	# Normal treasure contacts occupy just a small physical neighborhood. Keep
@@ -104,6 +104,9 @@ static func exit_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vector3i
 		if segments.is_empty():
 			return {}
 	var heuristic:=func(n: Vector3i) -> float:
+		if BoardTopology.linked(s.board):
+			# Any edge could be reached more cheaply through a transfer.
+			return 0.0
 		if imperfect:
 			return MagicBot._leap_exit_distance(segments,layout.world(n))
 		return maxf(0.0,TreasureRules.edge_distance(s.board,layout.point(n))-Figure.BASE_RADIUS-0.01)

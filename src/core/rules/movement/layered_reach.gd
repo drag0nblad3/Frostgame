@@ -5,6 +5,8 @@ var start: Vector3i
 var cost := {}
 var prev := {}
 var air_paths: Dictionary={}
+## Populated only by advisory AI fields. Exact reaches keep one-step prev.
+var planning_segments: Dictionary={}
 var truncated:=false
 
 
@@ -36,7 +38,12 @@ func path_to(n: Vector3i) -> Array[Vector3i]:
 		return [start,n]
 	var current := n
 	while current!=start:
-		path.append(current)
+		if planning_segments.has(current):
+			var segment: Array[Vector3i]=planning_segments[current]
+			for i in range(segment.size()-1,-1,-1):
+				path.append(segment[i])
+		else:
+			path.append(current)
 		current=prev[current]
 	path.append(start)
 	path.reverse()

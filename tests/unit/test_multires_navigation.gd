@@ -82,3 +82,37 @@ func test_macro_edges_stop_on_contact_and_floor_links() -> void:
 			check(grid.neighbors(previous).any(func(e: Dictionary) -> bool:return e["to"]==target))
 			previous=target
 		check(steps.size()<=LayeredPlanningEdges.STRIDE)
+
+
+
+func test_macro_route_keeps_wrapped_transfer_and_fine_path() -> void:
+	var b:=make_board([],Vector2(12,12))
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,12,12],"level":0}]}
+	b.wrap_short_edges=true
+	var f:=fig("knight",0,Vector2(5,1))
+	f.surface_id="street"
+	var c:=make_game(b,[f],Dice.new(2))
+	var l:=b.floor_geometry()
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	var start:=l.node("street",f.pos)
+	var target:=l.node("street",Vector2(5,11))
+	var evaluate:=func(n: Vector3i) -> float:return 0.0 if n==target else INF
+	var estimate:=func(n: Vector3i) -> float:return LayeredPlanningEdges.distance(b,l.point(n),l.point(target))
+	var route:=LayeredCombatRoute.search_goal(grid,start,estimate,evaluate,false,10.0,100,true)
+	check_eq(route.get("goal"),target)
+	if route.is_empty():
+		return
+	check(float(route["cost"])<3.0)
+	var path: Array[Vector3i]=route["path"]
+	var transfers:=0
+	for i in range(1,path.size()):
+		var next:=path[i]
+		check(grid.neighbors(path[i-1]).any(func(e: Dictionary) -> bool:return e["to"]==next))
+		if BoardTopology.is_transfer(b,l.point(path[i-1]),l.point(next)):
+			transfers+=1
+	check_eq(transfers,1)
+	var field:=LayeredPlanningEdges.field(grid,start,10.0,false,100,evaluate)
+	check(field.truncated)
+	check(field.can_reach(target))
+	if field.can_reach(target):
+		check_eq(field.path_to(target),path)
