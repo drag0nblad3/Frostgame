@@ -21,6 +21,9 @@ var _identity_picker: OptionButton
 var _identity_name: LineEdit
 var _identity_save: Button
 var _identity_career: Label
+var _identity_appearance: OptionButton
+var _identity_preview: MiniaturePortrait
+var _identity_preview_button: Button
 var _briefing: Label
 var _depart_status: Label
 var _quick_prepare: Button
@@ -569,6 +572,19 @@ func _build_sections(col: VBoxContainer) -> void:
 	_identity_save=_command(_sections[1],"Save personal name",_rename_identity)
 	_identity_career=_info_label()
 	_sections[1].add_child(_identity_career)
+	_identity_appearance=OptionButton.new()
+	_identity_appearance.add_item("Appearance: individual default")
+	for i in CampaignAppearance.COUNT:
+		_identity_appearance.add_item("Appearance: look %d"%(i+1))
+	_sections[1].add_child(_identity_appearance)
+	_identity_appearance.item_selected.connect(func(_i: int) -> void: _preview_identity())
+	_identity_preview_button=_command(_sections[1],"Preview miniature",_preview_identity)
+	_identity_preview=MiniaturePortrait.new()
+	_identity_preview.custom_minimum_size.y=220
+	_identity_preview.tight_frame=true
+	_sections[1].add_child(_identity_preview)
+	_identity_preview.hide()
+	_identity_save.text="Save name and appearance"
 	_sections[5].add_child(_history_summary)
 	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
 	_sections[0].move_child(summary,0)
@@ -624,6 +640,9 @@ func _refresh_identity(d: Dictionary,editable: bool) -> void:
 	_identity_name.visible=editable
 	_identity_save.visible=editable
 	_identity_career.visible=editable
+	_identity_appearance.visible=editable
+	_identity_preview_button.visible=editable
+	_identity_preview.hide()
 	_show_identity()
 
 
@@ -641,6 +660,28 @@ func _show_identity() -> void:
 		_identity_name.editable=living
 		_identity_save.disabled=not living
 		_identity_career.text=CampaignIdentity.career(unit)
+		if not str(unit.get("nickname","")).is_empty():
+			_identity_career.text+="\nEarned title: "+str(unit["nickname"])
+		_identity_appearance.select(CampaignAppearance.variant(unit)+1)
+		_identity_appearance.disabled=not living
+		_identity_preview.hide()
+		return
+
+
+func _preview_identity() -> void:
+	if _identity_picker.selected<0:
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	for unit: Dictionary in campaign.data.get("units",[]):
+		if int(unit["id"])!=id:
+			continue
+		var f:=Figure.new(id,db.get_def(str(unit["type"])),0,Vector2.ZERO,db.unarmed())
+		f.campaign_id=id
+		f.appearance=_identity_appearance.selected-1
+		f.injury_types=unit.get("injury_types",{}).duplicate(true)
+		f.survived_knockouts=int(unit.get("career",{}).get("knocked_out",0))
+		_identity_preview.show()
+		_identity_preview.set_figure(f,FigureView.SIDE_COLORS[0],str(campaign.data.get("school","")))
 		return
 
 
@@ -649,7 +690,7 @@ func _rename_identity() -> void:
 		return
 	var id:=int(_identity_picker.get_selected_metadata())
 	var before:=campaign.data.duplicate(true)
-	if CampaignIdentity.rename(campaign.data,id,_identity_name.text):
+	if CampaignIdentity.rename(campaign.data,id,_identity_name.text) and CampaignAppearance.set_variant(campaign.data,id,_identity_appearance.selected-1):
 		if not campaign.save():
 			campaign.data=before
 			_identity_career.text="Could not save name."
