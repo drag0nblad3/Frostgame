@@ -555,12 +555,29 @@ static func chain_aerial(c: GameController,base: Dictionary,shared_grid: Layered
 	var origin:=layout.node(f.surface_id,f.pos)
 	var allowance:=MoveRules.allowance(f)
 	var seeds: Array=base.keys()
-	if rank.is_valid() and budget>0 and seeds.size()>budget:
+	if rank.is_valid() and budget>0:
+		# A promising landing with no movement remaining cannot lead to
+		# another terrace. Filter before ranking, then keep one alternative
+		# with more remaining movement, not just the closest landing.
+		var eligible: Array[Vector3i]=[]
 		var scores: Dictionary={}
 		for landing: Vector3i in seeds:
-			scores[landing]=float(rank.call(layout.world(landing)))+float(base[landing]["cost"])*0.2
-		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
-		seeds=seeds.slice(0,1)
+			var plan: Dictionary=base[landing]
+			var paid:=float(plan["cost"])
+			if allowance-paid<MoveGrid.STEP+0.001 or bool(plan.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,plan):
+				continue
+			eligible.append(landing)
+			scores[landing]=float(rank.call(layout.world(landing)))+paid*0.35
+		eligible.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
+		seeds=eligible.slice(0,1)
+		if eligible.size()>1:
+			var cheapest:=eligible[0]
+			for n: Vector3i in eligible:
+				if float(base[n]["cost"])<float(base[cheapest]["cost"]):
+					cheapest=n
+			if cheapest==seeds[0]:
+				cheapest=eligible[1]
+			seeds.append(cheapest)
 	for landing: Vector3i in seeds:
 		var first: Dictionary=base[landing]
 		var paid:=float(first["cost"])

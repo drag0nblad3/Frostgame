@@ -276,3 +276,52 @@ func test_empty_checks_do_not_reuse_old_occupied_nodes() -> void:
 	check(not live.stops(n))
 	check_eq(live.ai_work.get("speculative_node_hits",0),0)
 	c.ai_route_hints={}
+
+
+func test_planner_geometry_reused_only_for_identical_board() -> void:
+	var c:=_planning_fixture()
+	var store:=BotPlanningGeometry.new()
+	var a:=BattleSnapshotParts.board_data(c.state.board)
+	var first:=store.board_for(a)
+	check(first!=c.state.board)
+	var layout:=first.floor_geometry()
+	var node:=layout.node("street",Vector2(3,5))
+	layout.walk_neighbors(node)
+	var second:=store.board_for(BattleSnapshotParts.board_data(c.state.board))
+	check_eq(second,first)
+	check_eq(second.floor_geometry(),layout)
+	check_eq(store.hits,1)
+	check_eq(store.rebuilds,1)
+	c.state.figure(2).pos=Vector2(10,5)
+	check_eq(store.board_for(BattleSnapshotParts.board_data(c.state.board)),first)
+	c.state.board.set_boundaries([{"a":Vector2(8,0),"b":Vector2(8,16),"movement":true}])
+	var revised:=store.board_for(BattleSnapshotParts.board_data(c.state.board))
+	check(revised!=first)
+	check_eq(store.rebuilds,2)
+	check_eq(revised.boundaries,c.state.board.boundaries)
+	check(first.boundaries.is_empty())
+
+
+func test_reused_worker_geometry_does_not_retain_old_figures() -> void:
+	var c:=_planning_fixture()
+	var store:=BotPlanningGeometry.new()
+	var original:=BattleSnapshot.capture(c)
+	var one:=BotLookaheadJob.new()
+	one.geometry=store
+	one.snapshot=BattleSnapshot.capture(c,{},false)
+	one.db=c.state.creature_db
+	one.figure_id=1
+	one.run()
+	check_eq(BattleSnapshot.capture(c),original)
+	c.state.figure(2).pos=Vector2(10,6)
+	var two:=BotLookaheadJob.new()
+	two.geometry=store
+	two.snapshot=BattleSnapshot.capture(c,{},false)
+	two.db=c.state.creature_db
+	two.figure_id=1
+	two.run()
+	check_eq(store.hits,1)
+	check(not two.result.is_empty())
+	if not two.result.is_empty():
+		check_eq(two.result["context"],BotRouteMemo.context(c))
+		check(two.result["context"]!=one.result.get("context",{}))

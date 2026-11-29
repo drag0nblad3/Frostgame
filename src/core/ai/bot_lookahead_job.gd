@@ -3,6 +3,8 @@ extends RefCounted
 ## Worker-owned clone; only plain value results are handed back after join.
 var snapshot: Dictionary
 var db: FigureDb
+## No live board references; a series of joined jobs may share this store.
+var geometry: BotPlanningGeometry
 var figure_id: int
 var result: Dictionary={}
 var elapsed_ms:=0.0
@@ -29,7 +31,10 @@ func run() -> void:
 	var started:=Time.get_ticks_usec()
 	if cancelled():
 		return
-	var c:=BattleSnapshot.rebuild(snapshot,db)
+	var isolated_board: Board=null
+	if geometry!=null:
+		isolated_board=geometry.board_for(snapshot["board"])
+	var c:=BattleSnapshot.rebuild(snapshot,db,isolated_board)
 	if c==null:
 		return
 	var f:=c.state.figure(figure_id)

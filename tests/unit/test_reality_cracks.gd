@@ -51,7 +51,7 @@ func test_sphere_cross_and_enneahedron() -> void:
 	check(not LineOfSight.check(b,Vector2(1,18),Vector2(10,18)).clear)
 	check_eq(RealityCrackGeometry.sight_distance(b,Vector2(1,18),Vector2(35,18)),2.0)
 	check(not ScenarioObjectives.exit_allowed(c.state,Vector2(0.5,18)))
-	check(BoardTopology.destinations(b,Vector2i(1,20)).has(Vector2i(71,20)))
+	check(BoardTopology.destinations(b,MovePlanner.node_at(Vector2(0.5,10))).has(MovePlanner.node_at(Vector2(35.5,10))))
 	RealityCracks.clear(c)
 	check(not b.wrap_short_edges and not b.wrap_long_edges)
 	c.state.scenario_data.erase("reality_triggered")

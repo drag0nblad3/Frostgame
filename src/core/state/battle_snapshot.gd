@@ -73,7 +73,9 @@ static func capture(c: GameController, meta: Dictionary = {},include_history: bo
 	return out if plain(out) else {}
 
 
-static func rebuild(d: Dictionary, db: FigureDb) -> GameController:
+## Optional board is supplied only by a serial, isolated planning worker
+## after comparing its complete serialized terrain. Never pass a live board.
+static func rebuild(d: Dictionary, db: FigureDb,isolated_board: Board=null) -> GameController:
 	if d.get("version", -1) != VERSION:
 		return null
 	for key: String in ["state", "early", "group", "board", "figures", "treasures", "history", "rng"]:
@@ -85,7 +87,7 @@ static func rebuild(d: Dictionary, db: FigureDb) -> GameController:
 	var s := GameState.new()
 	s.content_profile=profile
 	s.creature_db = db
-	s.board = BattleSnapshotParts.make_board(d["board"])
+	s.board = isolated_board if isolated_board!=null else BattleSnapshotParts.make_board(d["board"])
 	restore(s, d["state"], STATE)
 	restore(s.early, d["early"], EARLY)
 	restore(s.group, d["group"], GROUP)

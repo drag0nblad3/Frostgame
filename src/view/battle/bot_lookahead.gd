@@ -5,6 +5,8 @@ extends RefCounted
 var enabled:=OS.get_processor_count()>2
 var _task:=-1
 var _job: BotLookaheadJob
+## One geometry store, exclusively accessed by the serial prediction jobs.
+var _geometry:=BotPlanningGeometry.new()
 ## A small completed-plan buffer; current and following predictions can
 ## coexist. No more than one planner task is ever running.
 const READY_LIMIT:=2
@@ -45,6 +47,7 @@ func prefetch(c: GameController,human_side: int,exclude: int=-1) -> void:
 	_checked_change=[c.history.size(),c.command_history.size(),exclude]
 	_job=BotLookaheadJob.new()
 	_job.snapshot=snapshot
+	_job.geometry=_geometry
 	_job.db=c.state.creature_db
 	_job.figure_id=f.id
 	_task=WorkerThreadPool.add_task(_job.run,false,"Frostgame route lookahead")
@@ -79,7 +82,7 @@ func _cancel_if_obsolete(c: GameController,exclude: int=-1) -> void:
 		return
 	var s:=c.state
 	var f:=s.figure(int(_request_basis["id"]))
-	var obsolete:=s.over or s.turn!=_request_basis["turn"] or s.phase!=_request_basis["phase"] or f==null
+	var obsolete: bool=s.over or s.turn!=_request_basis["turn"] or s.phase!=_request_basis["phase"] or f==null
 	if not obsolete:
 		obsolete=not f.in_play() or f.id==exclude or f.pos!=_request_basis["pos"] or f.surface_id!=_request_basis["surface"] or f.side!=_request_basis["side"]
 	var change: Array=[c.history.size(),c.command_history.size(),exclude]
@@ -159,3 +162,4 @@ func finish() -> void:
 	_last_request=[]
 	_request_basis={}
 	_checked_change=[]
+	_geometry=BotPlanningGeometry.new()
