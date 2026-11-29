@@ -120,9 +120,9 @@ func _init() -> void:
 		total+=ms
 	samples.sort()
 	var performance: Dictionary={"mean_ms":total/maxf(1.0,samples.size()),"p95_ms":samples[mini(samples.size()-1,ceili(samples.size()*0.95)-1)] if not samples.is_empty() else 0.0,"max_ms":peak,"open_checks":MoveGrid.evaluations+LayeredGrid.evaluations-open_start,"edge_checks":LayeredGrid.edge_evaluations-edge_start,"slowest":slowest,"stage_total_usec":profile_totals,"planning_counts":count_totals}
-	var geometry_hits:=lookahead._geometry.hits
-	var geometry_rebuilds:=lookahead._geometry.rebuilds
 	lookahead.finish()
+	var geometry_hits:=lookahead.geometry_hits
+	var geometry_rebuilds:=lookahead.geometry_rebuilds
 	print("LOOKAHEAD_RESULT|",JSON.stringify({"geometry_hits":geometry_hits,"geometry_rebuilds":geometry_rebuilds,"enabled":speculate,"completed":lookahead.completed,"installed":lookahead.installed,"discarded":lookahead.discarded,"snapshot_ms":prefetch_ms,"handoff_ms":handoff_ms,"animation_window_ms":300 if speculate else 0,"rng":str(c.dice._rng.state),"history_hash":BattleRecord.pack(c.history).hash(),"commands_hash":c.command_history.hash(),"state_hash":BattleSnapshot.pack(s,BattleSnapshot.STATE).hash(),"planning_counts":count_totals}))
 	print("SCENARIO_PERFORMANCE|",JSON.stringify({"id":id,"seed":seed_value,"activations":activations,"roster":roster,"behavior":behavior,"performance":performance}))
 	print("SCENARIO_RESULT|", JSON.stringify({"id": id, "seed": seed_value, "turn": s.turn, "activations": activations, "winner": s.winner, "scores": scores, "events": counts, "elapsed_ms": elapsed, "roster":roster,"behavior":behavior,"performance":performance, "errors": errors}))

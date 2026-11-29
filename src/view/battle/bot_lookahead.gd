@@ -20,6 +20,9 @@ var completed:=0
 var discarded:=0
 var installed:=0
 var last_ms:=0.0
+## Updated only after joining the prediction, never read the working store.
+var geometry_hits:=0
+var geometry_rebuilds:=0
 
 
 func prefetch(c: GameController,human_side: int,exclude: int=-1) -> void:
@@ -102,6 +105,8 @@ func _poll() -> void:
 	if _task<0 or not WorkerThreadPool.is_task_completed(_task):
 		return
 	WorkerThreadPool.wait_for_task_completion(_task)
+	geometry_hits=_geometry.hits
+	geometry_rebuilds=_geometry.rebuilds
 	_task=-1
 	if _job.cancelled():
 		cancelled_jobs+=1
@@ -156,6 +161,8 @@ func finish() -> void:
 	if _task>=0:
 		_job.cancel()
 		WorkerThreadPool.wait_for_task_completion(_task)
+	geometry_hits=_geometry.hits
+	geometry_rebuilds=_geometry.rebuilds
 	_task=-1
 	_job=null
 	_ready={}
