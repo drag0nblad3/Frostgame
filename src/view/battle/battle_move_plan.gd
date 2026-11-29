@@ -60,6 +60,46 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 	return true
 
 
+## A cheap suggestion using the existing legal movement envelope. It does
+## not run another path search, promise a complete route, or commit a move.
+func approach_treasure(bi: BattleInput) -> bool:
+	var f:=bi.c.state.active()
+	if f==null or bi.mode!="move" or bi.movement==null or destination!=null:
+		return false
+	var start:=TableSpace.to_world(f.pos,f.elevation)
+	var target: Variant=null
+	var initial:=INF
+	for token in bi.c.state.treasures:
+		if not token.on_ground():
+			continue
+		if bi.is_layered() and not BattleFloorInput.visible(bi,bi.c._magic.treasure_magic.origin_surface(token)):
+			continue
+		var at:=bi.c._magic.treasure_magic.origin_world(token)
+		var d:=start.distance_squared_to(at)
+		if d<initial:
+			initial=d
+			target=at
+	if target==null:
+		return false
+	var best: Variant=null
+	var score:=initial
+	var cheapest:=INF
+	for n in bi.movement.cost:
+		if float(bi.movement.cost[n])<=0.001 or bi.movement.jumps.has(n):
+			continue
+		if n is Vector3i and not FloorViewFilter.matches(bi.floor_id,bi.movement.layout.surface_id(n)):
+			continue
+		var d:=bi.movement.world(n).distance_squared_to(target)
+		var cost:=float(bi.movement.cost[n])
+		if d<initial and (d<score or (is_equal_approx(d,score) and cost<cheapest)):
+			best=n
+			score=d
+			cheapest=cost
+	if best==null:
+		return false
+	return choose_node(bi,best)
+
+
 func clear(bi: BattleInput) -> void:
 	var previous:=actor
 	var pending:=destination!=null
