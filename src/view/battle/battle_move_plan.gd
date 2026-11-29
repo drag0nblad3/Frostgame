@@ -66,6 +66,8 @@ func show_draft_buttons(bi: BattleInput) -> void:
 	bi.available.assign(["move_confirm","move_undo","move_sight","check_threats"])
 	if BattleFollowup.eligible(bi):
 		bi.available.append("followup_menu")
+		if SpellFollowup.caster_ready(bi.c,bi.c.state.active()):
+			bi.available.append("followup_spells")
 	bi.hud.set_actions(bi.available,bi.mode,draft_hint)
 
 
