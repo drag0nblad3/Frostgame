@@ -35,6 +35,10 @@ func _setup() -> void:
 		var legal: Array[String]=[]
 		legal.assign(state.spellbooks.get(caster.side,{}).keys())
 		scene.hud.open_spellbook(caster.label(),SpellReference.battle_entries(state,caster,legal))
+	elif _dialog=="battle":
+		scene.player.speed=30.0
+		while not scene.player.idle():
+			await process_frame
 	elif _dialog=="commands":
 		scene.hud._open_commands()
 	elif _dialog=="graphics":

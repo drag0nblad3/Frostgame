@@ -118,6 +118,7 @@ func _ready() -> void:
 	_menu=_button("Menu",_open_commands)
 	_menu.custom_minimum_size=Vector2(108,64)
 	MenuSymbols.apply(_menu,"menu","Open battle commands")
+	_fit_width(_menu,36.0)
 	top.add_child(_menu)
 	# Home and Maps remain in the full command menu; keep the board header compact.
 	var scenarios := OptionButton.new()
@@ -136,6 +137,7 @@ func _ready() -> void:
 	scenarios.hide()
 	var inspect := _button("Inspect", func() -> void: inspect_pressed.emit())
 	ActionArt.apply(inspect,"inspect",_spell_catalog)
+	_fit_width(inspect,28.0)
 	top.add_child(inspect)
 	_floor_choice=OptionButton.new()
 	_floor_choice.custom_minimum_size=Vector2(135,62)
@@ -455,6 +457,13 @@ func _button(text: String, on_press: Callable) -> Button:
 	b.custom_minimum_size.x=108
 	return b
 
+
+
+## Icon buttons trim their label; widen them so the whole word fits.
+static func _fit_width(b: Button,icon: float) -> void:
+	var font := b.get_theme_font("font")
+	var text := font.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,b.get_theme_font_size("font_size")).x
+	b.custom_minimum_size.x=maxf(b.custom_minimum_size.x,ceilf(text+icon+48.0))
 
 
 func _open_commands() -> void:

@@ -28,3 +28,8 @@ These are render resources, not game states. Terrain collision, movement,
 objectives, spells and saves continue to use live board data. Dynamic terrain, altered boards
 and unusual custom equipment are still generated at runtime. GPU shader
 compilation and mesh uploads can still cause first-use latency.
+
+Miniatures also carry a hidden `StaticPose` child: the rest pose merged into one
+mesh per material, with mesh LODs generated at bake time. `FigureView` draws it
+while a figure stands still and switches to the jointed parts while it moves,
+poses or is active. Unbaked models build the merged copy at load without LODs.

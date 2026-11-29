@@ -196,6 +196,11 @@ func presentation_pose() -> Dictionary:
 	return {"position":position,"distance":distance,"pitch":pitch}
 
 
+## A camera move is animating.
+func presenting() -> bool:
+	return _presentation_tween!=null and _presentation_tween.is_valid() and _presentation_tween.is_running()
+
+
 func manual_camera() -> void:
 	manual_revision+=1
 	if _presentation_tween!=null and _presentation_tween.is_valid():

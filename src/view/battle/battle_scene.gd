@@ -79,6 +79,9 @@ func _ready() -> void:
 	add_child(_board_view)
 	_rig = CameraRig.new()
 	add_child(_rig)
+	var governor := FrameGovernor.new()
+	governor.busy = func() -> bool: return _rig.presenting() or (player!=null and player.animating())
+	add_child(governor)
 	hud = BattleHud.new()
 	add_child(hud)
 	hud.step_pressed.connect(func() -> void:
