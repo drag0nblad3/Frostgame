@@ -4,6 +4,8 @@ extends RefCounted
 
 
 static func tap(bi: BattleInput, screen: Vector2) -> bool:
+	if context_attack(bi,screen):
+		return false
 	if bi.mode=="core_choice":
 		var options: Array=CoreScenarioChoice.pending(bi.c).get("options",[])
 		var best:=-1
@@ -211,6 +213,49 @@ static func tap(bi: BattleInput, screen: Vector2) -> bool:
 		bi.move_plan.choose(bi,at)
 		return false
 	return false
+
+
+## A tap on an enemy from the ordinary command bar opens a legal attack
+## preview. Never intercept an existing movement draft or a special choice.
+static func context_attack(bi: BattleInput,screen: Vector2) -> bool:
+	if bi.mode not in ["move",""] or bi.move_plan.destination!=null or bi.c.state.active()==null:
+		return false
+	if not bi.available.has("fight") and not bi.available.has("shoot"):
+		return false
+	var actor:=bi.c.state.active()
+	var target: Figure
+	var distance:=30.0
+	for f in bi.c.state.figures:
+		if f.side==actor.side or not f.in_play():
+			continue
+		if bi.is_layered() and not BattleFloorInput.visible(bi,f.surface_id):
+			continue
+		var point:=TableSpace.to_world(f.pos,f.elevation+0.75)
+		if bi.camera.is_position_behind(point):
+			continue
+		var d:=screen.distance_to(bi.camera.unproject_position(point))
+		if d<distance:
+			distance=d
+			target=f
+	if target==null:
+		return false
+	var options: Array[String]=[]
+	for key: String in ["fight","shoot"]:
+		if bi.available.has(key) and BattleAction.legal(bi.c,key,target.id):
+			options.append(key)
+	if options.is_empty():
+		return false
+	if options.size()==1:
+		bi.mode=options[0]
+		bi.preview()
+		bi.plan_attack(target.id)
+	else:
+		bi.context_target=target.id
+		bi.mode="context_attack"
+		bi.available.assign(options)
+		bi.available.append("attack_cancel")
+		bi.preview()
+	return true
 
 
 static func _figure_at(bi: BattleInput, screen: Vector2) -> int:
