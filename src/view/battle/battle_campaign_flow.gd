@@ -72,11 +72,14 @@ static func _begin_campaign_battle(bs: BattleScene) -> void:
 		bs._campaign.save()
 		bs._campaign_dialog.refresh(false)
 		return
-	if not bs._campaign.save():
-		return
 	var source: Dictionary=JsonFile.read(ScenarioLoader.DIR+bs._scenario_id+".json")
 	source["warbands"][0]=bs._campaign.deployment()
 	source["reality_cracks"]=bs._campaign.data.get("reality_cracks",false)
+	var before_rival:=bs._campaign.data.duplicate(true)
+	CampaignRivals.prepare(bs._campaign.data,source,bs._figures)
+	if not bs._campaign.save():
+		bs._campaign.data=before_rival
+		return
 	var began := Time.get_ticks_usec()
 	var candidate := ScenarioLoader.from_dict(source,bs._figures,bs._terrain)
 	print("Map load: campaign deployment %.1f ms"%[float(Time.get_ticks_usec()-began)/1000.0])
@@ -180,6 +183,7 @@ static func _finish_campaign_battle(bs: BattleScene, plant_target: int,survival_
 		bs.controller.dice._rng.state=rng
 		bs.hud.notify("Campaign settlement could not be applied.")
 		return
+	CampaignRivals.settle(bs._campaign.data,bs.controller,bs._active_scenario_id,bs._figures)
 	if not bs._campaign.save():
 		bs._campaign.data=previous
 		bs.controller.dice._rng.state=rng
