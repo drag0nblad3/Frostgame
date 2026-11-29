@@ -11,6 +11,7 @@ var floor_points := {}
 var bridge_start: Variant=null
 
 var move_plan := BattleMovePlan.new()
+var followup := BattleFollowup.new()
 var attack_target := -1
 var context_target := -1
 var context_treasure := -1
@@ -74,6 +75,7 @@ func floor_target_at(screen: Vector2) -> Variant:
 
 
 func lock(hint: String) -> void:
+	followup.clear_draft()
 	move_plan.clear(self)
 	attack_target=-1
 	context_target=-1
@@ -85,6 +87,7 @@ func lock(hint: String) -> void:
 
 
 func refresh() -> void:
+	followup.clear_draft()
 	move_plan.clear(self)
 	attack_target=-1
 	context_target=-1
@@ -103,6 +106,20 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key.begins_with("followup_") and available.has(key):
+		match key:
+			"followup_menu":
+				followup.build(self)
+				followup.review(self)
+			"followup_next":
+				followup.index=(followup.index+1)%followup.options.size()
+				followup.review(self)
+			"followup_back":
+				followup.clear_draft()
+				move_plan.show_draft_buttons(self)
+			"followup_confirm":
+				return followup.commit(self)
+		return false
 	if key=="move_sight" and available.has(key):
 		hud.set_hint(move_plan.sight_hint(self))
 		return false
