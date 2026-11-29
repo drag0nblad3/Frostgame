@@ -28,6 +28,7 @@ func deployment() -> Dictionary:
 		if unit["dead"] or unit.get("dismissed", false) or (ragged and not ragged_ids.has(int(unit["id"]))) or int(unit["miss"]) > 0 or InjuryRules.blind(unit) or int(unit["id"]) == reserve:
 			continue
 		var entry := {"type": unit["type"], "personal_name":CampaignIdentity.name_of(unit),"appearance":CampaignAppearance.variant(unit),"survived_knockouts":int(unit.get("career",{}).get("knocked_out",0)), "campaign_id": unit["id"], "at": [4.5 + 3.0 * units.size(), 3.0]}
+		entry["standing_order"]=CampaignOrders.normalize(str(unit.get("standing_order","manual")))
 		if unit["type"] in ["wizard", "apprentice"]:
 			entry["stat_bonus"] = data.get("advances", {}).duplicate()
 		elif not locked and data.get("base", "") == "brewery":
@@ -146,6 +147,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		if ok:
 			CampaignChronicle.record(data,c,side,chronicle_before)
 			CampaignDiscoveries.record_battle(data,c,side)
+			CampaignOrders.record(data,c.state,side)
 			RedKingCampaign.advance(data,c.state.scenario_special)
 		return ok
 	if c.state.scenario_data.get("secret_hrut_%d"%side,false):
@@ -417,6 +419,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 	data["last_report"] = report
 	CampaignChronicle.record(data,c,side,chronicle_before)
 	CampaignDiscoveries.record_battle(data,c,side)
+	CampaignOrders.record(data,c.state,side)
 	RedKingCampaign.advance(data,c.state.scenario_special)
 	return true
 
