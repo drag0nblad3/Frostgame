@@ -165,6 +165,8 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 		bi.available.append("orders_open")
 		if bi.orders.order_for(f)!="manual":
 			bi.available.append("orders_follow")
+			if SoldierDelegation.eligible(bi):
+				bi.available.append("orders_delegate")
 	if BattleAction.legal(bi.c,"end"):
 		bi.available.append("end")
 	if bi.is_layered():
