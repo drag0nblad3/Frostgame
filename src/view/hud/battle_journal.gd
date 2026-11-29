@@ -95,7 +95,7 @@ func _ready() -> void:
 	_controls.hide()
 
 
-func open(entries: Array[String],timeline: Array[Dictionary]=[],frames: Array[Dictionary]=[]) -> void:
+func open(entries: Array[String],timeline: Array[Dictionary]=[],frames: Array[Dictionary]=[],latest_action: bool=false) -> void:
 	_stop()
 	_recent.assign(entries)
 	_timeline.assign(timeline)
@@ -112,7 +112,11 @@ func open(entries: Array[String],timeline: Array[Dictionary]=[],frames: Array[Di
 	_toggle.disabled=_timeline.is_empty()
 	_show_recent()
 	show_screen()
-	call_deferred("_latest")
+	if latest_action and not _timeline.is_empty():
+		_cursor=BattleTimeline.latest_action(_timeline)
+		_toggle_mode()
+	else:
+		call_deferred("_latest")
 
 
 func _show_recent() -> void:
