@@ -28,6 +28,11 @@ static func record(data: Dictionary,c: GameController,side: int,before: Dictiona
 			var victim:=c.state.figure(int(d.get("id",-1)))
 			if victim!=null and victim.original_side!=side:
 				increment(participants[int(d["by"])]["career"],"takedowns")
+	var titles:=PackedStringArray()
+	for unit: Dictionary in participants.values():
+		var title:=CampaignAppearance.award_title(unit)
+		if not title.is_empty():
+			titles.append(CampaignIdentity.name_of(unit)+" "+title)
 	var losses:=PackedStringArray()
 	var down:=PackedStringArray()
 	for f in c.state.figures:
@@ -40,7 +45,7 @@ static func record(data: Dictionary,c: GameController,side: int,before: Dictiona
 			down.append(CampaignIdentity.name_of(unit))
 	var history: Array=data.get("chronicle",[])
 	var scenario:=c.state.scenario_special if not c.state.scenario_special.is_empty() else c.state.board.id
-	history.append({"number":int(data.get("games",0)),"scenario":scenario,"turns":c.state.turn,"result":"draw" if c.state.winner<0 else ("victory" if c.state.winner==side else "defeat"),"secured":c.state.secured_count(side),"xp":int(data.get("xp",0))-int(before.get("xp",0)),"gold":int(data.get("gold",0))-int(before.get("gold",0)),"losses":Array(losses),"down":Array(down),"pending_rewards":data.get("pending_treasure",[]).size(),"report":data.get("last_report",[]).duplicate()})
+	history.append({"number":int(data.get("games",0)),"scenario":scenario,"turns":c.state.turn,"result":"draw" if c.state.winner<0 else ("victory" if c.state.winner==side else "defeat"),"secured":c.state.secured_count(side),"xp":int(data.get("xp",0))-int(before.get("xp",0)),"gold":int(data.get("gold",0))-int(before.get("gold",0)),"titles":Array(titles),"losses":Array(losses),"down":Array(down),"pending_rewards":data.get("pending_treasure",[]).size(),"report":data.get("last_report",[]).duplicate()})
 	if history.size()>LIMIT:
 		history.pop_front()
 	data["chronicle"]=history
@@ -61,6 +66,8 @@ static func summary(data: Dictionary) -> Array[String]:
 		lines.append("%s · %s · %d turns · %d secured · %+d XP · %+d gc"%[title,str(e["result"]).capitalize(),int(e["turns"]),int(e["secured"]),int(e["xp"]),int(e["gold"])])
 		if int(e.get("pending_rewards",0))>0:
 			lines.append("  Reward choices pending at settlement: %d"%int(e["pending_rewards"]))
+		if not e.get("titles",[]).is_empty():
+			lines.append("  Earned titles: "+", ".join(e["titles"]))
 		if not e.get("losses",[]).is_empty():
 			lines.append("  Lost: "+", ".join(e["losses"]))
 		if not e.get("down",[]).is_empty():
