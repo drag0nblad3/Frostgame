@@ -11,6 +11,8 @@ const NOTICES := ["hut_discovered", "disc_transport", "disc_stay", "well_drink",
 
 ## Animation speed multiplier (higher is faster).
 var speed := 0.8
+var adaptive_pacing:=false
+var _event_speed:=0.8
 var camera_director := BattleCameraDirector.new()
 const RESULT_HOLD := 0.8
 const NOTICE_HOLD := 1.3
@@ -55,6 +57,7 @@ func _process(_delta: float) -> void:
 
 
 func _play(e: GameEvent) -> void:
+	_event_speed=BattlePresentation.adaptive_speed(e,speed) if adaptive_pacing else speed
 	camera_director.before(e,views)
 	var line := Explainer.text(state, e)
 	if line != "":
@@ -82,7 +85,7 @@ func _play(e: GameEvent) -> void:
 			add_child(v)
 			v.setup(f, "Creature" if f.side < 0 else state.side_names[f.side])
 			views[f.id] = v
-			CombatVfx.magic(self,v.position,"portal",Color("b3a0ee"),1.1,speed)
+			CombatVfx.magic(self,v.position,"portal",Color("b3a0ee"),1.1,_event_speed)
 			_hold(0.85)
 		"ring_switch":
 			var v := _view(d["id"])
@@ -103,7 +106,7 @@ func _play(e: GameEvent) -> void:
 				_animate_portal(_view(d["id"]),path[-1],"teleport")
 			else:
 				if d.get("leap",false) or d.get("jump",false):
-					CombatVfx.sparks(self,path[0],Color("d5e1e7"),0.55,speed,0.1)
+					CombatVfx.sparks(self,path[0],Color("d5e1e7"),0.55,_event_speed,0.1)
 				_animate_layered_move(_view(d["id"]),path)
 		"move", "push_back", "force_combat":
 			var id:=str(d.get("visual_spell",""))
@@ -120,7 +123,7 @@ func _play(e: GameEvent) -> void:
 			var landing:=TableSpace.to_world(f.pos,f.elevation)
 			var fall:=create_tween()
 			fall.tween_property(falling,"position",landing,0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			fall.tween_callback(CombatVfx.sparks.bind(self,landing,Color("b7c8d3"),0.6,speed,0.15))
+			fall.tween_callback(CombatVfx.sparks.bind(self,landing,Color("b7c8d3"),0.6,_event_speed,0.15))
 			fall.tween_interval(0.35)
 			_wait_for(fall)
 		"terrain_changed","magic_burst","rune_exploded":
@@ -130,21 +133,21 @@ func _play(e: GameEvent) -> void:
 				var at:=TableSpace.to_world(point,float(d.get("height",state.board.height_at(point)))+0.07)
 				var color:=SpellVisuals.color_for(id,state)
 				var radius:=float(d.get("radius",2.0))
-				CombatVfx.magic(self,at,_motif(id),color,radius,speed,not d.get("created",true))
+				CombatVfx.magic(self,at,_motif(id),color,radius,_event_speed,not d.get("created",true))
 				if e.type!="terrain_changed":
-					CombatVfx.flash(self,at+Vector3.UP*0.5,color,radius,speed)
-					CombatVfx.sparks(self,at,color,radius,speed)
+					CombatVfx.flash(self,at+Vector3.UP*0.5,color,radius,_event_speed)
+					CombatVfx.sparks(self,at,color,radius,_event_speed)
 				_hold(1.1)
 		"magic_impact":
 			if views.has(d["id"]):
 				var target:=_view(d["id"])
 				var id:=str(d["spell"])
-				CombatVfx.shot_impact(self,target.position+Vector3.UP*target.body_height(),SpellVisuals.color_for(id,state),bool(d["hit"]),true,id,speed)
+				CombatVfx.shot_impact(self,target.position+Vector3.UP*target.body_height(),SpellVisuals.color_for(id,state),bool(d["hit"]),true,id,_event_speed)
 				_hold(0.85)
 		"resistance_result":
 			if views.has(d["id"]):
 				var target:=_view(d["id"])
-				CombatVfx.magic(self,target.position,"ward" if d["success"] else "runes",Color("a3e7f0") if d["success"] else Color("b69add"),0.95,speed,not d["success"])
+				CombatVfx.magic(self,target.position,"ward" if d["success"] else "runes",Color("a3e7f0") if d["success"] else Color("b69add"),0.95,_event_speed,not d["success"])
 				_float_text(target,"RESISTED" if d["success"] else "RESISTANCE FAILED",Color("e5d1a0"))
 		"allegiance", "spell_effect", "spell_expired", "weapon_selected", "weapon_destroyed", "poison", "null_field", "shield_absorb":
 			var affected := _view(d["id"])
@@ -166,7 +169,7 @@ func _play(e: GameEvent) -> void:
 				elif e.type=="null_field":
 					kind="runes"
 					color=Color("9baebd")
-				CombatVfx.magic(self,affected.position,kind,color,1.0,speed,e.type in ["spell_expired","null_field"])
+				CombatVfx.magic(self,affected.position,kind,color,1.0,_event_speed,e.type in ["spell_expired","null_field"])
 				_float_text(affected,effect,color.lightened(0.3))
 		"cast_result":
 			if views.has(d["id"]):
@@ -174,11 +177,11 @@ func _play(e: GameEvent) -> void:
 				var color := SpellVisuals.color_for(str(d["spell"]),state)
 				var id:=str(d["spell"])
 				SpellVisuals.sigil(self,caster.position+Vector3.UP*0.08,color,1.25)
-				CombatVfx.magic(self,caster.position,_motif(id),color,1.15,speed,not d["success"])
+				CombatVfx.magic(self,caster.position,_motif(id),color,1.15,_event_speed,not d["success"])
 				if d["success"]:
-					CombatVfx.flash(self,caster.position+Vector3.UP*caster.body_height(),color,0.45,speed)
+					CombatVfx.flash(self,caster.position+Vector3.UP*caster.body_height(),color,0.45,_event_speed)
 				else:
-					CombatVfx.sparks(self,caster.position+Vector3.UP*caster.body_height(),Color("c8a0ac"),0.55,speed)
+					CombatVfx.sparks(self,caster.position+Vector3.UP*caster.body_height(),Color("c8a0ac"),0.55,_event_speed)
 				var pose_tween := create_tween()
 				pose_tween.tween_method(caster.cast_pose,0.0,1.0,0.40)
 				pose_tween.tween_method(caster.cast_pose,1.0,0.0,0.35)
@@ -203,12 +206,12 @@ func _play(e: GameEvent) -> void:
 		"damage":
 			var v := _view(d["id"])
 			v.refresh(state.figure(d["id"]),int(d["health"]))
-			CombatVfx.flash(self,v.position+Vector3.UP*v.body_height(),Color("f39882"),0.46,speed)
-			CombatVfx.sparks(self,v.position+Vector3.UP*v.body_height(),Color("e2ac86"),0.45,speed)
+			CombatVfx.flash(self,v.position+Vector3.UP*v.body_height(),Color("f39882"),0.46,_event_speed)
+			CombatVfx.sparks(self,v.position+Vector3.UP*v.body_height(),Color("e2ac86"),0.45,_event_speed)
 			_float_text(v, "-%d" % d["amount"])
 		"out_of_action":
 			var fallen := _view(d["id"])
-			CombatVfx.sparks(self,fallen.position+Vector3.UP*0.15,Color("b8c7d0"),0.8,speed,0.25)
+			CombatVfx.sparks(self,fallen.position+Vector3.UP*0.15,Color("b8c7d0"),0.8,_event_speed,0.25)
 			var defeat := fallen.take_out()
 			defeat.tween_interval(0.7)
 			_wait_for(defeat)
@@ -286,7 +289,7 @@ func _wait_for(t: Tween) -> void:
 	_pending_tweens+=1
 	_event_waits+=1
 	_busy=true
-	t.set_speed_scale(speed)
+	t.set_speed_scale(_event_speed)
 	t.finished.connect(func() -> void:
 		_pending_tweens=maxi(0,_pending_tweens-1)
 		_busy=_pending_tweens>0)
@@ -295,16 +298,16 @@ func _wait_for(t: Tween) -> void:
 func _animate_portal(v: FigureView,destination: Vector3,id: String) -> void:
 	var color:=SpellVisuals.color_for(id,state)
 	var origin:=v.position
-	CombatVfx.magic(self,origin,"portal",color,1.1,speed)
+	CombatVfx.magic(self,origin,"portal",color,1.1,_event_speed)
 	var t:=create_tween()
 	t.tween_interval(0.25)
 	t.tween_callback(v.hide)
-	t.tween_callback(CombatVfx.flash.bind(self,origin+Vector3.UP*0.8,color,0.55,speed))
+	t.tween_callback(CombatVfx.flash.bind(self,origin+Vector3.UP*0.8,color,0.55,_event_speed))
 	t.tween_property(v,"position",destination,0.0)
-	t.tween_callback(CombatVfx.magic.bind(self,destination,"portal",color,1.1,speed))
+	t.tween_callback(CombatVfx.magic.bind(self,destination,"portal",color,1.1,_event_speed))
 	t.tween_interval(0.25)
 	t.tween_callback(v.show)
-	t.tween_callback(CombatVfx.sparks.bind(self,destination,color,0.65,speed))
+	t.tween_callback(CombatVfx.sparks.bind(self,destination,color,0.65,_event_speed))
 	t.tween_interval(0.60)
 	_wait_for(t)
 
@@ -313,13 +316,13 @@ func _animate_leap(v: FigureView,destination: Vector3) -> void:
 	var start:=v.position
 	var color:=SpellVisuals.color_for("leap",state)
 	v.face_toward(destination)
-	CombatVfx.magic(self,start,"portal",color,0.85,speed)
+	CombatVfx.magic(self,start,"portal",color,0.85,_event_speed)
 	var t:=create_tween()
 	var arc:=func(f: float) -> void:
 		v.position=start.lerp(destination,f)+Vector3.UP*4.0*f*(1.0-f)*2.0
 	t.tween_method(arc,0.0,1.0,0.7)
-	t.tween_callback(CombatVfx.magic.bind(self,destination,"portal",color,0.85,speed,true))
-	t.tween_callback(CombatVfx.sparks.bind(self,destination,Color("c9d9e3"),0.55,speed,0.2))
+	t.tween_callback(CombatVfx.magic.bind(self,destination,"portal",color,0.85,_event_speed,true))
+	t.tween_callback(CombatVfx.sparks.bind(self,destination,Color("c9d9e3"),0.55,_event_speed,0.2))
 	t.tween_interval(0.55)
 	_wait_for(t)
 
@@ -344,7 +347,7 @@ func _animate_layered_move(v: FigureView,path: PackedVector3Array) -> void:
 			t.tween_callback(v.face_toward.bind(destination))
 		t.tween_property(v,"position",destination,duration)
 		if i==path.size()-1 and delta.y< -0.3:
-			t.tween_callback(CombatVfx.sparks.bind(self,destination,Color("b7c8d3"),0.35,speed,0.08))
+			t.tween_callback(CombatVfx.sparks.bind(self,destination,Color("b7c8d3"),0.35,_event_speed,0.08))
 	t.tween_callback(v.end_move)
 	_wait_for(t)
 
@@ -385,14 +388,14 @@ func _animate_shot(from: FigureView,to: FigureView,magic: bool=false,spell: Stri
 	var t := create_tween()
 	t.tween_method(from.cast_pose if magic else from.shot_pose, 0.0, 0.88, 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	t.tween_callback(bolt.show)
-	t.tween_callback(CombatVfx.flash.bind(self,start,color,0.34 if magic else 0.14,speed))
+	t.tween_callback(CombatVfx.flash.bind(self,start,color,0.34 if magic else 0.14,_event_speed))
 	var travel:=clampf(start.distance_to(destination)*0.055,0.20,1.25)
 	t.tween_property(bolt,"position",destination,travel)
 	if magic:
 		t.parallel().tween_property(bolt,"rotation:z",bolt.rotation.z+TAU,travel)
 	t.parallel().tween_method(from.cast_pose if magic else from.shot_pose, 0.88, 0.0, 0.23).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_callback(bolt.queue_free)
-	t.tween_callback(CombatVfx.shot_impact.bind(self,destination,color,damaging,magic,spell,speed))
+	t.tween_callback(CombatVfx.shot_impact.bind(self,destination,color,damaging,magic,spell,_event_speed))
 	if damaging:
 		t.tween_method(to.recoil_pose,0.0,0.65,0.15)
 		t.tween_method(to.recoil_pose,0.65,0.0,0.20)
@@ -418,11 +421,11 @@ func _animate_lunge(a: FigureView,b: FigureView,tied: bool=false,weapon: String=
 	t.tween_property(a, "position", toward, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_method(a.attack_pose, -0.45, 1.0, 0.16)
 	var impact:=toward.lerp(b.position,0.5)+Vector3.UP*0.85
-	t.tween_callback(CombatVfx.strike.bind(self,toward+Vector3.UP*0.85,b.position-home,weapon,critical,speed))
+	t.tween_callback(CombatVfx.strike.bind(self,toward+Vector3.UP*0.85,b.position-home,weapon,critical,_event_speed))
 	t.tween_callback(BattleEffects.clash.bind(self,impact,b.position-home,tied))
-	t.tween_callback(CombatVfx.sparks.bind(self,impact,Color("ffe1a2") if critical else Color("cfdbe5"),1.1 if critical else 0.65,speed,0.45))
+	t.tween_callback(CombatVfx.sparks.bind(self,impact,Color("ffe1a2") if critical else Color("cfdbe5"),1.1 if critical else 0.65,_event_speed,0.45))
 	if critical:
-		t.tween_callback(CombatVfx.flash.bind(self,impact,Color("ffd58d"),0.8,speed))
+		t.tween_callback(CombatVfx.flash.bind(self,impact,Color("ffd58d"),0.8,_event_speed))
 		t.tween_callback(_float_text.bind(a,"CRITICAL",Color("ffe1a2"),0.9))
 	elif tied:
 		t.tween_callback(_float_text.bind(b,"TIE",Color("d4e1e8"),0.9))
