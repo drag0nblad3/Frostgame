@@ -103,12 +103,15 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key=="move_sight" and available.has(key):
+		hud.set_hint(move_plan.sight_hint(self))
+		return false
 	if key=="approach_treasure" and available.has(key):
 		if mode!="move" or movement==null:
 			mode="move"
 			preview()
 		if not move_plan.approach_treasure(self):
-			hud.set_hint("No safer reachable position closer to treasure on this view. Choose a position manually.")
+			hud.set_hint("No reachable position closer to treasure on this view. Choose a position manually.")
 		return false
 	if key=="collect_confirm" and mode=="context_collect" and available.has(key):
 		var id:=context_treasure
