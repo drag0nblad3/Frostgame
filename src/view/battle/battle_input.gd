@@ -13,6 +13,7 @@ var bridge_start: Variant=null
 var move_plan := BattleMovePlan.new()
 var attack_target := -1
 var context_target := -1
+var context_treasure := -1
 
 var c: GameController
 var hud: BattleHud
@@ -76,6 +77,7 @@ func lock(hint: String) -> void:
 	move_plan.clear(self)
 	attack_target=-1
 	context_target=-1
+	context_treasure=-1
 	hud.set_actions([], "", hint)
 	markers.clear()
 	floor_points.clear()
@@ -86,6 +88,7 @@ func refresh() -> void:
 	move_plan.clear(self)
 	attack_target=-1
 	context_target=-1
+	context_treasure=-1
 	movement=null
 	floor_points.clear()
 	if is_layered():
@@ -100,9 +103,24 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key=="approach_treasure" and available.has(key):
+		if mode!="move" or movement==null:
+			mode="move"
+			preview()
+		if not move_plan.approach_treasure(self):
+			hud.set_hint("No safer reachable position closer to treasure on this view. Choose a position manually.")
+		return false
+	if key=="collect_confirm" and mode=="context_collect" and available.has(key):
+		var id:=context_treasure
+		context_treasure=-1
+		var ok:=BattleAction.execute(c,"collect",id)
+		if not ok:
+			refresh()
+		return ok
 	if mode=="context_attack" and key in ["fight","shoot"] and available.has(key):
 		var target := context_target
 		context_target=-1
+		context_treasure=-1
 		if not BattleAction.legal(c,key,target):
 			refresh()
 			return false
