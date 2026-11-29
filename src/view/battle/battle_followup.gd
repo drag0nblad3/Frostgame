@@ -17,7 +17,7 @@ static func eligible(bi: BattleInput) -> bool:
 	return bi.mode=="move" and f!=null and f.actions_left>=2 and bi.c.can_act(true) and not bi.c.state.group.in_progress() and bi.move_plan.destination!=null and bi.movement!=null
 
 
-func build(bi: BattleInput) -> void:
+func build(bi: BattleInput,spells_only: bool=false) -> void:
 	clear_draft()
 	if not eligible(bi):
 		return
@@ -28,6 +28,9 @@ func build(bi: BattleInput) -> void:
 	var pos:=Vector2(at.x,at.z)
 	var surface:=bi.movement.layout.surface_id(node) if node is Vector3i else ""
 	if surface.begins_with("climb:"):
+		return
+	if spells_only:
+		options.append_array(SpellFollowup.options(bi.c,at,surface))
 		return
 	var contacts:=MovementContact.enemies_at(s.figures,f,pos,at.y,surface)
 	for t in contacts:
@@ -58,8 +61,12 @@ func review(bi: BattleInput) -> void:
 	bi.available.assign(["followup_confirm","followup_back","move_undo"])
 	if options.size()>1:
 		bi.available.insert(1,"followup_next")
+		bi.available.insert(1,"followup_previous")
+		if options[0]["key"]=="cast" and options[-1]["spell"]!=options[0]["spell"]:
+			bi.available.insert(3,"followup_spell_next")
 	var selected:=options[index]
-	bi.hud.set_actions(bi.available,bi.mode,bi.move_plan.draft_hint+"\nTHEN %s (%d/%d)\nExecutes only after an uninterrupted move; legality is checked again."%[selected["label"],index+1,options.size()])
+	var suffix: String="\nCasting roll only; empowerment and resolution remain manual." if selected["key"]=="cast" else ""
+	bi.hud.set_actions(bi.available,bi.mode,bi.move_plan.draft_hint+"\nTHEN %s (%d/%d)\nExecutes only after an uninterrupted move; legality is checked again."%[selected["label"],index+1,options.size()]+suffix)
 
 
 func commit(bi: BattleInput) -> bool:
@@ -70,7 +77,7 @@ func commit(bi: BattleInput) -> bool:
 	var f:=c.state.active()
 	var node: Variant=bi.move_plan.destination
 	pending=selected.duplicate()
-	pending.merge({"actor":f.id,"at":bi.movement.world(node),"surface":bi.movement.layout.surface_id(node) if node is Vector3i else "","turn":c.state.turn,"phase":c.state.phase,"actions":f.actions_left,"moves":f.moves_taken,"rng":c.dice._rng.state,"history":c.history.size()})
+	pending.merge({"actor":f.id,"at":bi.movement.world(node),"surface":bi.movement.layout.surface_id(node) if node is Vector3i else f.surface_id,"turn":c.state.turn,"phase":c.state.phase,"actions":f.actions_left,"moves":f.moves_taken,"rng":c.dice._rng.state,"history":c.history.size()})
 	clear_draft()
 	var ok:=bi.move_plan.confirm(bi)
 	if not ok:
@@ -94,6 +101,8 @@ static func ready(c: GameController,p: Dictionary) -> bool:
 	var event:=c.history.back() as GameEvent
 	if event==null or event.type not in ["move","layered_move"] or int(event.data.get("id",-1))!=f.id or event.data.get("teleport",false):
 		return false
+	if p["key"]=="cast":
+		return SpellFollowup.ready(c,p)
 	return BattleAction.legal(c,str(p["key"]),int(p["target"]))
 
 
@@ -102,7 +111,18 @@ func finish(bi: BattleInput) -> bool:
 		return false
 	var p:=pending.duplicate()
 	pending.clear()
-	if ready(bi.c,p) and BattleAction.execute(bi.c,str(p["key"]),int(p["target"])):
+	if ready(bi.c,p) and BattleAction.execute(bi.c,str(p["key"]),int(p["target"]),str(p.get("spell",""))):
 		return true
 	bi.hud.notify("Follow-up paused: review the updated battlefield.")
 	return false
+
+
+func next_spell() -> void:
+	if options.is_empty() or options[index]["key"]!="cast":
+		return
+	var id: String=options[index]["spell"]
+	for i in range(1,options.size()):
+		var next:=posmod(index+i,options.size())
+		if options[next].get("spell","")!=id:
+			index=next
+			return
