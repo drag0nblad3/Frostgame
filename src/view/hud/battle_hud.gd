@@ -13,6 +13,7 @@ signal resume_battle_pressed
 signal resume_expedition_pressed
 signal scenario_selected(id: String)
 signal journal_requested
+signal latest_action_requested
 signal briefing_pressed
 signal inspect_pressed
 signal guide_pressed
@@ -470,6 +471,7 @@ func _menu_action(id: int) -> void:
 		19: resume_expedition_pressed.emit()
 		20: camera_requested.emit(3)
 		21: tactical_labels_toggled.emit()
+		22: latest_action_requested.emit()
 		17:
 			_pace=(_pace+1)%PACE_NAMES.size()
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
@@ -478,13 +480,13 @@ func _menu_action(id: int) -> void:
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
 
 
-func _open_journal(timeline: Array[Dictionary]=[],frames: Array[Dictionary]=[]) -> void:
+func _open_journal(timeline: Array[Dictionary]=[],frames: Array[Dictionary]=[],latest_action: bool=false) -> void:
 	if ModalInput.blocked():
 		return
 	if _journal==null:
 		_journal=BattleJournal.new()
 		add_child(_journal)
-	_journal.open(_history,timeline,frames)
+	_journal.open(_history,timeline,frames,latest_action)
 
 
 func select_scenario(id: String) -> void:
