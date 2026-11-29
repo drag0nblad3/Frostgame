@@ -8,6 +8,8 @@ var null_boundary := false
 var null_board: Board
 static var evaluations:=0
 static var edge_evaluations:=0
+## Do not race live simulation counters from an independent planner.
+var count_evaluations:=true
 var _open_cache := {}
 ## Enabled only for compound preview searches over an unchanged battle state.
 var memoize_edges:=false
@@ -91,7 +93,8 @@ func open(n: Vector3i) -> bool:
 
 
 func _compute_open(n: Vector3i) -> bool:
-	evaluations+=1
+	if count_evaluations:
+		evaluations+=1
 	if not layout.standable(n):
 		return false
 	var at := layout.world(n)
@@ -136,7 +139,8 @@ func neighbors(n: Vector3i) -> Array[Dictionary]:
 
 
 func _compute_neighbors(n: Vector3i) -> Array[Dictionary]:
-	edge_evaluations+=1
+	if count_evaluations:
+		edge_evaluations+=1
 	var out: Array[Dictionary] = []
 	if not open(n):
 		return out

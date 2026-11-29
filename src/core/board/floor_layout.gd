@@ -479,3 +479,24 @@ func ray_volumes(a: Vector3,b: Vector3) -> Array:
 		_ray_regions.erase(_ray_regions.keys()[0])
 	_ray_regions[region]=out
 	return out
+
+
+## Only value-only geometry caches cross the speculative thread boundary.
+## Caller has already compared the full authored/dynamic board description.
+func export_coarse_cache() -> Dictionary:
+	return {"edges":_horizontal_edges.duplicate(true),"fields":_horizontal_fields.duplicate(true),"order":_horizontal_order.duplicate()}
+
+
+func import_coarse_cache(cache: Dictionary) -> void:
+	if cache.is_empty():
+		return
+	for node: Vector3i in cache["edges"]:
+		if not _horizontal_edges.has(node):
+			_horizontal_edges[node]=cache["edges"][node]
+	for node: Vector3i in cache["order"]:
+		if _horizontal_fields.has(node):
+			continue
+		while _horizontal_order.size()>=COARSE_FIELD_COUNT:
+			_horizontal_fields.erase(_horizontal_order.pop_front())
+		_horizontal_fields[node]=cache["fields"][node]
+		_horizontal_order.append(node)
