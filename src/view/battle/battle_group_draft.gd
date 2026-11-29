@@ -19,7 +19,7 @@ func sync(s: GameState) -> void:
 		member=-1
 		stamp=next
 	for id in destinations.keys():
-		if not s.group.pending.has(id) or not s.figure(id).in_play():
+		if not s.group.pending.has(id) or s.figure(id)==null or not s.figure(id).in_play():
 			destinations.erase(id)
 
 
@@ -78,7 +78,7 @@ func assign_point(bi: BattleInput,id: int,at: Vector2,surface: String="") -> boo
 		if not s.board.can_stand(at,Figure.BASE_RADIUS):
 			return false
 		world=Vector3(at.x,s.board.height_at(at),at.y)
-	destinations[id]={"world":world,"surface":surface}
+	destinations[id]={"world":world,"surface":surface if bi.is_layered() else ""}
 	return true
 
 
@@ -129,11 +129,20 @@ func apply(bi: BattleInput) -> void:
 	if bi.mode!="move" or bi.movement==null:
 		bi.mode="move"
 		bi.preview()
+	var node: Variant=resolve_node(bi,p)
+	if node==null:
+		bi.hud.notify("Group destination changed, hidden or unreachable. Choose movement manually.")
+		return
+	bi.move_plan.choose_node(bi,node)
+
+
+static func resolve_node(bi: BattleInput,p: Dictionary) -> Variant:
+	if bi.movement==null or p.is_empty():
+		return null
 	var at: Vector3=p["world"]
 	var node: Variant=MovePlanner.node_at(Vector2(at.x,at.z))
 	if bi.is_layered():
 		node=bi.movement.layout.node(str(p["surface"]),Vector2(at.x,at.z))
 	if not bi.movement.cost.has(node) or not bi.movement.world(node).is_equal_approx(at) or not FloorViewFilter.matches(bi.floor_id,str(p["surface"])):
-		bi.hud.notify("Group destination changed, hidden or unreachable. Choose movement manually.")
-		return
-	bi.move_plan.choose_node(bi,node)
+		return null
+	return node
