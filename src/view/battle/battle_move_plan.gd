@@ -63,9 +63,14 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 ## A cheap suggestion using the existing legal movement envelope. It does
 ## not run another path search, promise a complete route, or commit a move.
 func approach_treasure(bi: BattleInput) -> bool:
+	var node: Variant=suggest_treasure_node(bi)
+	return node!=null and choose_node(bi,node)
+
+
+func suggest_treasure_node(bi: BattleInput) -> Variant:
 	var f:=bi.c.state.active()
 	if f==null or bi.mode!="move" or bi.movement==null or destination!=null:
-		return false
+		return null
 	var start:=TableSpace.to_world(f.pos,f.elevation)
 	var target: Variant=null
 	var initial:=INF
@@ -80,7 +85,7 @@ func approach_treasure(bi: BattleInput) -> bool:
 			initial=d
 			target=at
 	if target==null:
-		return false
+		return null
 	var best: Variant=null
 	var score:=initial
 	var cheapest:=INF
@@ -95,9 +100,7 @@ func approach_treasure(bi: BattleInput) -> bool:
 			best=n
 			score=d
 			cheapest=cost
-	if best==null:
-		return false
-	return choose_node(bi,best)
+	return best
 
 
 func clear(bi: BattleInput) -> void:
