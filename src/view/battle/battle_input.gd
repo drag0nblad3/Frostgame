@@ -13,6 +13,7 @@ var bridge_start: Variant=null
 var move_plan := BattleMovePlan.new()
 var followup := BattleFollowup.new()
 var group_draft := BattleGroupDraft.new()
+var orders := SoldierOrders.new()
 var attack_target := -1
 var context_target := -1
 var context_treasure := -1
@@ -113,6 +114,19 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key=="orders_open" and available.has(key) and SoldierOrders.allowed(self):
+		orders.open(self)
+		return false
+	if key=="orders_back" and available.has(key):
+		refresh()
+		return false
+	if key.begins_with("order_") and available.has(key) and SoldierOrders.allowed(self):
+		orders.set_order(c.state.active(),key.trim_prefix("order_"))
+		refresh()
+		return false
+	if key=="orders_follow" and available.has(key):
+		orders.suggest(self)
+		return false
 	if key.begins_with("group_draft_") and available.has(key):
 		match key:
 			"group_draft_open": group_draft.open(self)
