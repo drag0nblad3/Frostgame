@@ -15,6 +15,7 @@ var followup := BattleFollowup.new()
 var group_draft := BattleGroupDraft.new()
 var orders := SoldierOrders.new()
 var delegation := SoldierDelegation.new()
+var opportunities := BattleOpportunities.new()
 var ruler := BattleRuler.new()
 var attack_target := -1
 var context_target := -1
@@ -62,6 +63,9 @@ func is_layered() -> bool:
 
 func select_floor(id: String) -> void:
 	floor_id=id
+	if mode=="opportunities":
+		opportunities.show(self)
+		return
 	if mode=="ruler":
 		ruler.show(self)
 		return
@@ -98,6 +102,7 @@ func lock(hint: String) -> void:
 
 
 func refresh() -> void:
+	opportunities.entries.clear()
 	ruler.reset()
 	group_draft.sync(c.state)
 	followup.clear_draft()
@@ -121,6 +126,16 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key.begins_with("opportunities_") and available.has(key):
+		match key:
+			"opportunities_open": opportunities.open(self)
+			"opportunities_back": refresh()
+			"opportunities_review": opportunities.review(self)
+			"opportunities_previous","opportunities_next":
+				if not opportunities.entries.is_empty():
+					opportunities.index=posmod(opportunities.index+(1 if key=="opportunities_next" else -1),opportunities.entries.size())
+					opportunities.show(self)
+		return false
 	if key=="ruler_open" and available.has(key):
 		ruler.reset()
 		mode="ruler"
