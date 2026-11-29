@@ -21,6 +21,9 @@ var hud: BattleHud
 var auto_play := false
 var watch_mode := false
 var player_side := 0
+var _hotseat_ack := -1
+var _hotseat_prompt: AcceptDialog
+var _hotseat_start: ConfirmationDialog
 var player_input: BattleInput
 var _markers: BattleMarkers
 var _sites: ScenarioMarkers
@@ -88,6 +91,8 @@ func _ready() -> void:
 		_campaign_battle = false
 		new_game(0,null,true))
 	hud.new_game_pressed.connect(_open_map_picker)
+	hud.hotseat_requested.connect(_confirm_hotseat)
+	hud.hotseat_resume_requested.connect(func() -> void: BattleCampaignFlow._resume_battle(self,false,true))
 	hud.briefing_pressed.connect(func() -> void: _open_briefing(false))
 	_inspector = FigureInspector.new()
 	add_child(_inspector)
@@ -262,7 +267,7 @@ func _open_guide() -> void:
 
 
 func _info_open() -> bool:
-	return ModalInput.blocked() or (_graphics!=null and _graphics.visible) or (_picker != null and _picker.visible) or (_title_prompt != null and _title_prompt.visible) or (_training_prompt != null and _training_prompt.visible) or (_briefing != null and _briefing.visible) or (_inspector != null and _inspector.visible) or (_guide != null and _guide.visible)
+	return (is_instance_valid(_hotseat_prompt) and _hotseat_prompt.visible) or (is_instance_valid(_hotseat_start) and _hotseat_start.visible) or ModalInput.blocked() or (_graphics!=null and _graphics.visible) or (_picker != null and _picker.visible) or (_title_prompt != null and _title_prompt.visible) or (_training_prompt != null and _training_prompt.visible) or (_briefing != null and _briefing.visible) or (_inspector != null and _inspector.visible) or (_guide != null and _guide.visible)
 
 
 func _open_briefing(start: bool) -> void:
@@ -272,7 +277,11 @@ func _open_briefing(start: bool) -> void:
 	_briefing.show_briefing(_scenario_id if start else _active_scenario_id, controller.state if controller != null else null, start)
 
 
-func new_game(seed_value: int,prepared: GameState=null,deploy: bool=false) -> void:
+func new_game(seed_value: int,prepared: GameState=null,deploy: bool=false,hotseat: bool=false) -> void:
+	player_side=0
+	if hotseat:
+		watch_mode=false
+		_campaign_battle=false
 	if not ScenarioBriefing.available_entries(_figures.content_profile).has(_scenario_id):
 		_scenario_id=SCENARIO
 	if _training >= 0:
@@ -289,15 +298,16 @@ func new_game(seed_value: int,prepared: GameState=null,deploy: bool=false) -> vo
 		if _campaign_battle:
 			data["warbands"][0] = _campaign.deployment()
 			data["reality_cracks"]=_campaign.data.get("reality_cracks",false)
-		elif not _roster.is_empty():
+		elif not hotseat and not _roster.is_empty():
 			data["warbands"][0] = _roster.duplicate(true)
 		state=ScenarioLoader.from_dict(data,_figures,_terrain)
 	print("Map load: rules state %.1f ms (reused=%s)"%[float(Time.get_ticks_usec()-began)/1000.0,prepared!=null])
+	state.local_hotseat=hotseat
 	state.reaction_side = -2 if watch_mode else player_side
 	var game:=GameController.new(state,Dice.new(seed_value))
 	if deploy:
 		# Headless smoke runs use the same automatic placement, never a blocking UI.
-		var interactive:=not watch_mode and DisplayServer.get_name()!="headless"
+		var interactive:=not hotseat and not watch_mode and DisplayServer.get_name()!="headless"
 		var setup:=game.begin_deployment(player_side if interactive else -1,interactive)
 		_attach_battle(game,setup.done)
 		if not setup.done:
@@ -340,6 +350,10 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	hud.set_auto(false)
 	_wait = 0.0
 	controller = c
+	_hotseat_ack=-1
+	if is_instance_valid(_hotseat_prompt):
+		_hotseat_prompt.hide()
+	player_side=0
 	controller.capture_frames=true
 	if controller.deployment==null or controller.deployment.done:
 		BattleFrame.record(controller)
@@ -436,6 +450,8 @@ func step() -> void:
 		return
 	if controller.state.over or not player.idle() or controller.awaiting_reaction():
 		return
+	if controller.state.local_hotseat and HotseatOwnership.owner(controller)>=0:
+		return
 	_bots.start(controller)
 	if _bots.busy():
 		player.thinking = true
@@ -480,7 +496,7 @@ func _process(delta: float) -> void:
 		return
 	# Start planning before the animation/turn gate. The planner owns an
 	# isolated snapshot and never reads the controller while its executor runs.
-	if controller!=null and _training<0 and not controller.state.over and not ModalInput.blocked() and not _info_open() and (_campaign_dialog==null or not _campaign_dialog.visible) and (_setup==null or not _setup.visible):
+	if controller!=null and not controller.state.local_hotseat and _training<0 and not controller.state.over and not ModalInput.blocked() and not _info_open() and (_campaign_dialog==null or not _campaign_dialog.visible) and (_setup==null or not _setup.visible):
 		_bots.prefetch(controller,-2 if watch_mode else player_side)
 	if _info_open() or (_campaign_dialog != null and _campaign_dialog.visible) or (_setup != null and _setup.visible) or controller == null or not player.idle():
 		_wait = 0.0
@@ -489,6 +505,9 @@ func _process(delta: float) -> void:
 		_training_complete = TrainingLesson.completed(_training, controller)
 		_training_failed = not _training_complete and (controller.state.over or not controller.state.figure(1).in_play() or controller.state.figure(1).activated)
 		hud.set_training(_training, _training_complete, _training_failed)
+	if controller.state.local_hotseat and not _hotseat_ready():
+		_wait=0.0
+		return
 	if _dirty:
 		_refresh()
 	# Retry a throttled checkpoint once the settled position has been idle.
@@ -507,7 +526,7 @@ func _process(delta: float) -> void:
 		else:
 			_choose_plant(candidates)
 		return
-	if s.over or controller.awaiting_reaction() or (watch_mode and not auto_play) or (not watch_mode and s.current_side() == player_side and (s.active() == null or s.active().side >= 0)):
+	if s.over or controller.awaiting_reaction() or (watch_mode and not auto_play) or (s.local_hotseat and HotseatOwnership.owner(controller)>=0) or (not s.local_hotseat and not watch_mode and s.current_side() == player_side and (s.active() == null or s.active().side >= 0)):
 		_wait = 0.0
 		return
 	_wait += delta
@@ -517,6 +536,9 @@ func _process(delta: float) -> void:
 
 
 func set_watch_mode(on: bool) -> void:
+	if controller==null or controller.state.local_hotseat:
+		hud.set_watch(false,false,false)
+		return
 	if is_instance_valid(_deployment_panel):
 		hud.set_watch(watch_mode,false,false)
 		return
@@ -531,6 +553,9 @@ func set_watch_mode(on: bool) -> void:
 
 
 func _human_turn() -> bool:
+	if controller!=null and controller.state.local_hotseat:
+		var owner:=HotseatOwnership.owner(controller)
+		return not _info_open() and not controller.state.over and owner>=0 and owner==_hotseat_ack and owner==player_side
 	return not is_instance_valid(_deployment_panel) and not (_training >= 0 and (_training_complete or _training_failed)) and not _info_open() and (_setup == null or not _setup.visible) and not watch_mode and not controller.state.over and ((controller.state.current_side() == player_side and (controller.state.active() == null or controller.state.active().side >= 0)) or controller.awaiting_reaction())
 
 
@@ -547,7 +572,7 @@ func _refresh() -> void:
 	_sites.update_sites(controller.state)
 	_update_status()
 	_update_tactical_labels()
-	hud.set_watch(watch_mode, controller.state.active() == null and not controller.state.group.in_progress() and not controller.awaiting_reaction(), true)
+	hud.set_watch(watch_mode, not controller.state.local_hotseat and controller.state.active() == null and not controller.state.group.in_progress() and not controller.awaiting_reaction(), not controller.state.local_hotseat)
 	if _human_turn():
 		if player_input.followup.finish(player_input):
 			_lock_after_action()
@@ -790,6 +815,52 @@ func _save_battle() -> bool:
 
 func _resume_battle() -> void:
 	BattleCampaignFlow._resume_battle(self)
+
+
+func _confirm_hotseat() -> void:
+	if controller==null or not player.idle() or _bots.busy():
+		hud.notify("Finish the current action first.")
+		return
+	if not _figures.content_profile.enabled.is_empty():
+		hud.notify("Local multiplayer currently supports core content only. Disable expansions in Home first.")
+		return
+	if _hotseat_start==null:
+		_hotseat_start=ConfirmationDialog.new()
+		_hotseat_start.title="Local two-player skirmish"
+		_hotseat_start.dialog_text="Two players share this device. Use the authored warbands and automatic deployment on the selected core battlefield. Campaign saves are unaffected. Save this battle first if needed."
+		_hotseat_start.ok_button_text="Start local game"
+		_hotseat_start.confirmed.connect(func() -> void:
+			if not ScenarioBriefing.ENTRIES.has(_scenario_id):
+				_scenario_id=SCENARIO
+			new_game(0,null,true,true))
+		add_child(_hotseat_start)
+	PhoneSafeArea.popup_dialog(_hotseat_start,Vector2(500,270))
+
+
+func _hotseat_ready() -> bool:
+	var owner:=HotseatOwnership.owner(controller)
+	if owner<0:
+		_hotseat_ack=-1
+		return true
+	if owner==_hotseat_ack:
+		return true
+	player_input.lock("Pass the device to "+controller.state.side_names[owner]+".")
+	if _hotseat_prompt==null:
+		_hotseat_prompt=AcceptDialog.new()
+		_hotseat_prompt.exclusive=true
+		_hotseat_prompt.get_ok_button().text="Ready"
+		_hotseat_prompt.confirmed.connect(func() -> void:
+			var next:=HotseatOwnership.owner(controller)
+			if next>=0:
+				_hotseat_ack=next
+				player_side=next
+				controller.state.reaction_side=next
+			_dirty=true)
+		add_child(_hotseat_prompt)
+	_hotseat_prompt.title="Pass the device"
+	_hotseat_prompt.dialog_text=controller.state.side_names[owner]+" — your "+("reaction" if controller.awaiting_reaction() else "decision")+". Confirm when ready."
+	PhoneSafeArea.popup_dialog(_hotseat_prompt,Vector2(420,190))
+	return false
 
 
 func _open_map_picker() -> void:
