@@ -240,6 +240,8 @@ func _camera_preset(mode: int) -> void:
 		_rig.quarter_turn(-1 if mode==4 else 1)
 		return
 	if mode==6:
+		if not player.idle():
+			return
 		_figure_locators=not _figure_locators
 		_update_tactical_labels()
 		hud.notify("Figure locators: "+("On" if _figure_locators else "Off"))
@@ -720,7 +722,7 @@ func _select_floor(id: String) -> void:
 	var layout:=controller.state.board.floor_geometry()
 	var index:=layout.index_of(id)
 	if index>=0 and id!="street" and not id.begins_with("climb:"):
-		_rig.frame_surface(layout.surfaces[index])
+		_rig.frame_surface_in_area(layout.surfaces[index],hud.battlefield_rect())
 	if _human_turn() and not _dirty:
 		player_input.select_floor(id)
 	else:
