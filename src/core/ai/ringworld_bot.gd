@@ -144,6 +144,7 @@ static func _approach_key_floor(c: GameController,f: Figure) -> bool:
 	var grid:=LayeredGrid.new(layout,f,c.state.figures)
 	grid.memoize_edges=true
 	grid.ai_work=c.ai_work
+	BotRouteMemo.seed_flight(c,f,grid)
 	var reach:=LayeredMovement.reach(c,false,false,false,grid)
 	c.ai_end("ring_local_reach",started)
 	if reach.cost.is_empty():

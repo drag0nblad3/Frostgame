@@ -18,6 +18,11 @@ var _stop_cache: Dictionary={}
 ## Empty-neighborhood checks from a joined, isolated prediction. The
 ## live grid consults these lazily; no broad main-thread cache merge.
 var speculative_empty: Dictionary={}
+## Flight trajectories are keyed by exact destination and origin. A
+## prediction may record failed clearances as well as successful ones.
+var flight_origin: Vector3i
+var flight_checks: Dictionary={}
+var record_flight_checks:=false
 ## Exact fall destinations, including blocked first supports, for this
 ## unchanged compound movement query only.
 var landing_cache: Dictionary={}
@@ -32,6 +37,7 @@ var running := false:
 			_stop_cache.clear()
 			landing_cache.clear()
 			speculative_empty={}
+			flight_checks={}
 		running=value
 var board: Board
 var _shared_costs:=false

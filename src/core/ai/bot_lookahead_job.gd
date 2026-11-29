@@ -75,6 +75,19 @@ func run() -> void:
 		if not walk.truncated:
 			result["walking"]={"start":start,"allowance":allowance,"cost":walk.cost,"prev":walk.prev}
 			result["shot"]={"keys":walk.cost.keys(),"node":LayeredBattleBot._shooting_spot_inner(c,f,l,walk)}
+	if not cancelled() and f.def.traits.has("flying"):
+		# Prepare the normal fallback shortlist on the isolated board. The
+		# executor ranks again and uses only matching origin/destination
+		# trajectories after its own landing and segment checks.
+		grid.record_flight_checks=true
+		grid.flight_origin=start
+		var aerial:=LayeredReach.new()
+		aerial.start=start
+		aerial.cost[start]=0.0
+		var rank:=BotFlightTactics.rank(c,f,l,start)
+		f.moves_taken=0
+		LayeredFlight.add(s,f,grid,aerial,MoveRules.allowance(f),rank,BotFlightTactics.LIMIT)
+		result["flight"]={"start":start,"checks":grid.flight_checks.duplicate(true)}
 	if cancelled():
 		result={}
 		return

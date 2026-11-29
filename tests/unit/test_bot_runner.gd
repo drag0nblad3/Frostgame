@@ -353,3 +353,26 @@ func test_persistent_geometry_delta_exports_only_new_work() -> void:
 	var revised:=store.board_for(BattleSnapshotParts.board_data(c.state.board)).floor_geometry()
 	revised.walk_neighbors(first)
 	check(store.export_delta()["walking"].has(first),"changed board restarts export cursor")
+
+
+func test_speculative_flight_clearance_rejects_changed_occupants() -> void:
+	var c:=_planning_fixture()
+	var f:=c.state.figure(1)
+	var l:=c.state.board.floor_geometry()
+	var start:=l.node(f.surface_id,f.pos)
+	# Seed a value-only trajectory result; the same context is required
+	# even for cached unsuccessful trajectories.
+	var n:=l.node("street",Vector2(4.5,5))
+	var trajectory:=PackedVector3Array([l.world(start),l.world(n)])
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	grid.flight_origin=start
+	grid.flight_checks[n]=trajectory
+	check_eq(grid.flight_checks[n],trajectory)
+	var context:=BotRouteMemo.context(c)
+	c.ai_route_hints={"figure":f.id,"context":context,"flight":{"start":start,"checks":grid.flight_checks}}
+	c.state.figure(2).pos=Vector2(4.5,5)
+	var changed:=LayeredGrid.new(l,f,c.state.figures)
+	BotRouteMemo.seed_flight(c,f,changed)
+	check(changed.flight_checks.is_empty())
+	check(not changed.open(n))
+	c.ai_route_hints={}

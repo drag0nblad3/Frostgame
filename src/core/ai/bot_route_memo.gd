@@ -52,6 +52,19 @@ static func seed_empty_checks(c: GameController,f: Figure,grid: LayeredGrid) -> 
 			return
 
 
+## Air clearance depends on every figure's location (including wards).
+## Unlike empty ground checks, require the complete original context.
+static func seed_flight(c: GameController,f: Figure,grid: LayeredGrid) -> void:
+	var memo:=c.ai_route_hints
+	if not f.def.traits.has("flying") or memo.is_empty() or int(memo.get("figure",-1))!=f.id or not memo.has("flight") or grid.running or memo["context"]!=context(c):
+		return
+	var saved: Dictionary=memo["flight"]
+	if saved["start"]!=grid.layout.node(f.surface_id,f.pos):
+		return
+	grid.flight_origin=saved["start"]
+	grid.flight_checks=saved["checks"]
+
+
 static func goal_key(goal: Dictionary) -> Array:
 	var kind:=str(goal["kind"])
 	if kind=="loot":

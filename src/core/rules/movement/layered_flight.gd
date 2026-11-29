@@ -61,7 +61,15 @@ static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowan
 			continue
 		if RedKingBridge.crosses_void(s.board,f.pos,l.point(n)) or not grid.segment_allowed(a,b) or RedKingVeil.lethal(s,f.pos,l.point(n)):
 			continue
-		var route:=air_route(s,f,l,a,b,ascents,vertical_samples)
+		var route: PackedVector3Array
+		if grid.flight_origin==r.start and grid.flight_checks.has(n):
+			route=grid.flight_checks[n]
+			if not grid.ai_work.is_empty():
+				grid.ai_work["speculative_flight_hits"]=int(grid.ai_work.get("speculative_flight_hits",0))+1
+		else:
+			route=air_route(s,f,l,a,b,ascents,vertical_samples)
+			if grid.record_flight_checks:
+				grid.flight_checks[n]=route
 		if route.is_empty():
 			continue
 		if not r.prev.has(n):
