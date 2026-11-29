@@ -43,7 +43,8 @@ func test_treasure_approach_is_a_legal_non_mutating_suggestion() -> void:
 	check(node!=null,"has an approaching node")
 	if node!=null:
 		check(bi.movement.cost.has(node))
-		check(bi.movement.world(node).distance_to(Vector3(20,0,10))<10.0)
+		var target:=c._magic.treasure_magic.origin_world(c.state.treasure(0))
+		check(bi.movement.world(node).distance_to(target)<TableSpace.to_world(Vector2(10,10),0.0).distance_to(target))
 	check_eq(c.state.active().pos,Vector2(10,10))
 	check_eq(c.state.active().actions_left,2)
 	check_eq((c.dice as LoadedDice).queue,[15,10])
