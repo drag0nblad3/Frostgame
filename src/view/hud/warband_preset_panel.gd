@@ -13,20 +13,22 @@ var _presets: Dictionary={}
 
 func setup(value: WarbandDraft) -> void:
 	draft=value
-	WorkshopUI.label(self,"ROSTER PRESETS",30,WorkshopUI.GOLD)
-	WorkshopUI.label(self,"Save a starting roster for reuse in this warband slot. Loading replaces the workshop draft only. Your campaign and saved battles are not changed.",22)
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var col:=WorkshopUI.scroll(self)
+	WorkshopUI.label(col,"ROSTER PRESETS",30,WorkshopUI.GOLD)
+	WorkshopUI.label(col,"Save a starting roster for reuse in this warband slot. Loading replaces the workshop draft only. Your campaign and saved battles are not changed.",22)
 	_slots=OptionButton.new()
 	_slots.custom_minimum_size.y=60
-	add_child(_slots)
+	col.add_child(_slots)
 	_slots.item_selected.connect(func(_i: int) -> void: _inspect())
 	_name=LineEdit.new()
 	_name.max_length=32
 	_name.placeholder_text="Preset name"
 	_name.custom_minimum_size.y=60
-	add_child(_name)
+	col.add_child(_name)
 	_name.text_changed.connect(func(_v: String) -> void: _buttons())
 	_detail=WorkshopUI.label(self,"",22,WorkshopUI.MUTED)
-	_load=WorkshopUI.button(self,"Load into draft",_apply)
+	_load=WorkshopUI.button(col,"Load into draft",_apply)
 	_load.custom_minimum_size.y=60
 	_save=WorkshopUI.button(self,"Save current draft",_store,true)
 	_save.custom_minimum_size.y=60
