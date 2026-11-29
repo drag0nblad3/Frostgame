@@ -12,6 +12,10 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 			bi.available.append("pass_phase")
 		if not bi.c.activatable().is_empty():
 			bi.available.append("focus_next")
+		if BattleGroupDraft.available(bi):
+			bi.available.append("group_draft_open")
+			if bi.group_draft.next_member(bi)>=0:
+				bi.available.append("group_draft_activate")
 		bi.mode = "select"
 		bi.preview()
 		return
