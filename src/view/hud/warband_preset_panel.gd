@@ -27,10 +27,10 @@ func setup(value: WarbandDraft) -> void:
 	_name.custom_minimum_size.y=60
 	col.add_child(_name)
 	_name.text_changed.connect(func(_v: String) -> void: _buttons())
-	_detail=WorkshopUI.label(self,"",22,WorkshopUI.MUTED)
+	_detail=WorkshopUI.label(col,"",22,WorkshopUI.MUTED)
 	_load=WorkshopUI.button(col,"Load into draft",_apply)
 	_load.custom_minimum_size.y=60
-	_save=WorkshopUI.button(self,"Save current draft",_store,true)
+	_save=WorkshopUI.button(col,"Save current draft",_store,true)
 	_save.custom_minimum_size.y=60
 
 
