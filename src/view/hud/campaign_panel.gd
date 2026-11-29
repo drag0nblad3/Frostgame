@@ -17,6 +17,10 @@ var _sidebar: VBoxContainer
 var _campaign_header: Label
 var _roster_summary: Label
 var _history_summary: Label
+var _identity_picker: OptionButton
+var _identity_name: LineEdit
+var _identity_save: Button
+var _identity_career: Label
 var _briefing: Label
 var _depart_status: Label
 var _quick_prepare: Button
@@ -360,7 +364,7 @@ func refresh(in_battle: bool) -> void:
 			lines.append("%d recovered surplus members remain in reserve."%(RaggedWarbands.ready_count(d)-10))
 	var roster_lines: Array[String]=[]
 	for unit: Dictionary in d["units"]:
-		roster_lines.append("%s #%d%s%s" % [str(unit["type"]).capitalize(), int(unit["id"]) + 1, " — dead" if unit["dead"] else (" — dismissed" if unit.get("dismissed",false) else (" — separated" if unit.get("ragged_absent",false) else (" — resting" if int(unit["miss"]) > 0 else ""))), " — injuries: %d" % unit["injuries"] if int(unit["injuries"]) > 0 else ""])
+		roster_lines.append("%s%s%s" % [CampaignIdentity.label(unit), " — dead" if unit["dead"] else (" — dismissed" if unit.get("dismissed",false) else (" — separated" if unit.get("ragged_absent",false) else (" — resting" if int(unit["miss"]) > 0 else ""))), " — injuries: %d" % unit["injuries"] if int(unit["injuries"]) > 0 else ""])
 	for unit: Dictionary in d["units"]:
 		for id: String in unit.get("injury_types", {}):
 			roster_lines.append("  #%d: %s ×%d" % [int(unit["id"]) + 1, id.replace("_", " ").capitalize(), unit["injury_types"][id]])
@@ -383,12 +387,13 @@ func refresh(in_battle: bool) -> void:
 	lines.append("Base: %s | Stored loot: %d" % [str(d.get("base", "")).capitalize(), d["loot"].size()])
 	roster_lines.append("Stat advances: %s" % str(d.get("advances", {})))
 	_roster_summary.text="\n".join(roster_lines)
+	_refresh_identity(d,not in_battle and not deciding)
 	members.clear()
 	for i in d["units"].size():
 		var unit: Dictionary = d["units"][i]
 		if unit["dead"] or unit.get("dismissed", false) or unit.get("ragged_absent",false) or unit["type"] == "wizard" and int(unit["miss"]) == 0:
 			continue
-		members.add_item("%s #%d%s" % [str(unit["type"]).capitalize(), int(unit["id"]) + 1, " (resting)" if int(unit["miss"]) > 0 else ""])
+		members.add_item("%s%s" % [CampaignIdentity.label(unit), " (resting)" if int(unit["miss"]) > 0 else ""])
 		members.set_item_metadata(members.item_count - 1, i)
 	grimoire.clear()
 	for i in d["loot"].size():
@@ -422,6 +427,11 @@ func refresh(in_battle: bool) -> void:
 	history_lines.append("Latest report")
 	for line: String in d["last_report"]:
 		history_lines.append(line)
+	var chronicle:=CampaignChronicle.summary(d)
+	if not chronicle.is_empty():
+		history_lines.append("\nEXPEDITION CHRONICLE · Most recent first")
+		history_lines.append("Gold and XP at settlement, before later reward choices.")
+		history_lines.append_array(chronicle)
 	_history_summary.text="\n".join(history_lines)
 	if in_battle:
 		lines.append("Campaign battle in progress. Close to return.")
@@ -500,6 +510,17 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[0].add_child(_briefing)
 	_sections[0].add_child(_depart_status)
 	_sections[1].add_child(_roster_summary)
+	_identity_picker=OptionButton.new()
+	_sections[1].add_child(_identity_picker)
+	_identity_picker.item_selected.connect(func(_i: int) -> void: _show_identity())
+	_identity_name=LineEdit.new()
+	_identity_name.max_length=24
+	_identity_name.placeholder_text="Personal name (blank = default)"
+	_identity_name.custom_minimum_size.y=60
+	_sections[1].add_child(_identity_name)
+	_identity_save=_command(_sections[1],"Save personal name",_rename_identity)
+	_identity_career=_info_label()
+	_sections[1].add_child(_identity_career)
 	_sections[5].add_child(_history_summary)
 	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
 	_sections[0].move_child(summary,0)
@@ -514,6 +535,53 @@ func _build_sections(col: VBoxContainer) -> void:
 	_move_controls(5,[reality_option,wounded_option,mantle_option])
 	_touch_controls(col)
 	_show_section(0)
+
+
+func _refresh_identity(d: Dictionary,editable: bool) -> void:
+	var selected_id:=-1
+	if _identity_picker.selected>=0:
+		selected_id=int(_identity_picker.get_selected_metadata())
+	_identity_picker.clear()
+	for unit: Dictionary in d.get("units",[]):
+		_identity_picker.add_item(CampaignIdentity.label(unit))
+		_identity_picker.set_item_metadata(_identity_picker.item_count-1,int(unit["id"]))
+		if int(unit["id"])==selected_id:
+			_identity_picker.select(_identity_picker.item_count-1)
+	_identity_picker.visible=editable
+	_identity_name.visible=editable
+	_identity_save.visible=editable
+	_identity_career.visible=editable
+	_show_identity()
+
+
+func _show_identity() -> void:
+	if _identity_picker.selected<0:
+		_identity_save.disabled=true
+		_identity_career.text=""
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	for unit: Dictionary in campaign.data.get("units",[]):
+		if int(unit["id"])!=id:
+			continue
+		_identity_name.text=CampaignIdentity.name_of(unit)
+		var living:=not unit.get("dead",false) and not unit.get("dismissed",false)
+		_identity_name.editable=living
+		_identity_save.disabled=not living
+		_identity_career.text=CampaignIdentity.career(unit)
+		return
+
+
+func _rename_identity() -> void:
+	if _identity_picker.selected<0:
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	var before:=campaign.data.duplicate(true)
+	if CampaignIdentity.rename(campaign.data,id,_identity_name.text):
+		if not campaign.save():
+			campaign.data=before
+			_identity_career.text="Could not save name."
+			return
+		refresh(false)
 
 
 func _move_controls(index: int,items: Array) -> void:
