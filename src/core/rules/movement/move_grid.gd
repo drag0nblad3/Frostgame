@@ -82,8 +82,10 @@ func stops(n: Vector2i) -> bool:
 	if mover == null:
 		return false
 	var p := to_pos(n)
-	if mover.side >= 0 and not IllusionRules.phantom(mover) and ScenarioColumns.contact(board, p) != null:
-		return true
+	if mover.side>=0 and not IllusionRules.phantom(mover):
+		var column:=ScenarioColumns.contact(board,p)
+		if column!=null and column!=ScenarioColumns.contact(board,mover.pos,mover.elevation):
+			return true
 	var height := board.height_at(p)
 	for o in others:
 		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height):

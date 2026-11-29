@@ -22,11 +22,11 @@ func test_shared_move_and_contact_on_each_geometry() -> void:
 		c.state.active_id=f.id
 		f.actions_left=2
 		var route:=c.movement_options("move")
-		var destination: Variant=MovePlanner.node_at(Vector2(7,5)) if mode!="stacked" else b.floor_geometry().node("roof",Vector2(7,5))
+		var destination: Variant=MovePlanner.node_at(Vector2(8-Contact.CONTACT,5)) if mode!="stacked" else b.floor_geometry().node("roof",Vector2(8-Contact.CONTACT,5))
 		check(route.cost.has(destination),mode+" contact destination")
 		if not route.cost.has(destination):
 			continue
-		check(is_equal_approx(float(route.cost[destination]),3.0),mode+" same movement cost")
+		check(is_equal_approx(float(route.cost[destination]),4.0-Contact.CONTACT),mode+" same movement cost")
 		check(BattleMovementOptions.commit(c,"move",destination),mode+" commit")
 		check_eq(f.elevation,height,mode+" height retained")
 		check_eq(f.actions_left,1,mode+" one movement action")

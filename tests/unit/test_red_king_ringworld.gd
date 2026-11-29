@@ -25,8 +25,8 @@ func test_planes_and_wrap() -> void:
 	b.ring_side=1
 	check(not Contact.figures_touch(a,b))
 	check(not LineOfSight.check_figures(s.board,a,b).clear)
-	check_eq(BoardTopology.destinations(s.board,Vector2i(20,1)),[Vector2i(20,71)])
-	check_eq(BoardTopology.sources(s.board,Vector2i(20,71)),[Vector2i(20,1)])
+	check_eq(BoardTopology.destinations(s.board,MovePlanner.node_at(Vector2(10,0.5))),[MovePlanner.node_at(Vector2(10,35.5))])
+	check_eq(BoardTopology.sources(s.board,MovePlanner.node_at(Vector2(10,35.5))),[MovePlanner.node_at(Vector2(10,0.5))])
 	check(not ScenarioObjectives.exit_allowed(s,Vector2(10,0.5),0))
 	var saved := BattleSnapshot.capture(c)
 	var restored := BattleSnapshot.rebuild(saved,s.creature_db)

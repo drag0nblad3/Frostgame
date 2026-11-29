@@ -122,8 +122,10 @@ func _compute_stops(n: Vector3i) -> bool:
 		return false
 	if null_boundary and ScenarioNull.field_at(null_board,layout.point(n)):
 		return true
-	if mover.side>=0 and not IllusionRules.phantom(mover) and ScenarioColumns.contact(board,layout.point(n),layout.height(n))!=null:
-		return true
+	if mover.side>=0 and not IllusionRules.phantom(mover):
+		var column:=ScenarioColumns.contact(board,layout.point(n),layout.height(n))
+		if column!=null and column!=ScenarioColumns.contact(board,mover.pos,mover.elevation):
+			return true
 	for other: Figure in (others if board!=null and BoardTopology.linked(board) else _nearby.get(Vector2i(n.x,n.y),NO_FIGURES)):
 		if other.side!=mover.side and Contact.touches_position(other,layout.point(n),layout.height(n),layout.surface_id(n)):
 			return true

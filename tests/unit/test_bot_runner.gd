@@ -107,7 +107,7 @@ func test_speculative_worker_isolated_and_exact_memo_parity() -> void:
 	grid.ai_work={"remaining":budget}
 	var callbacks:=BotTacticalRoute.route_callbacks(c,f,grid,goal)
 	var direct:=BotRouteMemo.route(c,f,grid,start,goal,callbacks["heuristic"],callbacks["evaluate"],budget)
-	var remaining:=grid.ai_work["remaining"]
+	var remaining:=int(grid.ai_work["remaining"])
 	c.ai_route_hints=job.result
 	grid=LayeredGrid.new(l,f,c.state.figures)
 	grid.ai_work={"remaining":budget}

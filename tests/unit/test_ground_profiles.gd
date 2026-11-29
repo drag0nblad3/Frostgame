@@ -23,8 +23,9 @@ func test_stairs_and_ramp_cost() -> void:
 	var b := _board()
 	var grid := MoveGrid.new(b)
 	var total := 0.0
-	for y in range(2,10):
-		total += grid.step_cost(Vector2i(16,y),Vector2i(16,y+1))
+	for y in range(roundi(1.0/MoveGrid.STEP),roundi(5.0/MoveGrid.STEP)):
+		var n:=Vector2i(roundi(8.0/MoveGrid.STEP),y)
+		total+=grid.step_cost(n,n+Vector2i.DOWN)
 	check(is_equal_approx(total,sqrt(20.0)))
 	check(is_equal_approx(grid.segment_cost(Vector2(8,13),Vector2(8,13.5)),sqrt(0.3125)))
 	check_eq(grid.segment_cost(Vector2(4.5,8),Vector2(5,8)),4.5)
@@ -60,10 +61,12 @@ func test_side_routes_connect_to_courtyard_without_hidden_step() -> void:
 	var grid := MoveGrid.new(b)
 	var left_cost := 0.0
 	var right_cost := 0.0
-	for i in range(16,22):
-		left_cost += grid.step_cost(Vector2i(i,38),Vector2i(i+1,38))
-	for i in range(50,56):
-		right_cost += grid.step_cost(Vector2i(i,38),Vector2i(i+1,38))
+	for i in range(roundi(8.0/MoveGrid.STEP),roundi(11.0/MoveGrid.STEP)):
+		var n:=Vector2i(i,roundi(19.0/MoveGrid.STEP))
+		left_cost+=grid.step_cost(n,n+Vector2i.RIGHT)
+	for i in range(roundi(25.0/MoveGrid.STEP),roundi(28.0/MoveGrid.STEP)):
+		var n:=Vector2i(i,roundi(19.0/MoveGrid.STEP))
+		right_cost+=grid.step_cost(n,n+Vector2i.RIGHT)
 	check(is_equal_approx(left_cost,sqrt(21.25)),"western slope is continuous")
 	check(is_equal_approx(right_cost,sqrt(21.25)),"eastern staircase is continuous")
 	check(is_equal_approx(grid.segment_cost(Vector2(10.5,19),Vector2(11,19)),grid.segment_cost(Vector2(11,19),Vector2(10.5,19))),"climb/descent costs are symmetric")
