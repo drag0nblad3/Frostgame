@@ -182,4 +182,4 @@ func queue_fast(f: Figure, side: int) -> void:
 
 ## A side can own a human decision even when it is not the active side.
 func human_controls(side: int) -> bool:
-	return side>=0 and side<side_count() and (local_hotseat or side==reaction_side)
+	return side>=0 and (side==reaction_side or (local_hotseat and side<side_count()))
