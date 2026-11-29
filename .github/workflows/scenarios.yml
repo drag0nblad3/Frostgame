@@ -13,33 +13,14 @@ concurrency:
 jobs:
   simulate:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       max-parallel: 4
+      # Pair both authored seeds in each job. Keep all 58 battles while
+      # ensuring every job is visible in a single 30-entry Actions listing.
       matrix:
-        seed: [17, 42]
-        roster: [authored]
-        scenario: [treasure_skirmish, mausoleum, living_museum, dreams_well, worm_hunts, underground_library, haunted_houses, the_keep, genie_in_the_bottle, silent_tower, complex_temple, sunken_streets, stacked_gatehouse, layered_silent_tower, red_king_squatter, red_king_investigations, red_king_veil, red_king_back_into_fire, red_king_demons_and_mad_man, red_king_mind, red_king_herded, red_king_sinkhole, red_king_hill, red_king_tethers, red_king_bridge, red_king_ringworld]
-        include:
-          - seed: 71
-            roster: mobility
-            scenario: treasure_skirmish
-          - seed: 71
-            roster: control
-            scenario: living_museum
-          - seed: 71
-            roster: mobility
-            scenario: worm_hunts
-          - seed: 71
-            roster: control
-            scenario: underground_library
-          - seed: 99
-            roster: mobility
-            scenario: red_king_bridge
-          - seed: 99
-            roster: control
-            scenario: red_king_squatter
+        scenario: [treasure_skirmish, mausoleum, living_museum, dreams_well, worm_hunts, underground_library, haunted_houses, the_keep, genie_in_the_bottle, silent_tower, complex_temple, sunken_streets, stacked_gatehouse, layered_silent_tower, red_king_squatter, red_king_investigations, red_king_veil, red_king_back_into_fire, red_king_demons_and_mad_man, red_king_mind, red_king_herded, red_king_sinkhole, red_king_hill, red_king_tethers, red_king_bridge, red_king_ringworld, alternate_core_1, alternate_core_2, alternate_expansion]
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -52,13 +33,35 @@ jobs:
           set -o pipefail
           godot --headless --import 2>&1 | tee import.log
           ! grep -E "SCRIPT ERROR|Parse Error" import.log
-      - name: Full scenario battle
+      - name: Full scenario battles
+        env:
+          SCENARIO: ${{ matrix.scenario }}
         run: |
-          set -o pipefail
-          timeout 600s godot --headless -s tests/scenario_sim.gd -- ${{ matrix.scenario }} ${{ matrix.seed }} ${{ matrix.roster }} 2>&1 | tee simulation.log
-          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" simulation.log
-          grep -q '^SCENARIO_RESULT|' simulation.log
-          grep -q '^SCENARIO_PERFORMANCE|' simulation.log
+          set -uo pipefail
+          case "$SCENARIO" in
+            alternate_core_1) cases=("treasure_skirmish 71 mobility" "living_museum 71 control") ;;
+            alternate_core_2) cases=("worm_hunts 71 mobility" "underground_library 71 control") ;;
+            alternate_expansion) cases=("red_king_bridge 99 mobility" "red_king_squatter 99 control") ;;
+            *) cases=("$SCENARIO 17 authored" "$SCENARIO 42 authored") ;;
+          esac
+          status=0
+          mkdir -p simulations
+          : > simulation.log
+          for entry in "${cases[@]}"; do
+            read -r scenario seed roster <<< "$entry"
+            log="simulations/$scenario-$seed-$roster.log"
+            echo "=== $scenario seed=$seed roster=$roster ==="
+            if ! timeout 600s godot --headless -s tests/scenario_sim.gd -- "$scenario" "$seed" "$roster" 2>&1 | tee "$log"; then
+              echo "::error title=Scenario failed::$scenario seed=$seed roster=$roster"
+              status=1
+            fi
+            if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$log" || ! grep -q '^SCENARIO_RESULT|' "$log" || ! grep -q '^SCENARIO_PERFORMANCE|' "$log"; then
+              echo "::error title=Missing or invalid result::$scenario seed=$seed roster=$roster"
+              status=1
+            fi
+            cat "$log" >> simulation.log
+          done
+          exit "$status"
       - name: Record scenario performance summary
         if: always()
         run: |
@@ -86,6 +89,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: scenario-${{ matrix.scenario }}-${{ matrix.seed }}-${{ matrix.roster }}
-          path: simulation.log
+          name: scenario-${{ matrix.scenario }}
+          path: |
+            simulation.log
+            simulations/*.log
           if-no-files-found: ignore

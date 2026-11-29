@@ -90,12 +90,13 @@ func can_stand(p: Vector2, radius: float) -> bool:
 	return ok
 
 
-## Answers on the quarter-inch lattice (where move searches look) are kept in
+## Answers on the half-step lattice (including movement midpoints) are kept in
 ## flat arrays until invalidate_terrain(). Off-lattice points are computed each time.
 ## Stand: 0 unknown, 1 blocked, 2 open. Mult and height: negative/NaN = unknown.
 var _stand_cache := PackedByteArray()
 var _mult_cache := PackedFloat64Array()
 var _height_cache := PackedFloat64Array()
+const LATTICE_SCALE := 2.0 / MoveGrid.STEP
 var _lattice_cols := 0
 var _lattice_size := Vector2.ZERO
 ## Distance-field step costs (no mover) by node index * 8 + direction.
@@ -115,16 +116,16 @@ var _ground_profiles: Array[TerrainPiece]=[]
 var ground_max := 0.0
 
 
-## Index of `p` in the quarter-inch lattice arrays, or -1 off the lattice or table.
+## Index of `p` in the half-step arrays, or -1 off the lattice or table.
 func _lattice(p: Vector2) -> int:
 	if _lattice_size != size:
 		_reset_caches()
-	var q := p * 4.0
+	var q := p * LATTICE_SCALE
 	var x := roundi(q.x)
 	var y := roundi(q.y)
 	if x < 0 or y < 0 or x >= _lattice_cols or absf(q.x - x) > 0.0001 or absf(q.y - y) > 0.0001:
 		return -1
-	var i := x * (int(size.y * 4.0) + 1) + y
+	var i := x * (int(size.y * LATTICE_SCALE) + 1) + y
 	return i if i < _stand_cache.size() else -1
 
 
@@ -132,8 +133,8 @@ func _reset_caches() -> void:
 	field_cache.clear()
 	static_open_cache.clear()
 	_lattice_size = size
-	_lattice_cols = int(size.x * 4.0) + 1
-	var n := _lattice_cols * (int(size.y * 4.0) + 1)
+	_lattice_cols = int(size.x * LATTICE_SCALE) + 1
+	var n := _lattice_cols * (int(size.y * LATTICE_SCALE) + 1)
 	_stand_cache = PackedByteArray()
 	_stand_cache.resize(n)
 	_mult_cache = PackedFloat64Array()
@@ -143,7 +144,7 @@ func _reset_caches() -> void:
 	_height_cache.resize(n)
 	_height_cache.fill(NAN)
 	static_step_cache = PackedFloat64Array()
-	static_step_cache.resize((int(size.x / 0.5) + 1) * (int(size.y / 0.5) + 1) * 8)
+	static_step_cache.resize((int(size.x / MoveGrid.STEP) + 1) * (int(size.y / MoveGrid.STEP) + 1) * 8)
 	static_step_cache.fill(-1.0)
 	travel_step_cache=PackedFloat64Array()
 	_piece_index=null

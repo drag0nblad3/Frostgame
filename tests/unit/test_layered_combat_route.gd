@@ -30,17 +30,17 @@ func test_floor_cost_cache_respects_levitation_and_invalidation() -> void:
 	var c:=make_game(b,[f],Dice.new(2))
 	var l:=b.floor_geometry()
 	var a:=l.node("street",f.pos)
-	var next:=l.node("street",Vector2(6.5,6))
+	var next:=l.node("street",Vector2(6,6)+Vector2.RIGHT*MoveGrid.STEP)
 	var g:=LayeredGrid.new(l,f,c.state.figures)
-	check_eq(g._terrain_cost(a,next,l.world(a),l.world(next)),1.0)
+	check_eq(g._terrain_cost(a,next,l.world(a),l.world(next)),2.0*MoveGrid.STEP)
 	check(not b.floor_step_costs.is_empty())
 	g.running=true
-	check_eq(g._terrain_cost(a,next,l.world(a),l.world(next)),0.5)
+	check_eq(g._terrain_cost(a,next,l.world(a),l.world(next)),MoveGrid.STEP)
 	b.pieces.clear()
 	b.invalidate_terrain()
 	check(b.floor_step_costs.is_empty())
 	g.running=false
-	check_eq(g._terrain_cost(a,next,l.world(a),l.world(next)),0.5)
+	check_eq(g._terrain_cost(a,next,l.world(a),l.world(next)),MoveGrid.STEP)
 
 
 func test_treasure_and_library_exit_search_match_exhaustive() -> void:
@@ -414,7 +414,7 @@ func test_cached_static_neighbors_match_exhaustive_geometry() -> void:
 				check_eq(l.walk_neighbors(n),expected)
 				check_eq(l.walk_neighbors(n),expected)
 	check(not l._walk_neighbors.is_empty())
-	var start:=l.node("street",Vector2(6.5,9))
+	var start:=l.node("street",Vector2(7,9)-Vector2.RIGHT*MoveGrid.STEP)
 	var across:=l.node("street",Vector2(7,9))
 	check(not l.walk_neighbors(start).has(across))
 	b.floor_layout["solids"]=[]
@@ -427,7 +427,7 @@ func test_static_neighbors_do_not_cache_dynamic_occupation() -> void:
 	var b:=make_board()
 	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
 	var f:=fig("knight",0,Vector2(5,5))
-	var other:=fig("thug",1,Vector2(5.5,5))
+	var other:=fig("thug",1,Vector2(5,5)+Vector2.RIGHT*MoveGrid.STEP)
 	f.surface_id="street"
 	other.surface_id="street"
 	var c:=make_game(b,[f,other],Dice.new(2))

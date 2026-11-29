@@ -30,10 +30,21 @@ static func reach(c: GameController,cape: bool=false,run: bool=false,boost: bool
 	var grid := shared_grid if shared_grid!=null else LayeredGrid.new(layout,f,s.figures)
 	grid.running=run
 	var leave_site:=ScenarioColumns.contact(s.board,f.pos,f.elevation)!=null
-	var result:=LayeredReach.search(grid,start,(6.0 if boost else 3.0) if run else MoveRules.allowance(f),cape or leave_site)
+	var allowance: float=(6.0 if boost else 3.0) if run else MoveRules.allowance(f)
+	var result: LayeredReach=null
+	if not run and not cape and not leave_site and c.recording_command and not c.ai_work.is_empty() and FuryRules.target(s,f)==null and not f.def.traits.has("flying"):
+		result=BotRouteMemo.walking(c,f,grid,start,allowance)
+	if result==null:
+		result=LayeredReach.search(grid,start,allowance,cape or leave_site)
 	if not run and not cape and FuryRules.target(s,f)==null and f.def.traits.has("flying"):
 		var started:=c.ai_begin()
-		LayeredFlight.add(s,f,grid,result,MoveRules.allowance(f))
+		# The fallback AI query needs legal options, not the complete
+		# flight disk. Keep exact exhaustive player/replay declarations.
+		if c.recording_command and not c.ai_work.is_empty() and shared_grid!=null:
+			var rank:=BotFlightTactics.rank(c,f,layout,start)
+			LayeredFlight.add(s,f,grid,result,allowance,rank,BotFlightTactics.LIMIT)
+		else:
+			LayeredFlight.add(s,f,grid,result,MoveRules.allowance(f))
 		c.ai_end("flight_reach",started)
 	return FuryRules.restrict_floor(s,f,result)
 
@@ -420,7 +431,7 @@ static func fall_interrupts(c: GameController,f: Figure,plan: Dictionary) -> boo
 
 ## Expand only explicit jump/drop choices, never the ordinary move or AI
 ## distance search. Each candidate keeps the full route and one action cost.
-static func extend_aerial(c: GameController,base: Dictionary,shared_grid: LayeredGrid=null) -> Dictionary:
+static func extend_aerial(c: GameController,base: Dictionary,shared_grid: LayeredGrid=null,rank: Callable=Callable(),budget: int=0) -> Dictionary:
 	var out:=base.duplicate()
 	if base.is_empty():
 		return out
@@ -432,16 +443,23 @@ static func extend_aerial(c: GameController,base: Dictionary,shared_grid: Layere
 	var cost: Dictionary={}
 	var prev: Dictionary={}
 	var heap:=MinHeap.new()
-	# All continuable landings seed one weighted flood. Overlapping landing
-	# neighborhoods no longer repeat the same ground-edge searches.
-	for landing: Vector3i in base:
+	# Exact player preview retains all seeds; AI only extends the strongest
+	# two to four landings, with a fixed shared expansion cap.
+	var seeds: Array=base.keys()
+	if rank.is_valid() and budget>0:
+		var scores: Dictionary={}
+		for landing: Vector3i in seeds:
+			scores[landing]=float(rank.call(layout.world(landing)))+0.2*float(base[landing]["cost"])
+		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
+		seeds=seeds.slice(0,budget)
+	for landing: Vector3i in seeds:
 		var plan: Dictionary=base[landing]
 		var paid:=float(plan["cost"])
 		if allowance-paid<MoveGrid.STEP-0.001 or bool(plan.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,plan):
 			continue
 		cost[landing]=paid
 		heap.push(paid,landing)
-	RouteSearch.expand(null,grid,heap,cost,prev,allowance,true,null,true)
+	RouteSearch.expand(null,grid,heap,cost,prev,allowance,true,null,true,0,false,budget*16 if rank.is_valid() and budget>0 else 0)
 	var origin:=layout.node(f.surface_id,f.pos)
 	for n: Vector3i in cost:
 		var total:=float(cost[n])
@@ -543,17 +561,44 @@ static func chain_aerial(c: GameController,base: Dictionary,shared_grid: Layered
 	var origin:=layout.node(f.surface_id,f.pos)
 	var allowance:=MoveRules.allowance(f)
 	var seeds: Array=base.keys()
-	if rank.is_valid() and budget>0 and seeds.size()>budget:
+	if rank.is_valid() and budget>0:
+		# A promising landing with no movement remaining cannot lead to
+		# another terrace. Filter before ranking, then keep one alternative
+		# with more remaining movement, not just the closest landing.
+		var eligible: Array[Vector3i]=[]
 		var scores: Dictionary={}
 		for landing: Vector3i in seeds:
-			scores[landing]=float(rank.call(layout.world(landing)))+float(base[landing]["cost"])*0.2
-		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
-		seeds=seeds.slice(0,budget)
+			var plan: Dictionary=base[landing]
+			var paid:=float(plan["cost"])
+			if allowance-paid<MoveGrid.STEP+0.001 or bool(plan.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,plan):
+				continue
+			eligible.append(landing)
+			scores[landing]=float(rank.call(layout.world(landing)))+paid*0.35
+		eligible.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
+		seeds=eligible.slice(0,1)
+		# A different position on the same terrace may provide the only
+		# affordable continuation. Keep the closest reachable ledge in
+		# the objective direction as well as the cheapest first landing.
+		for n: Vector3i in eligible:
+			if seeds.size()>=3:
+				break
+			if not seeds.has(n) and LayeredDrop._near_edge(layout,n) and layout.world(n).distance_to(layout.world(seeds[0]))>=0.5:
+				seeds.append(n)
+				break
+		if eligible.size()>1:
+			var cheapest:=eligible[0]
+			for n: Vector3i in eligible:
+				if float(base[n]["cost"])<float(base[cheapest]["cost"]):
+					cheapest=n
+			if cheapest==seeds[0]:
+				cheapest=eligible[1]
+			if not seeds.has(cheapest):
+				seeds.append(cheapest)
 	for landing: Vector3i in seeds:
 		var first: Dictionary=base[landing]
 		var paid:=float(first["cost"])
 		var remaining:=allowance-paid
-		if remaining<0.501 or bool(first.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,first):
+		if remaining<MoveGrid.STEP+0.001 or bool(first.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,first):
 			continue
 		var second:=LayeredJump.from_position(c,layout,grid,landing,remaining,true,false,rank,budget)
 		var drops:=LayeredDrop.from_position(c,layout,grid,landing,remaining,true,false,null,false,rank,budget)

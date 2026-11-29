@@ -108,6 +108,15 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	var grid:=LayeredGrid.new(layout,f,c.state.figures)
 	grid.memoize_edges=true
 	grid.ai_work=c.ai_work
+	BotRouteMemo.seed_empty_checks(c,f,grid)
+	BotRouteMemo.seed_flight(c,f,grid)
+	# Choose an objective before generating a dense movement field. A
+	# bounded planned route contains actual legal fine edges and can be
+	# declared immediately inside the deterministic bot command.
+	if BotTacticalRoute.try_move(c,f,grid):
+		c.ai_end("directed_tactical",started)
+		return true
+	started=c.ai_begin()
 	var reach:=LayeredMovement.reach(c,false,false,false,grid)
 	c.ai_end("local_reach",started)
 	if reach.cost.is_empty():
@@ -188,8 +197,26 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 		if grid.ai_work.is_empty() or int(grid.ai_work["remaining"])>0:
 			return false
 	started=c.ai_begin()
-	var long_route := LayeredReach.search(grid,reach.start,100.0,column!=null,BotPreference.route_budget(f))
-	if long_route.truncated and long_route.cost.size()<=reach.cost.size():
+	# Preserve full-field bridge comparisons; all other wide scenario
+	# searches may use an advisory sparse field with exact local fallback.
+	var bridge_field:=not safe_route and LayeredTactics.needs_bridge_field(c,f)
+	var objective:=func(n: Vector3i) -> float:
+		if center_escape and layout.point(n).distance_to(c.state.board.size*0.5)<=Figure.BASE_RADIUS+0.01:
+			return 0.0
+		if extracting and LayeredLoot.is_exit(c.state,layout,n,f.side):
+			return 0.0
+		if not extracting and f.side>=0:
+			for token in c.state.treasures:
+				if token.on_ground() and token.ring_side==f.ring_side and token.surface_id==layout.surface_id(n) and token.pos.distance_to(layout.point(n))<=0.8:
+					return 0.0
+		return INF
+	var long_route:=LayeredReach.search(grid,reach.start,100.0,column!=null,BotPreference.route_budget(f)) if bridge_field else LayeredPlanningEdges.field(grid,reach.start,100.0,column!=null,BotPreference.route_budget(f),objective)
+	var extends_local:=false
+	for n: Vector3i in long_route.cost:
+		if float(long_route.cost[n])>MoveRules.allowance(f)+0.001:
+			extends_local=true
+			break
+	if long_route.truncated and not extends_local:
 		# Exhausted optional budget: retain exact local movement. Hazard-aware
 		# scenarios still use the stricter grid, not ordinary reach.
 		long_route=LayeredReach.search(grid,reach.start,MoveRules.allowance(f),column!=null) if safe_route else reach
@@ -308,7 +335,8 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 ## Reuse the same range, physical sight and damageability score as flat AI.
 static func _shooting_spot(c: GameController,f: Figure,layout: FloorLayout,reach: LayeredReach) -> Variant:
 	var started:=c.ai_begin()
-	var result: Variant=_shooting_spot_inner(c,f,layout,reach)
+	var cached:=BotRouteMemo.firing(c,f,reach)
+	var result: Variant=cached["node"] if not cached.is_empty() else _shooting_spot_inner(c,f,layout,reach)
 	c.ai_end("firing_positions",started)
 	return result
 

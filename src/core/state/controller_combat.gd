@@ -50,7 +50,9 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 			c.state.push_winner = winner.id
 			c.state.push_loser = t.id if winner == f else f.id
 			if RedKingHill.is_herald(c.state,winner) or RedKingRingworld.key_master(winner):
-				c._displacement.push(false)
+				# Automatic creature pushes must use the same geometry-aware
+				# controller dispatch as player pushes.
+				c.resolve_push(false)
 	elif f.in_play() and t.in_play() and Contact.figures_touch(f,t) and int(res["winner"])<0 and not RedKingTethers.pylon(f) and not RedKingTethers.pylon(t):
 		var first: Figure=null
 		var other: Figure=null

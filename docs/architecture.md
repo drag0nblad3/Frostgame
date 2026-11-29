@@ -216,3 +216,27 @@ Staged Shatterstar declarations preserve their original false UI return while
 recording the changed first target. The replay verifier requires the expected
 return value and a new recorded transaction, so unsupported false-returning
 commands cannot silently pass. Existing records default to accepted=true.
+
+
+### Speculative bot movement lookahead
+
+The battle scene starts a low-priority, single-worker prediction before the animation and human-turn gates. The existing live activation executor has priority. A planner receives a plain checkpoint without history, reconstructs independent figures and board geometry, and only reads the shared immutable definition catalogue. It never executes an action or rolls live dice. A bounded query warms two-inch geometry fields, up to two three-quarter-inch routes, and (for small ranged movement fields) firing candidates. Results are handed over only after the worker has joined; the live executor never waits for unfinished predictions. Dynamic route memo keys include the full board, spatial figure state, treasure state, turn, phase and scenario flags. The route's deterministic work charge is preserved. Fine prefixes are revalidated on the live grid. Geometry-only caches survive unrelated movement but not a changed board. Activation counters are excluded only from ordinary route memoization, not movement allowance or firing-field validation. All prediction state is transient and is discarded on battle replacement. Single-/dual-core devices skip speculative work by default.
+
+The optional `lookahead` scenario simulation argument compares remaining activation processing with a controlled 300ms animation window, measuring snapshot and handoff overhead separately and requiring identical event/command/RNG fingerprints. This is a controlled host benchmark, not an Android frame-time test.
+
+Completed lookahead keeps up to two figure-specific results. A completed failed route is memoized too. Static standing, midpoint clearance and fine adjacency caches are transferred in bounded batches once per prediction, provided the board description matches; dynamic occupancy and route checks remain live.
+
+
+A prediction is cooperatively cancelled if its figure dies, changes position or allegiance, the phase advances, the treasure state or board changes, or the live executor is about to act with that figure before the prediction has completed. The scheduler does not wait on cancellation; it starts another task only after joining the completed one. Cancelling a prediction does not alter authoritative search budgets or actions. Coarse geometry assembly is still an indivisible part of the query, so cancellation is cooperative rather than an immediate thread kill.
+
+The executor also imports a lazy, bounded memo of open/stop checks where both the predicted and live grid have no nearby occupants. The board, scenario state and moving figure must match, and linked topology, lantern-sensitive demons/undead and special running/hazard modes are excluded. Occupied neighborhoods are always recomputed, including when a previously empty node gains a blocker. This reuses partial work without changing search order, budget, or random state.
+
+Consecutive predictions retain one isolated Board and FloorLayout, including geometry and terrain-cost caches, keyed by full serialized board equality. Figures and scenario state are always rebuilt from the current snapshot. The store belongs exclusively to the serial worker jobs and is released when the scheduler closes; no mutable live board or figure is shared. The AI aerial shortlist retains a second inexpensive eligible landing for chained descents, so pruning does not blindly select an endpoint with no remaining movement.
+
+Persistent speculative geometry is handed over as bounded incremental packets. Append-only standing, midpoint, walking and coarse edge caches export newly added entries; coarse LRU fields export newly resident goals. A changed board resets the cursor. Dropped packets only reduce cache hits: the executor computes missing entries itself.
+
+AI fallback flight now ranks intermediate-lattice landing candidates with a fixed 24-candidate clearance budget and directional/support diversity. Ordinary player movement retains the complete quarter-inch flight field. Spell Leap candidate enumeration uses the same 3/4-inch sampling API, while exact spell declarations retain their original trajectory and fall checks. Chained aerial search retains a small additional ledge-directed continuation candidate rather than exhaustively exploring all first landings.
+
+Flying predictions also warm a bounded set of exact air trajectories, including failed clearance queries. Unlike empty-space ground reuse, the entire route context must match before a trajectory is reused. The live query still reranks candidates and checks destination occupancy, boundaries, voids and hazards; only the expensive identical trajectory clearance calculation is memoized. Cancellation is checked between aerial candidates.
+
+AI drop approach shortlists retain quarter-inch ledges even off the intermediate lattice; expensive fall checks remain capped. Static edge proximity and exact descent-clearance checks are memoized on sealed geometry (8192 entries each); occupancy, damage, wards and reactions remain live.

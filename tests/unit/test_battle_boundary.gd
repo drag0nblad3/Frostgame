@@ -22,8 +22,8 @@ func test_independent_sight_movement_and_checkpoint() -> void:
 func test_boundary_change_invalidates_static_paths() -> void:
 	var b := make_board()
 	var grid := MoveGrid.new(b)
-	var a := Vector2i(29,20)
-	var z := Vector2i(30,20)
+	var z := MovePlanner.node_at(Vector2(15,10))
+	var a := z-Vector2i.RIGHT
 	check(grid.step_cost(a,z)<INF)
 	b.set_boundaries([{"a":Vector2(15,0),"b":Vector2(15,36),"movement":true}])
 	check_eq(grid.step_cost(a,z),INF)

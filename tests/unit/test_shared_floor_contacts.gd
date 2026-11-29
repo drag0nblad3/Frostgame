@@ -21,7 +21,8 @@ func test_beauty_and_invisibility_follow_same_contact_policy() -> void:
 		var c:=_game(stacked,LoadedDice.new([1]))
 		var f:=c.state.active()
 		var t:=c.state.figure(2)
-		var n: Variant=Vector3i(12,10,0) if stacked else Vector2i(12,10)
+		var xy:=MovePlanner.node_at(Vector2(7-Contact.CONTACT,5))
+		var n: Variant=Vector3i(xy.x,xy.y,0) if stacked else xy
 		t.spell_effects["invisibility"]=true
 		check(not c.movement_options().cost.has(n),"unseen enemy cannot be contacted")
 		t.spell_effects.erase("invisibility")

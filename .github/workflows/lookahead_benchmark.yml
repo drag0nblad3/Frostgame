@@ -1,0 +1,56 @@
+name: Speculative navigation latency
+on:
+  pull_request:
+    paths:
+      - 'src/core/ai/**'
+      - 'src/view/battle/bot*.gd'
+      - 'tests/scenario_sim.gd'
+      - '.github/workflows/lookahead_benchmark.yml'
+  workflow_dispatch:
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [stacked_gatehouse, treasure_skirmish, sunken_streets]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip
+          unzip -q Godot_v4.5.1-stable_linux.x86_64.zip
+          mv Godot_v4.5.1-stable_linux.x86_64 /usr/local/bin/godot
+          godot --headless --import > import.log 2>&1
+          if grep -E 'SCRIPT ERROR|Parse Error' import.log; then exit 1; fi
+      - name: Compare no lookahead and 300ms planning window
+        run: |
+          set -euo pipefail
+          for mode in inline lookahead; do
+            timeout 600s godot --headless -s tests/scenario_sim.gd -- ${{ matrix.scenario }} 17 authored "$mode" 2>&1 | tee "$mode.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$mode.log"; then exit 1; fi
+          done
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          def read(mode, tag):
+              return json.loads(next(l.split("|",1)[1] for l in Path(mode+".log").read_text().splitlines() if l.startswith(tag+"|")))
+          a,b=[read(m,"LOOKAHEAD_RESULT") for m in ("inline","lookahead")]
+          for key in ("rng","history_hash","commands_hash","state_hash"):
+              assert a[key]==b[key], f"Replay parity failure: {key}"
+          print("| Mode | Mean activation ms | P95 ms | Max ms |")
+          print("|---|---:|---:|---:|")
+          for mode in ("inline","lookahead"):
+              p=read(mode,"SCENARIO_PERFORMANCE")["performance"]
+              print(f'| {mode} | {p["mean_ms"]:.1f} | {p["p95_ms"]:.1f} | {p["max_ms"]:.1f} |')
+          print("Prediction metrics:",json.dumps(b))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lookahead-${{ matrix.scenario }}
+          path: |
+            inline.log
+            lookahead.log
+            import.log

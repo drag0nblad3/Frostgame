@@ -12,8 +12,9 @@ static func loot_nodes(s: GameState,layout: FloorLayout,grid: LayeredGrid) -> Ar
 		var center := layout.node(t.surface_id,t.pos)
 		if center.z<0:
 			continue
-		for dx in range(-1,2):
-			for dy in range(-1,2):
+		var radius:=ceili((Figure.BASE_RADIUS+TreasureRules.TOKEN_RADIUS+0.01)/MoveGrid.STEP)+1
+		for dx in range(-radius,radius+1):
+			for dy in range(-radius,radius+1):
 				var n := center+Vector3i(dx,dy,0)
 				if grid.open(n) and layout.point(n).distance_to(t.pos)<=Figure.BASE_RADIUS+TreasureRules.TOKEN_RADIUS+0.01:
 					out.append(n)
@@ -126,6 +127,10 @@ static func aerial_progress(c: GameController,f: Figure,layout: FloorLayout,reac
 		walking=minf(walking,float(distance.call(layout.world(n))))
 	# Do not interrupt ordinary movement that already reaches the objective.
 	if quarry==null and (walking<=0.8 or initial<=1.5):
+		return false
+	# Do not pay to explore aerial combinations when ordinary walking
+	# already makes near-full progress toward the same strategic objective.
+	if initial-walking>=MoveRules.allowance(f)*0.7:
 		return false
 	var caution:=BotPreference.trait_value(f,"caution")
 	var best_score:=initial-walking+0.65+0.6*caution

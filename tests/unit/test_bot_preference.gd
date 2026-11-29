@@ -128,7 +128,7 @@ func test_charge_scan_preserves_original_selection() -> void:
 	var ally:=fig("thug",0,Vector2(6,4))
 	var c:=make_game(make_board(),[f,a,b,ally],Dice.new(19))
 	var reach:=MoveReach.new()
-	for n: Vector2i in [Vector2i(14,8),Vector2i(14,12),Vector2i(15,8),Vector2i(15,12)]:
+	for n: Vector2i in [MovePlanner.node_at(Vector2(7,4)),MovePlanner.node_at(Vector2(7,6)),MovePlanner.node_at(Vector2(7.5,4)),MovePlanner.node_at(Vector2(7.5,6))]:
 		reach.cost[n]=3.0
 	var rng:=c.dice._rng.state
 	check(not BotTargets.charge_spot(c.state,f,reach).is_empty())

@@ -13,6 +13,13 @@ var _running := false
 var _controller: GameController
 var _events: Array[GameEvent] = []
 var _mutex := Mutex.new()
+## One low-priority prediction worker in addition to the existing executor.
+var lookahead:=BotLookahead.new()
+
+
+func prefetch(c: GameController,human_side: int=-2) -> void:
+	if not _running and threaded:
+		lookahead.prefetch(c,human_side)
 
 
 func busy() -> bool:
@@ -21,12 +28,19 @@ func busy() -> bool:
 
 func start(c: GameController) -> void:
 	_controller = c
+	if threaded:
+		lookahead.install(c)
+		var current:=c.state.active()
+		if current==null:
+			current=Bot._pick(c)
+		if current!=null:
+			lookahead.prefetch(c,c.state.reaction_side,current.id)
 	if not threaded:
 		_play()
 		_controller=null
 		return
 	_running = true
-	_task = WorkerThreadPool.add_task(_play, false, "Frostgame bot")
+	_task = WorkerThreadPool.add_task(_play, true, "Frostgame bot")
 
 
 ## Called from the controller's event signal. True when the event was buffered.
@@ -46,6 +60,8 @@ func done() -> bool:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
 	_running = false
+	if _controller!=null:
+		_controller.ai_route_hints.clear()
 	_controller=null
 	return true
 
@@ -64,7 +80,10 @@ func finish() -> void:
 		WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
 	_running = false
+	if _controller!=null:
+		_controller.ai_route_hints.clear()
 	_controller=null
+	lookahead.finish()
 	take_events()
 
 

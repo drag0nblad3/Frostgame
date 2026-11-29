@@ -2,7 +2,8 @@ class_name MovePlanner
 extends RefCounted
 ## Dijkstra over the MoveGrid: everywhere a figure can get to with `allowance`
 ## inches of movement, and distance fields for the bot.
-const FIELD_CACHE_LIMIT:=64
+# Bound total distance-field entries as finer lattice density increases.
+const FIELD_CACHE_LIMIT:=16
 static var field_builds:=0
 
 static func reach(grid: MoveGrid, from: Vector2, allowance: float) -> MoveReach:
@@ -48,8 +49,9 @@ static func distance_field(board: Board, target: Vector2) -> Dictionary:
 		field[base] = target.distance_to(MoveGrid.to_pos(base))
 		heap.push(field[base], base)
 	else:
-		for dx in range(-2, 3):
-			for dy in range(-2, 3):
+		var radius:=ceili(1.0/MoveGrid.STEP)
+		for dx in range(-radius,radius+1):
+			for dy in range(-radius,radius+1):
 				var n := base + Vector2i(dx, dy)
 				if grid.open(n):
 					var c := target.distance_to(MoveGrid.to_pos(n))
@@ -86,7 +88,7 @@ static func node_at(p: Vector2) -> Vector2i:
 static func exit_field(s: GameState,side: int=-1) -> Dictionary:
 	var grid := MoveGrid.new(s.board)
 	var seeds: Array[Vector2i]=[]
-	# Enumerate the half-inch perimeter strip, not the entire board.
+	# Enumerate the base-radius perimeter strip, not the entire board.
 	# Preserve x-major seed order so equal-cost routes remain deterministic.
 	for x in grid.cols:
 		var edge_x:=minf(x*MoveGrid.STEP,s.board.size.x-x*MoveGrid.STEP)<=Figure.BASE_RADIUS+0.01
@@ -95,9 +97,11 @@ static func exit_field(s: GameState,side: int=-1) -> Dictionary:
 			for y in grid.rows:
 				ys.append(y)
 		else:
-			for y in [0,1,grid.rows-2,grid.rows-1]:
-				if y>=0 and y<grid.rows and not ys.has(y):
-					ys.append(y)
+			var width:=ceili((Figure.BASE_RADIUS+0.01)/MoveGrid.STEP)
+			for offset in range(width+1):
+				for y in [offset,grid.rows-1-offset]:
+					if y>=0 and y<grid.rows and not ys.has(y):
+						ys.append(y)
 			ys.sort()
 		for y in ys:
 			var node:=Vector2i(x,y)

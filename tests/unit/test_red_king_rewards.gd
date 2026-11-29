@@ -287,7 +287,7 @@ func test_gutter_flail_free_attack_after_charge() -> void:
 	c.state.reaction_side=f.side
 	f.actions_left=2
 	f.items.append({"gear":GearActions.GUTTER,"gear_info":RedKingRewards.catalog()[GearActions.GUTTER]})
-	check(c.move_to(Vector2i(26,20)))
+	check(c.move_to(MovePlanner.node_at(Vector2(14-Contact.CONTACT,10))))
 	check_eq(c.state.pending_gutter,f.id)
 	check(GearActions.gutter_fight(c,t.id))
 	check_eq(f.actions_left,1)

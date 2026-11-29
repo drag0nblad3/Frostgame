@@ -40,9 +40,8 @@ static func treasure_landing(s: GameState,at: Vector2,above: float) -> Variant:
 	var center:=MovePlanner.node_at(at)
 	var candidates: Array[Vector2i]=[center]
 	for offset: Vector2i in MoveGrid.NEIGHBORS:
-		candidates.append(center+offset)
-	for offset: Vector2i in MoveGrid.NEIGHBORS:
-		candidates.append(center+offset*2)
+		for step in range(1,roundi(1.0/MoveGrid.STEP)+1):
+			candidates.append(center+offset*step)
 	candidates.sort_custom(func(a: Vector2i,b: Vector2i) -> bool:
 		return MoveGrid.to_pos(a).distance_squared_to(at)<MoveGrid.to_pos(b).distance_squared_to(at))
 	for point in candidates:
@@ -84,6 +83,16 @@ static func treasure_landing(s: GameState,at: Vector2,above: float) -> Variant:
 
 
 static func clear_descent(layout: FloorLayout,to: Vector3,above: float) -> bool:
+	var key:=Vector4(to.x,to.y,to.z,above)
+	if layout._sealed and layout.descent_clear_cache.has(key):
+		return bool(layout.descent_clear_cache[key])
+	var clear:=_scan_descent(layout,to,above)
+	if layout._sealed and layout.descent_clear_cache.size()<8192:
+		layout.descent_clear_cache[key]=clear
+	return clear
+
+
+static func _scan_descent(layout: FloorLayout,to: Vector3,above: float) -> bool:
 	var steps := maxi(1,ceili((above-to.y)/0.1))
 	for i in range(steps+1):
 		var h := lerpf(above,to.y,float(i)/steps)

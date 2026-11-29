@@ -1,8 +1,10 @@
 class_name BattleSnapshot
 extends RefCounted
 ## Local, versioned checkpoint. No objects or suspended callbacks are deserialized.
-const VERSION := 1
-const PATH := "user://frostgame_battle_v1.dat"
+## Node-index commands cannot be replayed on a different movement lattice.
+## Keep existing saved battles untouched while testing the new resolution.
+const VERSION := 2
+const PATH := "user://frostgame_battle_v2.dat"
 const STATE := ["wounded_rules", "side_names", "side_schools", "turn", "phase", "pending_gutter", "push_winner", "push_loser", "push_tie", "push_tie_second", "forced_combat", "reaction_side", "random_encounters", "museum", "scenario_special", "scenario_data", "worm_spawned", "well_drinkers", "discovered_huts", "disc_travellers", "lamp_token", "genie_id", "genie_kills", "tower_visitors", "column_fighters", "reinforcement_points", "spellbooks", "spell_catalog", "storm_penalty", "words", "fast_acts", "pack_queue", "pack_leader", "pack_target", "pack_heading", "telescope_ready", "pending_initiative", "order", "order_index", "active_id", "winner", "over", "critical_hits"]
 const EARLY := ["leaders", "eligible", "used", "closed"]
 const GROUP := ["stage", "side", "members", "pending"]
@@ -52,7 +54,7 @@ static func plain(value: Variant) -> bool:
 	return true
 
 
-static func capture(c: GameController, meta: Dictionary = {}) -> Dictionary:
+static func capture(c: GameController, meta: Dictionary = {},include_history: bool=true) -> Dictionary:
 	if not can_save(c):
 		return {}
 	var s := c.state
@@ -63,14 +65,17 @@ static func capture(c: GameController, meta: Dictionary = {}) -> Dictionary:
 		out["figures"].append(BattleSnapshotParts.figure_data(figure))
 	for token in s.treasures:
 		out["treasures"].append(pack(token, TOKEN))
-	out["history"]=BattleRecord.pack(c.history)
-	out["commands"]=c.command_history.duplicate(true)
-	out["replay_frames"]=c.replay_frames.duplicate(true)
-	out["history_count"]=c.history.size()
+	if include_history:
+		out["history"]=BattleRecord.pack(c.history)
+		out["commands"]=c.command_history.duplicate(true)
+		out["replay_frames"]=c.replay_frames.duplicate(true)
+		out["history_count"]=c.history.size()
 	return out if plain(out) else {}
 
 
-static func rebuild(d: Dictionary, db: FigureDb) -> GameController:
+## Optional board is supplied only by a serial, isolated planning worker
+## after comparing its complete serialized terrain. Never pass a live board.
+static func rebuild(d: Dictionary, db: FigureDb,isolated_board: Board=null) -> GameController:
 	if d.get("version", -1) != VERSION:
 		return null
 	for key: String in ["state", "early", "group", "board", "figures", "treasures", "history", "rng"]:
@@ -82,7 +87,7 @@ static func rebuild(d: Dictionary, db: FigureDb) -> GameController:
 	var s := GameState.new()
 	s.content_profile=profile
 	s.creature_db = db
-	s.board = BattleSnapshotParts.make_board(d["board"])
+	s.board = isolated_board if isolated_board!=null else BattleSnapshotParts.make_board(d["board"])
 	restore(s, d["state"], STATE)
 	restore(s.early, d["early"], EARLY)
 	restore(s.group, d["group"], GROUP)

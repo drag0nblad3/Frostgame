@@ -19,7 +19,7 @@ static func plans(c: GameController,continuation: bool=false,shared_grid: Layere
 	grid.memoize_edges=continuation
 	var allowance:=MoveRules.allowance(f)
 	var direct:=from_position(c,layout,grid,start,allowance,continuation,true,walking,cape,rank,budget)
-	return LayeredMovement.extend_aerial(c,LayeredMovement.chain_aerial(c,direct,grid,rank,budget),grid) if continuation else direct
+	return LayeredMovement.extend_aerial(c,LayeredMovement.chain_aerial(c,direct,grid,rank,budget),grid,rank,budget) if continuation else direct
 
 
 static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGrid,start: Vector3i,allowance: float,approach: bool,allow_long: bool=false,walking: LayeredReach=null,leave_contact: bool=false,rank: Callable=Callable(),budget: int=0) -> Dictionary:
@@ -42,16 +42,19 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 	var initial: Array[String]=[layout.surface_id(start)]
 	_from_ledge(s,f,layout,grid,start,0.0,allowance,PackedVector3Array([layout.world(start)]),initial,out,allow_long)
 	if approach:
-		var reach:=walking if walking!=null and walking.start==start and walking.air_paths.is_empty() else LayeredReach.search(grid,start,allowance,leave_contact)
+		var reach:=walking if walking!=null and walking.start==start and walking.air_paths.is_empty() else LayeredReach.search(grid,start,allowance,leave_contact,budget*24 if rank.is_valid() and budget>0 else 0)
 		var ledges: Array[Vector3i]=[]
 		for ledge: Vector3i in reach.cost:
 			var approach_cost:=float(reach.cost[ledge])
-			if ledge==start or allowance-approach_cost<0.501 or grid.stops(ledge):
+			if ledge==start or allowance-approach_cost<MoveGrid.STEP+0.001 or grid.stops(ledge):
 				continue
 			var support:=layout.surfaces[ledge.z]
 			if support.id=="street" and support.profiles.is_empty() and is_equal_approx(support.level,support.end_level):
 				continue
 			# Most interior points cannot fall; avoid building paths for them.
+			# Ledges are tactical constraints, not intermediate-grid points.
+			# A narrow terrace can require an off-stride quarter-inch takeoff.
+			# Cheap static edge detection still runs before expensive falls.
 			if not _near_edge(layout,ledge):
 				continue
 			ledges.append(ledge)
@@ -73,16 +76,34 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 	return out
 
 
+## Preserve the original one-inch cardinal and half-inch-per-axis
+## diagonal ledge envelope, adding quarter-inch landing choices.
+static func _ledge_offsets() -> Array[Vector2i]:
+	var out: Array[Vector2i]=[Vector2i.ZERO]
+	for d: Vector2i in MoveGrid.NEIGHBORS:
+		var limit:=roundi((1.0 if d.x==0 or d.y==0 else 0.5)/MoveGrid.STEP)
+		for i in range(1,limit+1):
+			out.append(d*i)
+	return out
+
+
 static func _near_edge(layout: FloorLayout,n: Vector3i) -> bool:
+	if layout._sealed and layout.drop_edge_cache.has(n):
+		return bool(layout.drop_edge_cache[n])
+	var result:=_scan_edge(layout,n)
+	if layout._sealed and layout.drop_edge_cache.size()<8192:
+		layout.drop_edge_cache[n]=result
+	return result
+
+
+static func _scan_edge(layout: FloorLayout,n: Vector3i) -> bool:
 	var h:=layout.height(n)
-	for d in MoveGrid.NEIGHBORS:
+	for d in _ledge_offsets():
+		if d==Vector2i.ZERO:
+			continue
 		var other:=n+Vector3i(d.x,d.y,0)
 		if not layout.contains(other) or layout.height(other)<h-0.5:
 			return true
-		if d.x==0 or d.y==0:
-			other=n+Vector3i(d.x*2,d.y*2,0)
-			if not layout.contains(other) or layout.height(other)<h-0.5:
-				return true
 	return false
 
 
@@ -92,12 +113,7 @@ static func _from_ledge(s: GameState,f: Figure,layout: FloorLayout,grid: Layered
 	if support.id=="street" and support.profiles.is_empty() and is_equal_approx(support.level,support.end_level):
 		return
 	var a:=layout.world(start)
-	var offsets: Array[Vector2i]=[Vector2i.ZERO]
-	offsets.append_array(MoveGrid.NEIGHBORS)
-	for d in MoveGrid.NEIGHBORS:
-		if d.x==0 or d.y==0:
-			offsets.append(d*2)
-	for d in offsets:
+	for d in _ledge_offsets():
 		var at:=layout.point(start+Vector3i(d.x,d.y,0))
 		var same:=layout.node(support.id,at)
 		if not support.id.begins_with("climb:") and layout.standable(same) and layout.height(same)>=a.y-0.5:

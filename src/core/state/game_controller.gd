@@ -16,6 +16,9 @@ var ai_profile: Dictionary={}
 ## Shared optional-search work allowance for a bot decision session.
 ## Empty outside bot play; never affects player legality or exact reach.
 var ai_work: Dictionary={}
+## Optional plain-data route memo, installed only at a joined worker boundary.
+## Never serialized, never a source of movement permission.
+var ai_route_hints: Dictionary={}
 
 func ai_begin() -> int:
 	return Time.get_ticks_usec() if ai_profile_enabled else 0

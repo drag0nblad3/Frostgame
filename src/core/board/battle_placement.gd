@@ -3,7 +3,7 @@ extends RefCounted
 ## Shared destination geometry. A selected node identifies both the table
 ## point and its support; callers never infer an upper deck from x/z alone.
 
-static func nodes(board: Board,center: Vector2,radius: float,index: int=-1) -> Array[Vector3i]:
+static func nodes(board: Board,center: Vector2,radius: float,index: int=-1,stride: int=1) -> Array[Vector3i]:
 	var out: Array[Vector3i]=[]
 	var layout:=board.floor_geometry()
 	var origin:=MovePlanner.node_at(center)
@@ -14,8 +14,15 @@ static func nodes(board: Board,center: Vector2,radius: float,index: int=-1) -> A
 		var surface:=layout.surfaces[i]
 		if surface.id.begins_with("climb:"):
 			continue
-		for x in range(maxi(origin.x-reach,ceili(surface.rect.position.x/MoveGrid.STEP)),mini(origin.x+reach,floori(surface.rect.end.x/MoveGrid.STEP))+1):
-			for y in range(maxi(origin.y-reach,ceili(surface.rect.position.y/MoveGrid.STEP)),mini(origin.y+reach,floori(surface.rect.end.y/MoveGrid.STEP))+1):
+		var low_x:=maxi(origin.x-reach,ceili(surface.rect.position.x/MoveGrid.STEP))
+		var low_y:=maxi(origin.y-reach,ceili(surface.rect.position.y/MoveGrid.STEP))
+		var high_x:=mini(origin.x+reach,floori(surface.rect.end.x/MoveGrid.STEP))
+		var high_y:=mini(origin.y+reach,floori(surface.rect.end.y/MoveGrid.STEP))
+		var step:=maxi(1,stride)
+		low_x+=posmod(origin.x-low_x,step)
+		low_y+=posmod(origin.y-low_y,step)
+		for x in range(low_x,high_x+1,step):
+			for y in range(low_y,high_y+1,step):
 				out.append(Vector3i(x,y,i))
 	return out
 

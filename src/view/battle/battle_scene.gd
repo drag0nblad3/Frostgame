@@ -460,6 +460,10 @@ func _process(delta: float) -> void:
 	if not _launch_intent.is_empty() and controller!=null and not ModalInput.blocked():
 		_open_launch_intent()
 		return
+	# Start planning before the animation/turn gate. The planner owns an
+	# isolated snapshot and never reads the controller while its executor runs.
+	if controller!=null and _training<0 and not controller.state.over and not ModalInput.blocked() and not _info_open() and (_campaign_dialog==null or not _campaign_dialog.visible) and (_setup==null or not _setup.visible):
+		_bots.prefetch(controller,-2 if watch_mode else player_side)
 	if _info_open() or (_campaign_dialog != null and _campaign_dialog.visible) or (_setup != null and _setup.visible) or controller == null or not player.idle():
 		_wait = 0.0
 		return

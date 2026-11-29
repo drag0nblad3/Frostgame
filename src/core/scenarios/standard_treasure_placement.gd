@@ -96,7 +96,8 @@ static func _candidates(s: GameState) -> Array[Dictionary]:
 			if s.board.over_void(at,Figure.BASE_RADIUS):
 				continue
 			for i in deck_indices:
-				var n:=Vector3i(x,y,i)
+				var xy:=MovePlanner.node_at(at)
+				var n:=Vector3i(xy.x,xy.y,i)
 				if not layout.standable(n):
 					continue
 				out.append({"at":at,"surface":layout.surface_id(n),"world":layout.world(n)})

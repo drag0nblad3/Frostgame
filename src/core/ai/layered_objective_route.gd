@@ -5,7 +5,7 @@ extends RefCounted
 ## solver. Spell-aware searches also retain their wider exploration.
 
 static func eligible(c: GameController,f: Figure,extracting: bool) -> bool:
-	if BoardTopology.linked(c.state.board) or not c.state.board.floor_layout.get("jumps",[]).is_empty():
+	if not c.state.board.floor_layout.get("jumps",[]).is_empty():
 		return false
 	if f.side<0 or extracting or not CasterLoadout.is_caster(f.def.role) or not c.can_act() or f.health<=3:
 		return true
@@ -48,6 +48,10 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 		layout.prepare_coarse_navigation()
 	for t in tokens:
 		penalties[t.id]=float(preferences.get(t.id,0.0))
+	var guides: Dictionary={}
+	if imperfect and BoardTopology.linked(s.board):
+		for t in tokens:
+			guides[t.id]=LayeredPlanningEdges.portal_guide(s.board,t.pos)
 	var heuristic:=func(n: Vector3i) -> float:
 		var at:=layout.point(n)
 		var best:=INF
@@ -55,9 +59,14 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 			# Guardians allow a slightly wider contact region than normal loot.
 			var radius:=1.5 if t.frozen and s.scenario_special=="complex_temple" else 0.8
 			var distance:=layout.coarse_distance(n,goals[t.id]) if imperfect else at.distance_to(t.pos)
+			if guides.has(t.id):
+				var guide: Callable=guides[t.id]
+				distance=float(guide.call(at))
+			elif BoardTopology.linked(s.board):
+				distance=LayeredPlanningEdges.distance(s.board,at,t.pos)
 			best=minf(best,maxf(0.0,distance-radius)+float(penalties[t.id]))
 		return best
-	# Normal treasure contacts occupy just a few half-inch cells. Keep
+	# Normal treasure contacts occupy just a small physical neighborhood. Keep
 	# special column guardians on their original exact scenario evaluator.
 	var contacts: Dictionary={}
 	var guardians: Array[TreasureToken]=[]
@@ -68,8 +77,9 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 		var center: Vector3i=goals[t.id]
 		if center.z<0:
 			continue
-		for dx in range(-3,4):
-			for dy in range(-3,4):
+		var radius:=ceili(0.8/MoveGrid.STEP)+1
+		for dx in range(-radius,radius+1):
+			for dy in range(-radius,radius+1):
 				var n:=center+Vector3i(dx,dy,0)
 				if t.pos.distance_to(layout.point(n))<=0.8 and not contacts.has(n):
 					contacts[n]=float(penalties[t.id])
@@ -103,6 +113,9 @@ static func exit_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vector3i
 		if segments.is_empty():
 			return {}
 	var heuristic:=func(n: Vector3i) -> float:
+		if BoardTopology.linked(s.board):
+			# Any edge could be reached more cheaply through a transfer.
+			return 0.0
 		if imperfect:
 			return MagicBot._leap_exit_distance(segments,layout.world(n))
 		return maxf(0.0,TreasureRules.edge_distance(s.board,layout.point(n))-Figure.BASE_RADIUS-0.01)

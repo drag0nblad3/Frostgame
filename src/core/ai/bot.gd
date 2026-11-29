@@ -39,7 +39,7 @@ static func _budgeted_resume(c: GameController) -> bool:
 	if c.ai_profile_enabled:
 		c.ai_profile["count_planning_units_used"]=int(c.ai_work.get("initial",0))-int(c.ai_work["remaining"])
 		c.ai_profile["count_planning_units_remaining"]=int(c.ai_work["remaining"])
-		for key: String in ["local_goals","route_reuses"]:
+		for key: String in ["local_goals","route_reuses","directed_attempts","directed_moves","directed_expanded","directed_fallbacks","flight_candidates","speculative_hits","speculative_misses","speculative_units","speculative_walk_hits","speculative_shot_hits","speculative_node_hits","speculative_flight_hits"]:
 			c.ai_profile["count_"+key]=int(c.ai_work.get(key,0))
 	c.ai_work={}
 	return result
@@ -123,14 +123,18 @@ static func _finish_inner(c: GameController,f: Figure) -> bool:
 
 ## Figures already in combat go first, then shooters, then the rest.
 static func _pick(c: GameController) -> Figure:
-	var options := c.activatable()
+	return pick_from(c.state,c.activatable())
+
+
+## Shared deterministic ordering for an upcoming activation prediction.
+static func pick_from(s: GameState,options: Array[Figure]) -> Figure:
 	if options.is_empty():
 		return null
 	for f in options:
-		if f.treasure_id >= 0 and not Contact.in_combat(c.state.figures, f):
+		if f.treasure_id >= 0 and not Contact.in_combat(s.figures, f):
 			return f
 	for f in options:
-		if Contact.in_combat(c.state.figures, f):
+		if Contact.in_combat(s.figures, f):
 			return f
 	for f in options:
 		if f.ranged != null:

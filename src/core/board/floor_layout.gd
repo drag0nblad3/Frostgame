@@ -22,6 +22,9 @@ var _standing: Dictionary={}
 var _midpoints: Dictionary={}
 ## Read-only geometry-only candidates, in canonical direction order.
 var _walk_neighbors: Dictionary={}
+## Static aerial geometry only; never contains dynamic occupation results.
+var drop_edge_cache: Dictionary={}
+var descent_clear_cache: Dictionary={}
 
 
 static func from_dict(d: Dictionary) -> FloorLayout:
@@ -255,7 +258,7 @@ func _add_link(d: Dictionary) -> void:
 		errors.append("Invalid connection endpoints: "+str(from)+" -> "+str(to))
 		return
 	if not point(a).is_equal_approx(Vector2(from[1],from[2])) or not point(b).is_equal_approx(Vector2(to[1],to[2])):
-		errors.append("Connection endpoints must align to half-inch lattice")
+		errors.append("Connection endpoints must align to the movement lattice")
 		return
 	var kind := str(d.get("kind","stairs"))
 	if not kind in ["stairs","ladder","climb","walk"]:
@@ -280,7 +283,7 @@ func _add_link(d: Dictionary) -> void:
 
 
 ## Coarse static portal graph for AI guidance. Group nearby links between
-## the same supports; exact half-inch movement still validates every edge.
+## the same supports; exact quarter-inch movement still validates every edge.
 ## The owning Board replaces this layout when geometry changes.
 var _coarse_ready:=false
 var _coarse_out: Dictionary={}
@@ -297,7 +300,7 @@ func prepare_coarse_navigation() -> void:
 			var to: Vector3i=edge["to"]
 			if from.z==to.z:
 				continue
-			var key:=Vector4i(floori(float(from.x)/8.0),floori(float(from.y)/8.0),from.z,to.z)
+			var key:=Vector4i(floori(float(from.x)*MoveGrid.STEP/4.0),floori(float(from.y)*MoveGrid.STEP/4.0),from.z,to.z)
 			if sectors.has(key):
 				continue
 			sectors[key]=true
@@ -351,7 +354,7 @@ func coarse_distance(from: Vector3i,to: Vector3i) -> float:
 ## Static two-inch waypoint lattice, derived lazily per geometry revision.
 ## A coarse edge must be supported and clear along the full fine lattice.
 ## Dynamic figures, wards and scenario rules are still checked by LayeredGrid.
-const COARSE_STRIDE:=4
+const COARSE_STRIDE:=8 # 2 inches at quarter-inch resolution
 const COARSE_FIELD_LIMIT:=500
 const COARSE_FIELD_COUNT:=12
 var _horizontal_edges: Dictionary={}
@@ -479,3 +482,70 @@ func ray_volumes(a: Vector3,b: Vector3) -> Array:
 		_ray_regions.erase(_ray_regions.keys()[0])
 	_ray_regions[region]=out
 	return out
+
+
+## Only value-only geometry caches cross the speculative thread boundary.
+## Caller has already compared the full authored/dynamic board description.
+const LOOKAHEAD_FINE_LIMIT:=8192
+
+
+func export_coarse_cache() -> Dictionary:
+	return {"edges":_horizontal_edges.duplicate(true),"fields":_horizontal_fields.duplicate(true),"order":_horizontal_order.duplicate(),"standing":_bounded_geometry(_standing),"midpoints":_bounded_geometry(_midpoints),"walking":_bounded_geometry(_walk_neighbors)}
+
+
+## Bound the handoff size even on large multilayer boards. Values are only
+## bools and typed arrays of node coordinates; no mutable geometry objects.
+func _bounded_geometry(source: Dictionary) -> Dictionary:
+	if source.size()<=LOOKAHEAD_FINE_LIMIT:
+		return source.duplicate(true)
+	var out: Dictionary={}
+	var keys:=source.keys()
+	for i in range(keys.size()-LOOKAHEAD_FINE_LIMIT,keys.size()):
+		out[keys[i]]=source[keys[i]]
+	return out
+
+
+## Incremental value-only packets from persistent prediction geometry.
+## A dropped packet is harmless: absent entries are recomputed live.
+func export_geometry_delta(cursor: Dictionary) -> Dictionary:
+	var out: Dictionary={}
+	for kind in ["edges","standing","midpoints","walking"]:
+		var source: Dictionary=_horizontal_edges if kind=="edges" else _standing if kind=="standing" else _midpoints if kind=="midpoints" else _walk_neighbors
+		var previous:=mini(source.size(),int(cursor.get(kind,0)))
+		var batch: Dictionary={}
+		if previous<source.size():
+			var keys:=source.keys()
+			for i in range(maxi(previous,keys.size()-LOOKAHEAD_FINE_LIMIT),keys.size()):
+				batch[keys[i]]=source[keys[i]]
+		cursor[kind]=source.size()
+		out[kind]=batch
+	# Distance fields are LRU, so track resident goals instead of offsets.
+	var previous_fields: Array=cursor.get("fields",[])
+	var order: Array[Vector3i]=[]
+	var fields: Dictionary={}
+	for node: Vector3i in _horizontal_order:
+		if not previous_fields.has(node):
+			order.append(node)
+			fields[node]=_horizontal_fields[node]
+	cursor["fields"]=_horizontal_order.duplicate()
+	out["fields"]=fields
+	out["order"]=order
+	return out.duplicate(true)
+
+
+func import_coarse_cache(cache: Dictionary) -> void:
+	if cache.is_empty():
+		return
+	_standing.merge(cache.get("standing",{}),false)
+	_midpoints.merge(cache.get("midpoints",{}),false)
+	_walk_neighbors.merge(cache.get("walking",{}),false)
+	for node: Vector3i in cache["edges"]:
+		if not _horizontal_edges.has(node):
+			_horizontal_edges[node]=cache["edges"][node]
+	for node: Vector3i in cache["order"]:
+		if _horizontal_fields.has(node):
+			continue
+		while _horizontal_order.size()>=COARSE_FIELD_COUNT:
+			_horizontal_fields.erase(_horizontal_order.pop_front())
+		_horizontal_fields[node]=cache["fields"][node]
+		_horizontal_order.append(node)

@@ -4,7 +4,8 @@ extends RefCounted
 ## Which nodes are open for one figure's move (other figures block, enemies
 ## stop the move on contact).
 
-const STEP := 0.5
+## Authoritative movement and destination lattice (inches).
+const STEP := 0.25
 const REACH_SQ := 1.002*1.002
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
@@ -81,8 +82,10 @@ func stops(n: Vector2i) -> bool:
 	if mover == null:
 		return false
 	var p := to_pos(n)
-	if mover.side >= 0 and not IllusionRules.phantom(mover) and ScenarioColumns.contact(board, p) != null:
-		return true
+	if mover.side>=0 and not IllusionRules.phantom(mover):
+		var column:=ScenarioColumns.contact(board,p)
+		if column!=null and column!=ScenarioColumns.contact(board,mover.pos,mover.elevation):
+			return true
 	var height := board.height_at(p)
 	for o in others:
 		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height):

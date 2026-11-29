@@ -57,25 +57,10 @@ static func advance_to_exit(c: GameController,f: Figure) -> bool:
 	var grid:=LayeredGrid.new(layout,f,c.state.figures)
 	grid.ai_work=c.ai_work
 	grid.memoize_edges=true
-	if not BoardTopology.linked(c.state.board):
-		var route:=LayeredObjectiveRoute.exit_search(c.state,f,grid,reach.start,true,reach)
-		if route.is_empty():
-			return false
-		var targeted: Array[Vector3i]=route["path"]
-		for i in range(targeted.size()-1,0,-1):
-			if reach.can_reach(targeted[i]):
-				return c.move_from_fresh_reach(targeted[i],reach)
+	var route:=LayeredObjectiveRoute.exit_search(c.state,f,grid,reach.start,true,reach)
+	if route.is_empty():
 		return false
-	var long_route:=LayeredReach.search(grid,reach.start,100.0)
-	var best: Variant=null
-	var value:=INF
-	for node: Vector3i in long_route.cost:
-		if float(long_route.cost[node])<value and is_exit(c.state,layout,node,f.side):
-			best=node
-			value=float(long_route.cost[node])
-	if best==null:
-		return false
-	var path:=long_route.path_to(best)
+	var path: Array[Vector3i]=route["path"]
 	for i in range(path.size()-1,0,-1):
 		if reach.can_reach(path[i]):
 			return c.move_from_fresh_reach(path[i],reach)

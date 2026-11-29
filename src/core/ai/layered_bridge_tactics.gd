@@ -21,9 +21,11 @@ static func try_cast(c: GameController,f: Figure,layout: FloorLayout,long_route:
 		var approach: float=long_route.cost[a]
 		if approach>MoveRules.allowance(f) or a.z!=long_route.start.z:
 			continue
-		var directions: Array[Vector2i]=[Vector2i(12,0),Vector2i(-12,0),Vector2i(0,12),Vector2i(0,-12)]
+		var span:=roundi(6.0/MoveGrid.STEP)
+		var directions: Array[Vector2i]=[Vector2i(span,0),Vector2i(-span,0),Vector2i(0,span),Vector2i(0,-span)]
 		if ActiveGear.ready(f,TerrainMagic.EXTENDED):
-			directions.append_array([Vector2i(18,0),Vector2i(-18,0),Vector2i(0,18),Vector2i(0,-18)])
+			var extended:=roundi(9.0/MoveGrid.STEP)
+			directions.append_array([Vector2i(extended,0),Vector2i(-extended,0),Vector2i(0,extended),Vector2i(0,-extended)])
 		for delta: Vector2i in directions:
 			for goal in objectives:
 				if goal.z==a.z:
@@ -91,5 +93,6 @@ static func objective_cost(grid: LayeredGrid,start: Vector3i,objectives: Array[V
 		return best
 	var evaluate:=func(n: Vector3i) -> float:
 		return 0.0 if goals.has(n) else INF
-	var route:=LayeredCombatRoute.search_goal(grid,start,heuristic,evaluate,true,limit,budget)
+	grid.memoize_edges=true
+	var route:=LayeredCombatRoute.search_goal(grid,start,heuristic,evaluate,true,limit,budget,budget>0)
 	return INF if route.get("partial",false) else float(route.get("cost",INF))

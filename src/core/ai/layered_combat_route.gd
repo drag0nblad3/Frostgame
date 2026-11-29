@@ -53,12 +53,17 @@ static func search(grid: LayeredGrid,start: Vector3i,enemies: Array[Figure],weig
 	var goals: Array[Vector3i]=[]
 	for enemy in enemies:
 		goals.append(layout.node(enemy.surface_id,enemy.pos))
+	var guides: Array[Callable]=[]
+	if grid.board!=null and BoardTopology.linked(grid.board):
+		for goal in goals:
+			guides.append(LayeredPlanningEdges.portal_guide(grid.board,layout.point(goal)))
 	var heuristic:=func(n: Vector3i) -> float:
 		if budget<=0:
 			return lower_bound(layout,n,enemies,weights)
 		var best:=INF
 		for i in goals.size():
-			best=minf(best,maxf(0.0,layout.coarse_distance(n,goals[i])-Contact.CONTACT)+weights[i])
+			var distance:=float(guides[i].call(layout.point(n))) if not guides.is_empty() else layout.coarse_distance(n,goals[i])
+			best=minf(best,maxf(0.0,distance-Contact.CONTACT)+weights[i])
 		return best
 	# Contact is possible only in the small horizontal neighborhood of
 	# a target. Index those neighborhoods once per unchanged decision.
@@ -91,12 +96,13 @@ static func search(grid: LayeredGrid,start: Vector3i,enemies: Array[Figure],weig
 
 ## Shared A* engine. The heuristic must be a lower bound on the remaining
 ## movement plus goal penalty. Infinite evaluation means not a goal.
-static func search_goal(grid: LayeredGrid,start: Vector3i,heuristic: Callable,evaluate: Callable,allow_start: bool=false,limit: float=100.0,budget: int=0) -> Dictionary:
+static func search_goal(grid: LayeredGrid,start: Vector3i,heuristic: Callable,evaluate: Callable,allow_start: bool=false,limit: float=100.0,budget: int=0,intermediate: bool=false) -> Dictionary:
 	if not grid.open(start):
 		return {}
 	var heap:=MinHeap.new()
 	var distances: Dictionary={start:0.0}
 	var prev: Dictionary={}
+	var segments: Dictionary={}
 	var best:=INF
 	var goal: Variant=null
 	var partial: Variant=null
@@ -129,7 +135,8 @@ static func search_goal(grid: LayeredGrid,start: Vector3i,heuristic: Callable,ev
 			goal=n
 		if grid.stops(n):
 			continue
-		for edge in grid.neighbors(n):
+		var edges:=LayeredPlanningEdges.neighbors(grid,n,evaluate) if intermediate else grid.neighbors(n)
+		for edge in edges:
 			var next: Vector3i=edge["to"]
 			var total:=distance+float(edge["cost"])
 			if total>limit+0.001 or total>=float(distances.get(next,INF)):
@@ -141,6 +148,8 @@ static func search_goal(grid: LayeredGrid,start: Vector3i,heuristic: Callable,ev
 				continue
 			distances[next]=total
 			prev[next]=n
+			if intermediate:
+				segments[next]=edge["steps"]
 			heap.push(estimate,next)
 	if goal==null:
 		if not truncated or partial==null:
@@ -149,7 +158,12 @@ static func search_goal(grid: LayeredGrid,start: Vector3i,heuristic: Callable,ev
 	var path: Array[Vector3i]=[]
 	var current: Vector3i=goal
 	while current!=start:
-		path.append(current)
+		if intermediate:
+			var segment: Array[Vector3i]=segments[current]
+			for i in range(segment.size()-1,-1,-1):
+				path.append(segment[i])
+		else:
+			path.append(current)
 		current=prev[current]
 	path.append(start)
 	path.reverse()
@@ -193,7 +207,22 @@ static func search_or_reuse(grid: LayeredGrid,start: Vector3i,heuristic: Callabl
 			if not grid.ai_work.is_empty():
 				grid.ai_work["route_reuses"]=int(grid.ai_work.get("route_reuses",0))+1
 			return prior
-	var route:=search_goal(grid,start,heuristic,evaluate,allow_start,100.0,budget)
+	var route: Dictionary={}
+	# Exact local reach is already available. Only optional AI deliberation
+	# uses the intermediate lattice; retain a fine fallback for tight gaps.
+	if local!=null and budget>0 and grid.board!=null:
+		var middle_budget:=maxi(1,floori(budget*0.67))
+		route=search_goal(grid,start,heuristic,evaluate,allow_start,100.0,middle_budget,true)
+		if not route.is_empty() and not bool(route.get("partial",false)):
+			route["intermediate"]=true
+		else:
+			var remaining:=maxi(1,budget-middle_budget)
+			if grid.ai_work.is_empty() or int(grid.ai_work["remaining"])>0:
+				var refined:=search_goal(grid,start,heuristic,evaluate,allow_start,100.0,remaining)
+				if not refined.is_empty() and (route.is_empty() or not bool(refined.get("partial",false))):
+					route=refined
+	else:
+		route=search_goal(grid,start,heuristic,evaluate,allow_start,100.0,budget)
 	if local!=null and not grid.ai_work.is_empty() and not route.is_empty() and not bool(route.get("partial",false)):
 		grid.ai_work["route_"+kind]={"layout":grid.layout,"path":route["path"]}
 	return route
