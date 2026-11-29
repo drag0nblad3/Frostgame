@@ -183,7 +183,14 @@ static func _finish_campaign_battle(bs: BattleScene, plant_target: int,survival_
 		bs.controller.dice._rng.state=rng
 		bs.hud.notify("Campaign settlement could not be applied.")
 		return
-	CampaignRivals.settle(bs._campaign.data,bs.controller,bs._active_scenario_id,bs._figures)
+	var rival: Dictionary=bs._campaign.data.get(CampaignRivals.KEY,{})
+	var names:=bs.controller.state.side_names
+	if CampaignRivals.enabled(bs._campaign.data,bs._active_scenario_id) and not rival.is_empty() and names.size()==2 and names[1]==rival["name"]:
+		if not CampaignRivals.settle(bs._campaign.data,bs.controller,bs._active_scenario_id,bs._figures):
+			bs._campaign.data=previous
+			bs.controller.dice._rng.state=rng
+			bs.hud.notify("Rival settlement could not be applied. Battle retained.")
+			return
 	if not bs._campaign.save():
 		bs._campaign.data=previous
 		bs.controller.dice._rng.state=rng
