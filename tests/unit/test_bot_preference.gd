@@ -164,3 +164,55 @@ func test_empty_enemy_set_skips_destination_scans() -> void:
 	reach.cost[Vector2i(10,8)]=1.0
 	check(BotTargets.charge_spot(c.state,f,reach).is_empty())
 	check(BotTargets.shooting_spot(c.state,f,reach).is_empty())
+
+
+func test_casting_risk_varies_with_identity_and_never_spends_reserve() -> void:
+	var f:=fig("wizard",0,Vector2(4,4))
+	var budgets: Dictionary={}
+	var thresholds: Dictionary={}
+	for identity in range(100):
+		f.campaign_id=identity
+		f.health=f.def.health
+		var budget:=BotPreference.casting_health_budget(f)
+		budgets[budget]=true
+		thresholds[BotPreference.healing_threshold(f)]=true
+		check(budget>=0 and budget<=3)
+		check_eq(budget,BotPreference.casting_health_budget(f))
+		for health in range(1,6):
+			f.health=health
+			check(BotPreference.casting_health_budget(f)<=maxi(0,health-2))
+	check(budgets.size()>1)
+	check(thresholds.size()>1)
+
+
+func test_activation_order_is_stable_and_prioritizes_unengaged_carrier() -> void:
+	var a:=fig("thug",0,Vector2(4,4))
+	var b:=fig("archer",0,Vector2(6,4))
+	var c:=make_game(make_board(),[a,b],Dice.new(19))
+	var options: Array[Figure]=[a,b]
+	var rng:=c.dice._rng.state
+	var first:=Bot.pick_from(c.state,options)
+	check(options.has(first))
+	check_eq(first,Bot.pick_from(c.state,options))
+	a.treasure_id=0
+	check_eq(Bot.pick_from(c.state,options),a)
+	check_eq(c.dice._rng.state,rng)
+	check_eq(c.history.size(),0)
+
+
+func test_loyalty_affects_support_without_changing_spell_effects() -> void:
+	var f:=fig("wizard",0,Vector2(4,4))
+	var ally:=fig("thug",0,Vector2(6,4))
+	var enemy:=fig("thug",1,Vector2(8,4))
+	var highest:=0.0
+	var lowest:=INF
+	for identity in range(100):
+		f.campaign_id=identity
+		var value:=BotPreference.support_appeal(f,ally)
+		highest=maxf(highest,value)
+		lowest=minf(lowest,value)
+		check_eq(BotPreference.support_appeal(f,enemy),1.0)
+		check(value>=0.75 and value<=1.4)
+	check(highest-lowest>0.2)
+	f.side=-1
+	check_eq(BotPreference.support_appeal(f,ally),1.0)
