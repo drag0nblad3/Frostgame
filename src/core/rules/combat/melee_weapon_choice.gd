@@ -19,17 +19,16 @@ static func options(f: Figure) -> Array[WeaponDef]:
 	return out
 
 static func offer(c: GameController,a: Figure,b: Figure) -> bool:
-	var owner: Figure=null
-	if c.state.reaction_side>=0:
-		for f in [a,b]:
-			if f.side==c.state.reaction_side and options(f).size()>1:
-				owner=f
-				break
-	if owner==null:
-		return false
-	c.state.scenario_data[KEY]={"a":a.id,"b":b.id,"owner":owner.id}
-	c.emit("melee_weapon_offer",{"id":owner.id,"opponent":b.id if owner==a else a.id})
-	return true
+	return _offer_remaining(c,a,b,[])
+
+
+static func _offer_remaining(c: GameController,a: Figure,b: Figure,chosen: Array) -> bool:
+	for f in [a,b]:
+		if c.state.human_controls(f.side) and not chosen.has(f.id) and options(f).size()>1:
+			c.state.scenario_data[KEY]={"a":a.id,"b":b.id,"owner":f.id,"chosen":chosen.duplicate()}
+			c.emit("melee_weapon_offer",{"id":f.id,"opponent":b.id if f==a else a.id})
+			return true
+	return false
 
 static func choose(c: GameController,id: String) -> bool:
 	var p:=pending(c)
@@ -38,7 +37,7 @@ static func choose(c: GameController,id: String) -> bool:
 	var a:=c.state.figure(int(p["a"]))
 	var b:=c.state.figure(int(p["b"]))
 	var f:=c.state.figure(int(p["owner"]))
-	if f==null or a==null or b==null or not a.in_play() or not b.in_play() or f.side!=c.state.reaction_side:
+	if f==null or a==null or b==null or not a.in_play() or not b.in_play() or not c.state.human_controls(f.side):
 		return false
 	for w in options(f):
 		if w.id!=id:
@@ -49,7 +48,11 @@ static func choose(c: GameController,id: String) -> bool:
 			f.melee=w
 			c.emit("weapon_selected",{"id":f.id,"weapon":id})
 		var other:=b if f==a else a
-		if other.side!=c.state.reaction_side:
+		var chosen: Array=p.get("chosen",[])
+		chosen.append(f.id)
+		if c.state.local_hotseat and _offer_remaining(c,a,b,chosen):
+			return true
+		if not c.state.human_controls(other.side):
 			auto_select(c,other,f)
 		c._fate_combat.roll(a,b,"fight")
 		return true
