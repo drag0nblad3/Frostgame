@@ -14,7 +14,7 @@ static func point(s: GameState,at: Vector2,surface: String="") -> Dictionary:
 	return {"at":at,"surface":surface,"world":Vector3(at.x,height,at.y)}
 
 static func offer(c: GameController,kind: String,owner: int,actor: int,token: int,roll: int,options: Array[Dictionary]) -> bool:
-	if owner<0 or owner!=c.state.reaction_side or options.is_empty() or not pending(c).is_empty():
+	if not c.state.human_controls(owner) or options.is_empty() or not pending(c).is_empty():
 		return false
 	c.state.scenario_data[KEY]={"kind":kind,"owner":owner,"actor":actor,"token":token,"roll":roll,"options":options}
 	c.emit("core_scenario_choice",{"kind":kind,"side":owner})
@@ -22,7 +22,7 @@ static func offer(c: GameController,kind: String,owner: int,actor: int,token: in
 
 static func choose(c: GameController,index: int) -> bool:
 	var d:=pending(c)
-	if d.is_empty() or d["owner"]!=c.state.reaction_side:
+	if d.is_empty() or not c.state.human_controls(int(d["owner"])):
 		return false
 	var options: Array=d["options"]
 	if index<0 or index>=options.size():
