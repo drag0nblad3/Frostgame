@@ -145,6 +145,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		var ok := RedKingMindRewards.settle(data,c,side)
 		if ok:
 			CampaignChronicle.record(data,c,side,chronicle_before)
+			CampaignDiscoveries.record_battle(data,c,side)
 			RedKingCampaign.advance(data,c.state.scenario_special)
 		return ok
 	if c.state.scenario_data.get("secret_hrut_%d"%side,false):
@@ -415,6 +416,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				report.append("Treasury: +%d gc." % gold)
 	data["last_report"] = report
 	CampaignChronicle.record(data,c,side,chronicle_before)
+	CampaignDiscoveries.record_battle(data,c,side)
 	RedKingCampaign.advance(data,c.state.scenario_special)
 	return true
 
@@ -450,9 +452,15 @@ func save(path: String = "") -> bool:
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(data))
+	var journal:=CampaignDiscoveries.snapshot(data)
+	var saved:=data.duplicate(false)
+	saved[CampaignDiscoveries.KEY]=journal
+	file.store_string(JSON.stringify(saved))
 	file.close()
-	return DirAccess.rename_absolute(path + ".tmp", path) == OK
+	if DirAccess.rename_absolute(path + ".tmp", path) != OK:
+		return false
+	data[CampaignDiscoveries.KEY]=journal
+	return true
 
 
 func load_save(path: String = "") -> bool:
