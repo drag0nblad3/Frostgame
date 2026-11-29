@@ -150,3 +150,14 @@ func test_tactical_prefix_preserves_fine_cost_and_contact() -> void:
 			paid+=step
 		check(is_equal_approx(paid,float(r.cost[n])))
 	check_eq(f.pos,Vector2(2,5))
+
+
+func test_directed_portal_guide_preserves_progress_to_transfer() -> void:
+	var b:=make_board([],Vector2(36,36))
+	b.edge_links=BoardTopology.mobius(b.size,0)
+	var target:=Vector2(18,4)
+	var guide:=LayeredPlanningEdges.portal_guide(b,target)
+	check(float(guide.call(Vector2(6,35)))<float(guide.call(Vector2(6,32))))
+	check(float(guide.call(Vector2(6,35)))<Vector2(6,35).distance_to(target))
+	check_eq(float(guide.call(target)),0.0)
+	check_eq(LayeredPlanningEdges.distance(b,Vector2(6,35),target),0.0)

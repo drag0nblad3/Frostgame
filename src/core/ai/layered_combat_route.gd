@@ -53,12 +53,16 @@ static func search(grid: LayeredGrid,start: Vector3i,enemies: Array[Figure],weig
 	var goals: Array[Vector3i]=[]
 	for enemy in enemies:
 		goals.append(layout.node(enemy.surface_id,enemy.pos))
+	var guides: Array[Callable]=[]
+	if grid.board!=null and BoardTopology.linked(grid.board):
+		for goal in goals:
+			guides.append(LayeredPlanningEdges.portal_guide(grid.board,layout.point(goal)))
 	var heuristic:=func(n: Vector3i) -> float:
 		if budget<=0:
 			return lower_bound(layout,n,enemies,weights)
 		var best:=INF
 		for i in goals.size():
-			var distance:=LayeredPlanningEdges.distance(grid.board,layout.point(n),layout.point(goals[i])) if grid.board!=null and BoardTopology.linked(grid.board) else layout.coarse_distance(n,goals[i])
+			var distance:=float(guides[i].call(layout.point(n))) if not guides.is_empty() else layout.coarse_distance(n,goals[i])
 			best=minf(best,maxf(0.0,distance-Contact.CONTACT)+weights[i])
 		return best
 	# Contact is possible only in the small horizontal neighborhood of

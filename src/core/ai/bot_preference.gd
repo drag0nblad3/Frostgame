@@ -68,7 +68,7 @@ static func positions(s: GameState,f: Figure,nodes: Array) -> Array:
 ## Fixed work limits, never wall-clock cutoffs: replay and slow devices make
 ## the same decisions. More deliberate figures may search a little longer.
 static func route_budget(f: Figure) -> int:
-	return roundi(lerpf(900.0,1800.0,trait_value(f,"deliberation")))
+	return roundi(lerpf(240.0,480.0,trait_value(f,"deliberation")))
 
 static func aerial_budget(f: Figure) -> int:
 	return roundi(lerpf(2.0,4.0,trait_value(f,"deliberation")))

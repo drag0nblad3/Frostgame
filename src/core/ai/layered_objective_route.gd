@@ -48,13 +48,22 @@ static func treasure_search(s: GameState,f: Figure,grid: LayeredGrid,start: Vect
 		layout.prepare_coarse_navigation()
 	for t in tokens:
 		penalties[t.id]=float(preferences.get(t.id,0.0))
+	var guides: Dictionary={}
+	if imperfect and BoardTopology.linked(s.board):
+		for t in tokens:
+			guides[t.id]=LayeredPlanningEdges.portal_guide(s.board,t.pos)
 	var heuristic:=func(n: Vector3i) -> float:
 		var at:=layout.point(n)
 		var best:=INF
 		for t in tokens:
 			# Guardians allow a slightly wider contact region than normal loot.
 			var radius:=1.5 if t.frozen and s.scenario_special=="complex_temple" else 0.8
-			var distance:=LayeredPlanningEdges.distance(s.board,at,t.pos) if BoardTopology.linked(s.board) else (layout.coarse_distance(n,goals[t.id]) if imperfect else at.distance_to(t.pos))
+			var distance:=layout.coarse_distance(n,goals[t.id]) if imperfect else at.distance_to(t.pos)
+			if guides.has(t.id):
+				var guide: Callable=guides[t.id]
+				distance=float(guide.call(at))
+			elif BoardTopology.linked(s.board):
+				distance=LayeredPlanningEdges.distance(s.board,at,t.pos)
 			best=minf(best,maxf(0.0,distance-radius)+float(penalties[t.id]))
 		return best
 	# Normal treasure contacts occupy just a small physical neighborhood. Keep

@@ -28,10 +28,11 @@ static func try_move(c: GameController,f: Figure,grid: LayeredGrid) -> bool:
 	for goal: Dictionary in goals:
 		var target: Vector3i=goal["node"]
 		var kind:=str(goal["kind"])
+		var guide:=LayeredPlanningEdges.portal_guide(s.board,l.point(target))
 		var rank:=func(n: Vector3i) -> float:
 			if kind=="exit":
 				return MagicBot._leap_exit_distance(goal["segments"],l.world(n))
-			return _distance(grid,n,target)
+			return float(guide.call(l.point(n))) if BoardTopology.linked(s.board) else l.coarse_distance(n,target)
 		var evaluate:=func(n: Vector3i) -> float:
 			if kind=="exit":
 				return 0.0 if LayeredLoot.is_exit(s,l,n,f.side) and not grid.stops(n) else INF
@@ -68,6 +69,8 @@ static func try_move(c: GameController,f: Figure,grid: LayeredGrid) -> bool:
 				best_score=score
 		if best==null:
 			continue
+		if f.side<0 and kind=="enemy":
+			PackRules.remember(s,f,goal["enemy"])
 		if kind=="exit" and LayeredLoot.exit_nodes(c,reach).has(best):
 			_count(grid,"directed_moves",1)
 			return BattleRecord.run(c,"exit_on_floor",{"node":best},func() -> bool:return LayeredLoot.exit(c,best,reach))
@@ -77,8 +80,11 @@ static func try_move(c: GameController,f: Figure,grid: LayeredGrid) -> bool:
 	return false
 
 
-static func _distance(grid: LayeredGrid,a: Vector3i,b: Vector3i) -> float:
-	return LayeredPlanningEdges.distance(grid.board,grid.layout.point(a),grid.layout.point(b)) if BoardTopology.linked(grid.board) else grid.layout.coarse_distance(a,b)
+static func _strategic_distance(board: Board,l: FloorLayout,a: Vector3i,b: Vector3i) -> float:
+	if BoardTopology.linked(board):
+		var guide:=LayeredPlanningEdges.portal_guide(board,l.point(b))
+		return float(guide.call(l.point(a)))
+	return l.coarse_distance(a,b)
 
 
 static func strategic_goals(c: GameController,f: Figure,l: FloorLayout,start: Vector3i) -> Array[Dictionary]:
@@ -96,7 +102,7 @@ static func strategic_goals(c: GameController,f: Figure,l: FloorLayout,start: Ve
 				continue
 			var n:=l.node(token.surface_id,token.pos)
 			if n.z>=0:
-				var value:=l.coarse_distance(start,n)+BotPreference.treasure_penalty(s,f,token)+2.0*BotPreference.variation(s,f,token.id,"treasure")
+				var value:=_strategic_distance(s.board,l,start,n)+BotPreference.treasure_penalty(s,f,token)+2.0*BotPreference.variation(s,f,token.id,"treasure")
 				goals.append({"kind":"loot","node":n,"token":token,"score":value})
 	if goals.is_empty():
 		var quarry:=PackRules.pursuit(s,f) if f.side<0 else null
@@ -109,7 +115,7 @@ static func strategic_goals(c: GameController,f: Figure,l: FloorLayout,start: Ve
 				continue
 			var n:=l.node(enemy.surface_id,enemy.pos)
 			if n.z>=0:
-				var value:=l.coarse_distance(start,n)+BotPreference.charge_penalty(s,f,enemy)+(0.0 if BotTargets.can_harm(f,enemy,f.melee) else 20.0)
+				var value:=_strategic_distance(s.board,l,start,n)+BotPreference.charge_penalty(s,f,enemy)+(0.0 if BotTargets.can_harm(f,enemy,f.melee) else 20.0)
 				goals.append({"kind":"enemy","node":n,"enemy":enemy,"score":value})
 	goals.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:return float(a["score"])<float(b["score"]))
 	return goals.slice(0,2)

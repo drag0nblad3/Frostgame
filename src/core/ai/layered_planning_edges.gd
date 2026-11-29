@@ -95,3 +95,32 @@ static func field(grid: LayeredGrid,start: Vector3i,allowance: float,leave_conta
 			if n!=start and BattleBoundary.blocks_end(grid.board.boundaries,grid.layout.point(n)):
 				r.cost.erase(n)
 	return r
+
+
+## Advisory directional portal guide. Account for up to three directed
+## transfers before the exact search; never use this as an exact lower bound.
+static func portal_guide(board: Board,target: Vector2) -> Callable:
+	if board==null or board.edge_links.is_empty():
+		return func(at: Vector2) -> float:return distance(board,at,target)
+	var links:=board.edge_links
+	var suffix: Array[float]=[]
+	for link in links:
+		suffix.append(Vector2(link["to"]).distance_to(target))
+	for pass_index in 2:
+		var prior:=suffix.duplicate()
+		for i in links.size():
+			var arrival:=Vector2(links[i]["to"])
+			for j in links.size():
+				if j==i:
+					continue
+				suffix[i]=minf(suffix[i],_source_distance(arrival,links[j])+Figure.BASE_RADIUS+prior[j])
+	return func(at: Vector2) -> float:
+		var best:=at.distance_to(target)
+		for i in links.size():
+			best=minf(best,_source_distance(at,links[i])+Figure.BASE_RADIUS+suffix[i])
+		return best
+
+
+static func _source_distance(at: Vector2,link: Dictionary) -> float:
+	var x:=clampf(at.x,float(link["min_x"]),float(link["max_x"])-MoveGrid.STEP)
+	return at.distance_to(Vector2(x,float(link["y"])))
