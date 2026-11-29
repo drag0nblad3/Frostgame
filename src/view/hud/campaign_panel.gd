@@ -31,6 +31,8 @@ var _quick_gear: Button
 var _quick_warband: Button
 var _quick_report: Button
 var _preparation: VBoxContainer
+var _rival_option: CheckBox
+var _rival_summary: Label
 const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle"]
 var campaign: CampaignProgress
 var summary: Label
@@ -324,6 +326,10 @@ func refresh(in_battle: bool) -> void:
 	_spell_detail.visible=spells.visible
 	var pending: Array = d.get("pending_treasure", [])
 	var deciding := not pending.is_empty() and not in_battle
+	_rival_option.visible=not d.is_empty() and not in_battle and not deciding and not RedKingCampaign.active(d)
+	_rival_option.set_pressed_no_signal(bool(d.get(CampaignRivals.OPTION,false)))
+	_rival_summary.visible=_rival_option.visible and _rival_option.button_pressed
+	_rival_summary.text=CampaignRivals.summary(d)
 	succession.refresh(in_battle, deciding)
 	treasure_choice.visible = deciding
 	keep_treasure.visible = deciding
@@ -560,6 +566,20 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[0].add_child(_depart_status)
 	_preparation=VBoxContainer.new()
 	_sections[0].add_child(_preparation)
+	_rival_option=CheckBox.new()
+	_rival_option.text="Recurring rival warband (treasure skirmish)"
+	_rival_option.tooltip_text="An optional rival retains injuries, treasure and advancement in standard treasure skirmishes. Other scenarios are unchanged."
+	_sections[0].add_child(_rival_option)
+	_rival_summary=_info_label()
+	_sections[0].add_child(_rival_summary)
+	_rival_option.toggled.connect(func(on: bool) -> void:
+		if campaign.data.is_empty():
+			return
+		var before:=bool(campaign.data.get(CampaignRivals.OPTION,false))
+		campaign.data[CampaignRivals.OPTION]=on
+		if not campaign.save():
+			campaign.data[CampaignRivals.OPTION]=before
+		refresh(false))
 	_sections[1].add_child(_roster_summary)
 	_identity_picker=OptionButton.new()
 	_sections[1].add_child(_identity_picker)
