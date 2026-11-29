@@ -4,8 +4,9 @@ Preserve standard Frostgrave rules, use the same controllers and floor-aware leg
 
 ## 1 — Tactical control and decision clarity
 - Initial implementation in this branch: tap eligible enemies or collectable treasure from ordinary movement mode to preview an action; camera-only cycling through eligible figures; one-button approach toward visible treasure using existing legal movement candidates.
-- Next: precise opposed-roll odds, damage distributions and spell success estimates using the actual rule modifiers, with uncertainty for reactive gear and random targets. Spellbook already estimates casting odds.
-- Expand movement shortcuts to extraction, cover and engagement. Add visibility from proposed destinations, threat overlays and a persistent ghost/start marker. Respect hidden information, elevation, and existing move/undo/confirm.
+- Implemented in pass 2: initial opposed-roll odds, mean damage and lethal-damage chances using all 400 d20 pairs and shared combat resolution; current weapons, before later reactions or shields, conditional on the selected target for shots into combat. Spellbook already estimates casting odds.
+- Implemented in pass 2: on-demand physical line-of-sight preview at a proposed movement destination, limited to currently detectable enemies; does not perform extra sight queries while dragging.
+- Expand movement shortcuts to extraction, cover and engagement. Extend destination visibility previews with visual markers, threat overlays and a persistent ghost/start marker. Respect hidden information, elevation, and existing move/undo/confirm.
 - Combined move + action plans and group movement drafts; validate at execution, stop on new information, dice, reactions or invalidation.
 - Optional per-soldier standing orders (escort, retrieve/extract treasure, guard, engage, cover), distinct from soldier type. Reuse bot controller on isolated state, validate and stop for player decisions.
 - Smart prompts including minimum useful empowerment/resistance, without automatic consumption of health or items.
