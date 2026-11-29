@@ -1,8 +1,10 @@
 class_name BattleSnapshot
 extends RefCounted
 ## Local, versioned checkpoint. No objects or suspended callbacks are deserialized.
-const VERSION := 1
-const PATH := "user://frostgame_battle_v1.dat"
+## Node-index commands cannot be replayed on a different movement lattice.
+## Keep existing saved battles untouched while testing the new resolution.
+const VERSION := 2
+const PATH := "user://frostgame_battle_v2.dat"
 const STATE := ["wounded_rules", "side_names", "side_schools", "turn", "phase", "pending_gutter", "push_winner", "push_loser", "push_tie", "push_tie_second", "forced_combat", "reaction_side", "random_encounters", "museum", "scenario_special", "scenario_data", "worm_spawned", "well_drinkers", "discovered_huts", "disc_travellers", "lamp_token", "genie_id", "genie_kills", "tower_visitors", "column_fighters", "reinforcement_points", "spellbooks", "spell_catalog", "storm_penalty", "words", "fast_acts", "pack_queue", "pack_leader", "pack_target", "pack_heading", "telescope_ready", "pending_initiative", "order", "order_index", "active_id", "winner", "over", "critical_hits"]
 const EARLY := ["leaders", "eligible", "used", "closed"]
 const GROUP := ["stage", "side", "members", "pending"]

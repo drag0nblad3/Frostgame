@@ -5,7 +5,7 @@ extends RefCounted
 ## TerrainPiece owns the effect's rules, expiry and art; this is geometry.
 
 static func id_for(f: Figure,turn: int,at: Vector2,support: String) -> String:
-	return "wall:%d:%d:%d:%d:%s"%[f.id,turn,roundi(at.x*2),roundi(at.y*2),support]
+	return "wall:%d:%d:%d:%d:%s"%[f.id,turn,roundi(at.x/MoveGrid.STEP),roundi(at.y/MoveGrid.STEP),support]
 
 
 static func solid_for(entry: Dictionary) -> AABB:

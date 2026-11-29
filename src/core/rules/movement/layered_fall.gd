@@ -40,9 +40,8 @@ static func treasure_landing(s: GameState,at: Vector2,above: float) -> Variant:
 	var center:=MovePlanner.node_at(at)
 	var candidates: Array[Vector2i]=[center]
 	for offset: Vector2i in MoveGrid.NEIGHBORS:
-		candidates.append(center+offset)
-	for offset: Vector2i in MoveGrid.NEIGHBORS:
-		candidates.append(center+offset*2)
+		for step in range(1,roundi(1.0/MoveGrid.STEP)+1):
+			candidates.append(center+offset*step)
 	candidates.sort_custom(func(a: Vector2i,b: Vector2i) -> bool:
 		return MoveGrid.to_pos(a).distance_squared_to(at)<MoveGrid.to_pos(b).distance_squared_to(at))
 	for point in candidates:

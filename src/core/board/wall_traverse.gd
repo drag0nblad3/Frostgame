@@ -71,7 +71,7 @@ static func _strip(layout: FloorLayout,decks: Array[FloorSurface],center: Vector
 		var right:=_approach(layout,decks,mid+across*0.5,normal,base,world)
 		if left.is_empty() or right.is_empty():
 			continue
-		var key:="auto:cross:%s:%d:%d"%[id,roundi(crest.x*2),roundi(crest.y*2)]
+		var key:="auto:cross:%s:%d:%d"%[id,roundi(crest.x/MoveGrid.STEP),roundi(crest.y/MoveGrid.STEP)]
 		var sid:="climb:"+key+":crest"
 		if layout.index_of(sid)>=0:
 			continue
