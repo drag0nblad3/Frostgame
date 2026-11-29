@@ -619,7 +619,7 @@ func _show_identity() -> void:
 		if int(unit["id"])!=id:
 			continue
 		_identity_name.text=CampaignIdentity.name_of(unit)
-		var living:=not unit.get("dead",false) and not unit.get("dismissed",false)
+		var living: bool=not unit.get("dead",false) and not unit.get("dismissed",false)
 		_identity_name.editable=living
 		_identity_save.disabled=not living
 		_identity_career.text=CampaignIdentity.career(unit)
