@@ -54,6 +54,9 @@ var _title_prompt: AcceptDialog
 var _picker: SkirmishPicker
 var _move_preview_tween: Tween
 var _visible_floor := ""
+var _floor_actor:=-1
+var _floor_actor_surface:=""
+var _figure_locators:=true
 var _floor_revision := 0
 var _deployment_panel: BattleDeploymentPanel
 var _frame_sample_time:=0.0
@@ -231,6 +234,16 @@ func _camera_preset(mode: int) -> void:
 	if controller == null:
 		return
 	var s := controller.state
+	if _bots.busy() or player==null:
+		return
+	if mode in [4,5]:
+		_rig.quarter_turn(-1 if mode==4 else 1)
+		return
+	if mode==6:
+		_figure_locators=not _figure_locators
+		_update_tactical_labels()
+		hud.notify("Figure locators: "+("On" if _figure_locators else "Off"))
+		return
 	if mode==3:
 		_board_view.toggle_cutaway()
 		hud.notify("Interior cutaway: "+("On" if _board_view.cutaway_enabled else "Off"))
@@ -238,9 +251,14 @@ func _camera_preset(mode: int) -> void:
 	if mode == 2:
 		var f := s.active()
 		if f != null:
-			_rig.focus_figure(TableSpace.to_world(f.pos, f.elevation + 0.7))
+			if player.idle() and not FloorViewFilter.matches(_visible_floor,f.surface_id):
+				_visible_floor=""
+				player_input.select_floor("")
+				hud.select_floor_value("")
+				_update_floor_view()
+			_rig.focus_in_area(TableSpace.to_world(f.pos,f.elevation),hud.battlefield_rect())
 			return
-	_rig.frame_board(s.board.size, mode == 1)
+	_rig.frame_board_in_area(s.board.size,hud.battlefield_rect(),mode==1)
 
 
 func _open_inspector() -> void:
@@ -402,6 +420,8 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	player_input = BattleInput.new(controller, hud, _rig.camera, _markers)
 	player_input.move_preview_changed.connect(_move_preview)
 	_visible_floor=""
+	_floor_actor=-1
+	_floor_actor_surface=""
 	_floor_revision=state.board.floor_layout.hash()
 	hud.set_floors(state.board.floor_geometry() if not state.board.floor_layout.is_empty() else null)
 	if not state.board.floor_layout.is_empty():
@@ -574,6 +594,7 @@ func _refresh() -> void:
 	_update_tactical_labels()
 	hud.set_watch(watch_mode, not controller.state.local_hotseat and controller.state.active() == null and not controller.state.group.in_progress() and not controller.awaiting_reaction(), not controller.state.local_hotseat)
 	if _human_turn():
+		_follow_active_floor()
 		if player_input.followup.finish(player_input):
 			_lock_after_action()
 			return
@@ -612,7 +633,12 @@ func _update_tactical_labels() -> void:
 	for f in s.figures:
 		if player.views.has(f.id):
 			var info:=TacticalStatus.describe(s,f,player_side,waiting) if _tactical_labels and not watch_mode and not s.over else {}
-			player.views[f.id].set_tactical_status(info)
+			var v: FigureView=player.views[f.id]
+			v.set_tactical_status(info)
+			var locator:=0
+			if _figure_locators and not watch_mode and not s.over and f.in_play() and f.side==player_side:
+				locator=2 if s.active_id==f.id else (1 if waiting.has(f) else 0)
+			v.set_locator(locator)
 
 
 func _checkpoint_expedition(force: bool=false) -> void:
@@ -663,7 +689,7 @@ func _focus_next_eligible() -> void:
 		player_input.select_floor("")
 		hud.set_floors(controller.state.board.floor_geometry(),"")
 		_update_floor_view()
-	_rig.focus_figure(TableSpace.to_world(f.pos,f.elevation+0.7))
+	_rig.focus_in_area(TableSpace.to_world(f.pos,f.elevation),hud.battlefield_rect())
 	hud.notify("Ready: "+f.label()+" · tap to activate")
 
 
@@ -688,6 +714,7 @@ func _on_plan_drag(at: Vector2) -> void:
 
 func _select_floor(id: String) -> void:
 	if controller==null or _bots.busy() or not player.idle() or controller.state.board.floor_layout.is_empty():
+		hud.select_floor_value(_visible_floor)
 		return
 	_visible_floor=id
 	var layout:=controller.state.board.floor_geometry()
@@ -699,6 +726,23 @@ func _select_floor(id: String) -> void:
 	else:
 		player_input.floor_id=id
 	_update_floor_view()
+
+
+## Before rebuilding input, restore a hidden newly active ally. Do not
+## fight deliberate floor changes while the same figure is being reviewed.
+func _follow_active_floor() -> void:
+	var f:=controller.state.active()
+	if f==null or f.side!=player_side:
+		_floor_actor=-1
+		_floor_actor_surface=""
+		return
+	var next:=FloorViewFilter.follow_active(_visible_floor,_floor_actor,_floor_actor_surface,f.id,f.surface_id)
+	_floor_actor=f.id
+	_floor_actor_surface=f.surface_id
+	if next!=_visible_floor:
+		_visible_floor=next
+		player_input.floor_id=next
+		hud.select_floor_value(next)
 
 
 func _update_floor_view() -> void:
