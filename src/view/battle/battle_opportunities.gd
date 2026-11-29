@@ -47,8 +47,8 @@ static func inspect(c: GameController,available: Array[String],items: Array[Stri
 		out.append({"title":"Follow the standing order","detail":"This soldier's %s order can propose a normal tactical action without committing it."%CampaignOrders.normalize(f.standing_order).capitalize(),"action":"orders_follow"})
 	if f.treasure_id>=0 and available.has("move_shortcuts") and not available.has("exit"):
 		out.append({"title":"Plan a retreat","detail":"This figure carries treasure. Maneuvers includes a suggested approach toward a permitted table edge; review the route.","action":"move_shortcuts"})
-	if available.has("end") and f.actions_left>0 and (available.has("move") or available.has("fight") or available.has("shoot") or available.has("cast")):
-		out.append({"title":"Actions remain","detail":"%d action%s left. You may finish early, but review the legal options if you have not decided yet."%[f.actions_left,"" if f.actions_left==1 else "s"],"action":""})
+	if f.wounded() and available.has("check_threats"):
+		out.append({"title":"Protect the wounded figure","detail":"This figure is wounded. Check current detectable enemy threats before choosing a route or ending the activation.","action":"check_threats"})
 	return out
 
 
