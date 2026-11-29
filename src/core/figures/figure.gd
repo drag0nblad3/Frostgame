@@ -7,6 +7,11 @@ const BASE_RADIUS := 0.5
 
 var id := 0
 var campaign_id := -1
+## Player preference, not a rule modifier or automatic authorization.
+var standing_order := "manual"
+var personal_name := ""
+var appearance := -1
+var survived_knockouts := 0
 var injury_types := {}
 var familiar := false
 var beauty_tests := {}
@@ -84,7 +89,7 @@ func _init(fig_id: int = 0, d: FigureDef = null, fig_side: int = 0, at: Vector2 
 
 
 func label() -> String:
-	return def.name
+	return def.name if personal_name.is_empty() else personal_name+" · "+def.name
 
 
 func in_play() -> bool:

@@ -72,11 +72,14 @@ static func _begin_campaign_battle(bs: BattleScene) -> void:
 		bs._campaign.save()
 		bs._campaign_dialog.refresh(false)
 		return
-	if not bs._campaign.save():
-		return
 	var source: Dictionary=JsonFile.read(ScenarioLoader.DIR+bs._scenario_id+".json")
 	source["warbands"][0]=bs._campaign.deployment()
 	source["reality_cracks"]=bs._campaign.data.get("reality_cracks",false)
+	var before_rival:=bs._campaign.data.duplicate(true)
+	CampaignRivals.prepare(bs._campaign.data,source,bs._figures)
+	if not bs._campaign.save():
+		bs._campaign.data=before_rival
+		return
 	var began := Time.get_ticks_usec()
 	var candidate := ScenarioLoader.from_dict(source,bs._figures,bs._terrain)
 	print("Map load: campaign deployment %.1f ms"%[float(Time.get_ticks_usec()-began)/1000.0])
@@ -98,22 +101,28 @@ static func _save_battle(bs: BattleScene) -> bool:
 		bs.hud.notify("Finish the current roll or animation before saving.")
 		return false
 	var meta := {"scenario": bs._active_scenario_id, "campaign": bs._campaign_battle, "campaign_hash": bs._campaign_fingerprint() if bs._campaign_battle else "", "watch": bs.watch_mode}
-	if BattleSnapshot.save(bs.controller, meta):
+	var path:=WarbandSlots.path_for("user://frostgame_hotseat_v2.dat") if bs.controller.state.local_hotseat else ""
+	if BattleSnapshot.save(bs.controller, meta,path):
 		bs.hud.notify("Battle saved.")
 		return true
 	bs.hud.notify("Could not save this battle.")
 	return false
 
 
-static func _resume_battle(bs: BattleScene,automatic: bool=false) -> void:
+static func _resume_battle(bs: BattleScene,automatic: bool=false,hotseat: bool=false) -> void:
 	if bs.controller != null and not bs.player.idle():
 		bs.hud.notify("Finish the current animation before resuming.")
 		return
-	var data := CampaignBattleCheckpoint.read() if automatic else BattleSnapshot.read()
+	bs._expedition_autosave.finish()
+	var path:=WarbandSlots.path_for("user://frostgame_hotseat_v2.dat") if hotseat else ""
+	var data := CampaignBattleCheckpoint.read() if automatic else BattleSnapshot.read(path)
 	if data.is_empty():
 		bs.hud.notify("No compatible expedition checkpoint." if automatic else "No compatible saved battle.")
 		return
 	var meta: Dictionary = data.get("meta", {})
+	if bool(data.get("state",{}).get("local_hotseat",false))!=hotseat:
+		bs.hud.notify("This checkpoint belongs to a different play mode.")
+		return
 	if not bs._figures.content_profile.same(meta.get("expansions",[])):
 		bs.hud.notify("Restore this checkpoint's rulebook content selection from Home before resuming.")
 		return
@@ -179,12 +188,22 @@ static func _finish_campaign_battle(bs: BattleScene, plant_target: int,survival_
 		bs.controller.dice._rng.state=rng
 		bs.hud.notify("Campaign settlement could not be applied.")
 		return
+	var rival: Dictionary=bs._campaign.data.get(CampaignRivals.KEY,{})
+	var names:=bs.controller.state.side_names
+	if CampaignRivals.enabled(bs._campaign.data,bs._active_scenario_id) and not rival.is_empty() and names.size()==2 and names[1]==rival["name"]:
+		if not CampaignRivals.settle(bs._campaign.data,bs.controller,bs._active_scenario_id,bs._figures):
+			bs._campaign.data=previous
+			bs.controller.dice._rng.state=rng
+			bs.hud.notify("Rival settlement could not be applied. Battle retained.")
+			return
+	CampaignLocations.record(bs._campaign.data,previous,bs._active_scenario_id)
 	if not bs._campaign.save():
 		bs._campaign.data=previous
 		bs.controller.dice._rng.state=rng
 		bs.hud.notify("Could not save campaign settlement. Battle retained.")
 		return
 	bs._campaign_battle=false
+	bs._expedition_autosave.finish()
 	CampaignBattleCheckpoint.clear()
 	var checkpoint := BattleSnapshot.read()
 	if checkpoint.get("meta",{}).get("campaign",false):

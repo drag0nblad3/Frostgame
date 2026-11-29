@@ -5,7 +5,7 @@ extends RefCounted
 ## Keep existing saved battles untouched while testing the new resolution.
 const VERSION := 2
 const PATH := "user://frostgame_battle_v2.dat"
-const STATE := ["wounded_rules", "side_names", "side_schools", "turn", "phase", "pending_gutter", "push_winner", "push_loser", "push_tie", "push_tie_second", "forced_combat", "reaction_side", "random_encounters", "museum", "scenario_special", "scenario_data", "worm_spawned", "well_drinkers", "discovered_huts", "disc_travellers", "lamp_token", "genie_id", "genie_kills", "tower_visitors", "column_fighters", "reinforcement_points", "spellbooks", "spell_catalog", "storm_penalty", "words", "fast_acts", "pack_queue", "pack_leader", "pack_target", "pack_heading", "telescope_ready", "pending_initiative", "order", "order_index", "active_id", "winner", "over", "critical_hits"]
+const STATE := ["wounded_rules", "side_names", "side_schools", "turn", "phase", "pending_gutter", "push_winner", "push_loser", "push_tie", "push_tie_second", "forced_combat", "reaction_side", "local_hotseat", "random_encounters", "museum", "scenario_special", "scenario_data", "worm_spawned", "well_drinkers", "discovered_huts", "disc_travellers", "lamp_token", "genie_id", "genie_kills", "tower_visitors", "column_fighters", "reinforcement_points", "spellbooks", "spell_catalog", "storm_penalty", "words", "fast_acts", "pack_queue", "pack_leader", "pack_target", "pack_heading", "telescope_ready", "pending_initiative", "order", "order_index", "active_id", "winner", "over", "critical_hits"]
 const EARLY := ["leaders", "eligible", "used", "closed"]
 const GROUP := ["stage", "side", "members", "pending"]
 const TOKEN := ["id", "pos", "surface_id", "ring_side", "carrier_id", "secured_by", "lost", "ever_collected", "central", "frozen", "investigation", "bonus_gold"]
@@ -54,7 +54,7 @@ static func plain(value: Variant) -> bool:
 	return true
 
 
-static func capture(c: GameController, meta: Dictionary = {},include_history: bool=true) -> Dictionary:
+static func capture(c: GameController, meta: Dictionary = {},include_history: bool=true,replay_limit: int=BattleFrame.LIMIT) -> Dictionary:
 	if not can_save(c):
 		return {}
 	var s := c.state
@@ -68,7 +68,7 @@ static func capture(c: GameController, meta: Dictionary = {},include_history: bo
 	if include_history:
 		out["history"]=BattleRecord.pack(c.history)
 		out["commands"]=c.command_history.duplicate(true)
-		out["replay_frames"]=c.replay_frames.duplicate(true)
+		out["replay_frames"]=c.replay_frames.slice(maxi(0,c.replay_frames.size()-maxi(0,replay_limit))).duplicate(true)
 		out["history_count"]=c.history.size()
 	return out if plain(out) else {}
 
@@ -113,7 +113,11 @@ static func rebuild(d: Dictionary, db: FigureDb,isolated_board: Board=null) -> G
 static func save(c: GameController, meta: Dictionary = {}, path: String = "") -> bool:
 	if path.is_empty():
 		path=WarbandSlots.path_for(PATH)
-	var data := capture(c, meta)
+	return write_data(capture(c,meta),path)
+
+
+## Writes an already isolated, plain capture. Safe for a single file worker.
+static func write_data(data: Dictionary,path: String) -> bool:
 	if data.is_empty():
 		return false
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)

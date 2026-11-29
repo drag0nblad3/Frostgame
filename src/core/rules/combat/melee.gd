@@ -34,9 +34,15 @@ static func resolve(dice: Dice, figures: Array[Figure], a: Figure, b: Figure, cr
 	return resolve_rolls(figures, a, b, dice.d20(), dice.d20(), critical_hits)
 
 
-static func resolve_rolls(figures: Array[Figure], a: Figure, b: Figure, ar: int, br: int, critical_hits: bool = false) -> Dictionary:
-	var at := ar + fight_mod(figures, a, b, a.moves_taken > 0) + a.roll_penalty()
-	var bt := br + fight_mod(figures, b, a) + b.roll_penalty()
+## Precompute support and other roll-invariant modifiers for an odds preview.
+static func opposed_modifiers(figures: Array[Figure],a: Figure,b: Figure) -> Vector2i:
+	return Vector2i(fight_mod(figures,a,b,a.moves_taken>0)+a.roll_penalty(),fight_mod(figures,b,a)+b.roll_penalty())
+
+
+static func resolve_rolls(figures: Array[Figure], a: Figure, b: Figure, ar: int, br: int, critical_hits: bool = false, cached_modifiers: Variant=null) -> Dictionary:
+	var mods: Vector2i=opposed_modifiers(figures,a,b) if cached_modifiers==null else cached_modifiers
+	var at := ar + mods.x
+	var bt := br + mods.y
 	var out := {"a_roll": ar, "b_roll": br, "a_total": at, "b_total": bt, "a_dmg": 0, "b_dmg": 0}
 	var ac := critical_hits and ar == 20
 	var bc := critical_hits and br == 20

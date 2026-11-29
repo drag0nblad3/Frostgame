@@ -42,6 +42,16 @@ static func command(key: String, catalog: Dictionary) -> Texture2D:
 		return ICONS["cancel"]
 	if key in ["jump","drop_down","run_for_it","run_talisman","push_self","push_enemy","ring_switch","stay"] or key.begins_with("push_self_"):
 		return ICONS["move"]
+	if key in ["move_sight","check_threats","focus_next","ruler_open","opportunities_open","opportunities_review"]:
+		return ICONS["inspect"]
+	if key in ["orders_open","orders_follow","orders_delegate","orders_stop","group_draft_open","group_draft_activate"]:
+		return ICONS["group"]
+	if key in ["followup_spells","followup_spell_next"]:
+		return ICONS["cast"]
+	if key in ["move_shortcuts","approach_enemy","approach_treasure","approach_exit","followup_menu"]:
+		return ICONS["move"]
+	if key=="seek_cover":
+		return ICONS["shield"]
 	if key=="fight_hand":
 		return ICONS["fight"]
 	if key in ["ammo_shot","wraith_shot"]:

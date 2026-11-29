@@ -19,9 +19,9 @@ func start(a: Figure, b: Figure, kind: String, declared: int = -1,wraith: bool=f
 	if kind=="fight":
 		if MeleeWeaponChoice.offer(c,a,b):
 			return
-		if a.side!=c.state.reaction_side:
+		if not c.state.human_controls(a.side):
 			MeleeWeaponChoice.auto_select(c,a,b)
-		if b.side!=c.state.reaction_side:
+		if not c.state.human_controls(b.side):
 			MeleeWeaponChoice.auto_select(c,b,a)
 	roll(a,b,kind,declared,wraith,ammo)
 
@@ -56,7 +56,7 @@ func advance() -> void:
 			p["roll"] = p["rolls"][i]
 			p["own_total"] = totals[i]
 			p["opposing_total"] = totals[1 - i]
-			if f.side == c.state.reaction_side:
+			if c.state.human_controls(f.side):
 				return
 			var losing: bool = r["a_dmg"] > 0 if melee and i == 0 else (r["b_dmg"] > 0 if melee else (r["dmg"] == 0 if i == 0 else r["dmg"] > 0))
 			if losing and int(p["roll"]) <= 8:
@@ -95,7 +95,7 @@ func answer(use: bool) -> bool:
 	if p.is_empty() or p.has("absorb_target") or not p.has("roller"):
 		return false
 	var f := c.state.figure(p["roller"])
-	if f == null or f.side != c.state.reaction_side:
+	if f == null or not c.state.human_controls(f.side):
 		return false
 	if use:
 		reroll(p, f)
@@ -107,7 +107,7 @@ func answer(use: bool) -> bool:
 ## Only after both Fate Stone opportunities have resolved is damage known.
 ## Store choices in the pending opposed roll, without changing either figure.
 func _offer_absorption(p: Dictionary,options: Dictionary,attacker: Figure,target: Figure,damage: int,raw: int,ranged: bool,hammer: int=0) -> bool:
-	if options.has(target.id) or target.side!=c.state.reaction_side or not ActiveGear.ready(target,RedKingElemental.AMULET):
+	if options.has(target.id) or not c.state.human_controls(target.side) or not ActiveGear.ready(target,RedKingElemental.AMULET):
 		return false
 	var parts := RedKingElemental.weapon_parts(attacker,target,damage,raw,ranged,hammer)
 	if parts.y<=0:
@@ -124,7 +124,7 @@ func answer_absorption(use: bool) -> bool:
 	if p.is_empty() or not p.has("absorb_target"):
 		return false
 	var target := c.state.figure(int(p["absorb_target"]))
-	if target==null or target.side!=c.state.reaction_side:
+	if target==null or not c.state.human_controls(target.side):
 		return false
 	p["elemental_choices"][target.id]=int(use)
 	p.erase("absorb_target")

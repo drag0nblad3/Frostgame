@@ -177,7 +177,7 @@ func refresh() -> void:
 			continue
 		var info: Dictionary = catalog[CampaignInventory.item_id(item)]
 		var assigned := int(item.get("owner", -1))
-		var suffix := "Vault" if assigned < 0 else "%s #%d" % [d["units"][assigned]["type"], assigned + 1]
+		var suffix := "Vault" if assigned < 0 else CampaignIdentity.label(d["units"][assigned])
 		if ragged and item.get("ragged_sealed",false):
 			suffix="Inaccessible vault"
 		elif ragged and RaggedWarbands.absent_owner(d,item):
@@ -237,9 +237,9 @@ func refresh() -> void:
 				caster_equipment.set_item_metadata(caster_equipment.item_count - 1, {"owner": int(unit["id"]), "preset": preset})
 		if capacity == 0:
 			var special := "Special equipment only" if db.content_profile.enabled.has("red_king") else "Hammer graft only"
-			recipient_choice.add_item("%s #%d · %s" % [str(unit["type"]).capitalize(), int(unit["id"]) + 1,special])
+			recipient_choice.add_item("%s · %s" % [CampaignIdentity.label(unit),special])
 		else:
-			recipient_choice.add_item("%s #%d · %d/%d slots" % [str(unit["type"]).capitalize(), int(unit["id"]) + 1, used, capacity])
+			recipient_choice.add_item("%s · %d/%d slots" % [CampaignIdentity.label(unit),used,capacity])
 		recipient_choice.set_item_metadata(recipient_choice.item_count - 1, int(unit["id"]))
 	for id: String in catalog:
 		var info: Dictionary = catalog[id]
@@ -354,6 +354,10 @@ func _refresh_assignment() -> void:
 		detail+="\nStudy to unlock before equipping."
 	elif legal.is_empty() and CampaignInventory.is_item(item):
 		detail+="\nNo eligible new recipient. Check slots, item restrictions and equipped gear."
+	if recipient_choice.selected>=0 and CampaignInventory.is_item(item):
+		var comparison:=CampaignComparison.assignment(d,index,int(recipient_choice.get_selected_metadata()),db)
+		if not comparison.is_empty():
+			detail+="\n\n"+comparison
 	if not _study_result.is_empty():
 		detail+="\n"+_study_result
 	item_detail.text=detail.strip_edges()
@@ -368,7 +372,9 @@ func _refresh_shop() -> void:
 	if available and shop.selected>=0:
 		buy_button.disabled=shop.is_item_disabled(shop.selected)
 		var info: Dictionary=CampaignInventory.catalog().get(str(shop.get_selected_metadata()),{})
-		shop_detail.text=str(info.get("help",info.get("description","")))
+		var price:=int(info.get("buy",0))
+		var remaining:=int(campaign.data["gold"])-price
+		shop_detail.text=str(info.get("help",info.get("description","")))+"\n"+("After purchase: %d gc"%remaining if remaining>=0 else "Need %d more gc"%(-remaining))
 		shop_detail.visible=not shop_detail.text.is_empty()
 
 

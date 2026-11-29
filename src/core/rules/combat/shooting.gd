@@ -100,8 +100,8 @@ static func resolve(dice: Dice, board: Board, shooter: Figure, target: Figure, c
 	return resolve_rolls(board, shooter, target, dice.d20(), dice.d20(), critical_hits, storm_penalty)
 
 
-static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int, tr: int, critical_hits: bool = false, storm_penalty: int = 0,wraith: bool=false,ammo: bool=false) -> Dictionary:
-	var mod := defence_modifier(board,shooter,target,wraith)
+static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int, tr: int, critical_hits: bool = false, storm_penalty: int = 0,wraith: bool=false,ammo: bool=false,cached_defence: Variant=null) -> Dictionary:
+	var mod := defence_modifier(board,shooter,target,wraith) if cached_defence==null else int(cached_defence)
 	var null_target := ScenarioNull.muted(target)
 	var magic_shoot := 0 if null_target else (1 if ammo else MagicEquipment.bonus(shooter, "shoot", shooter.ranged.id))
 	var magic_damage := 0 if null_target or ammo else MagicEquipment.bonus(shooter, "damage", shooter.ranged.id)

@@ -130,6 +130,9 @@ static func _empower_buttons(bi: BattleInput) -> void:
 		bi.available.append("cast_fate")
 	if bi.c._magic.can_insure():
 		bi.available.append("cast_scroll")
+	var minimum:=SpellChoiceAssist.cast_minimum(p,VampireStaff.amount(bi.c,p,true),bi.c.cast_max_empowerment())
+	if minimum>=0 and minimum!=bi.empower:
+		bi.available.append("cast_minimum")
 	if bi.empower < bi.c.cast_max_empowerment():
 		bi.available.append("empower_plus")
 	if bi.empower > 0:
@@ -145,6 +148,9 @@ static func _resist_buttons(bi: BattleInput) -> void:
 		bi.available.append("resist_fate")
 	if int(p["raw"]) != 1 and ActiveGear.ready(bi.c.state.figure(p["id"]), "gear_amulet_resistance"):
 		bi.available.append("resist_amulet")
+	var minimum:=SpellChoiceAssist.resist_minimum(p,VampireStaff.amount(bi.c,p,false),int(p["max"]))
+	if minimum>=0 and minimum!=bi.empower:
+		bi.available.append("resist_minimum")
 	if bi.empower < int(bi.c.state.pending_resistance["max"]):
 		bi.available.append("resist_plus")
 	if bi.empower > 0:

@@ -22,6 +22,8 @@ var push_tie_second := false
 var forced_combat := false
 # -2 means no human reaction owner (headless / watch).
 var reaction_side := -2
+## Opt-in local multiplayer ownership; disabled by default and in old saves.
+var local_hotseat := false
 var pending_intercept := {}
 var random_encounters := false
 var museum := false
@@ -176,3 +178,8 @@ func queue_fast(f: Figure, side: int) -> void:
 	if not fast_acts.has(side):
 		fast_acts[side] = []
 	fast_acts[side].append(f.id)
+
+
+## A side can own a human decision even when it is not the active side.
+func human_controls(side: int) -> bool:
+	return side>=0 and (side==reaction_side or (local_hotseat and side<side_count()))

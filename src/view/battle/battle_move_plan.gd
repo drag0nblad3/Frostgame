@@ -5,6 +5,7 @@ extends RefCounted
 const MODES := ["move","exit","run_for_it","run_talisman","gear_cape_move","jump","drop_down"]
 var destination: Variant=null
 var actor := -1
+var draft_hint := ""
 
 
 func choose(bi: BattleInput,at: Vector2) -> bool:
@@ -19,7 +20,8 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 		return false
 	if destination==n and actor==f.id:
 		return true
-	var first:=destination==null
+	var first:=destination==null or not bi.followup.options.is_empty()
+	bi.followup.clear_draft()
 	destination=n
 	actor=f.id
 	var point:=bi.movement.world(n)
@@ -52,12 +54,84 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 			hint+="\nWARNING: potentially fatal fall."
 		elif int(risk["damage"])>0:
 			hint+="\nDamage or reactions may interrupt the remaining route."
+	draft_hint=hint
 	if first:
-		bi.available.assign(["move_confirm","move_undo"])
-		bi.hud.set_actions(bi.available,bi.mode,hint)
+		show_draft_buttons(bi)
 	else:
 		bi.hud.set_hint(hint)
 	return true
+
+
+func show_draft_buttons(bi: BattleInput) -> void:
+	bi.available.assign(["move_confirm","move_undo","move_sight","check_threats"])
+	if BattleFollowup.eligible(bi):
+		bi.available.append("followup_menu")
+		if SpellFollowup.caster_ready(bi.c,bi.c.state.active()):
+			bi.available.append("followup_spells")
+	bi.hud.set_actions(bi.available,bi.mode,draft_hint)
+
+
+## A cheap suggestion using the existing legal movement envelope. It does
+## not run another path search, promise a complete route, or commit a move.
+func approach_treasure(bi: BattleInput) -> bool:
+	var node: Variant=suggest_treasure_node(bi)
+	return node!=null and choose_node(bi,node)
+
+
+func suggest_treasure_node(bi: BattleInput) -> Variant:
+	var f:=bi.c.state.active()
+	if f==null or bi.mode!="move" or bi.movement==null or destination!=null:
+		return null
+	var start:=TableSpace.to_world(f.pos,f.elevation)
+	var target: Variant=null
+	var initial:=INF
+	for token in bi.c.state.treasures:
+		if not token.on_ground():
+			continue
+		if bi.is_layered() and not BattleFloorInput.visible(bi,bi.c._magic.treasure_magic.origin_surface(token)):
+			continue
+		var at:=bi.c._magic.treasure_magic.origin_world(token)
+		var d:=start.distance_squared_to(at)
+		if d<initial:
+			initial=d
+			target=at
+	if target==null:
+		return null
+	var best: Variant=null
+	var score:=initial
+	var cheapest:=INF
+	for n in bi.movement.cost:
+		if float(bi.movement.cost[n])<=0.001 or bi.movement.jumps.has(n):
+			continue
+		if n is Vector3i and not FloorViewFilter.matches(bi.floor_id,bi.movement.layout.surface_id(n)):
+			continue
+		var d:=bi.movement.world(n).distance_squared_to(target)
+		var cost:=float(bi.movement.cost[n])
+		if d<initial and (d<score or (is_equal_approx(d,score) and cost<cheapest)):
+			best=n
+			score=d
+			cheapest=cost
+	return best
+
+
+## Check only on demand: dragging remains cheap even on large layered maps.
+func sight_hint(bi: BattleInput) -> String:
+	if destination==null or bi.movement==null:
+		return draft_hint
+	var f:=bi.c.state.active()
+	if f==null or actor!=f.id:
+		return draft_hint
+	var visible:=MovementSight.visible_enemies(bi.c.state,f,bi.movement.world(destination))
+	var names:=PackedStringArray()
+	for enemy in visible:
+		if names.size()<5:
+			names.append(enemy.label())
+	var summary:="No currently detectable enemies in physical sight."
+	if not names.is_empty():
+		summary="Physical sight: "+", ".join(names)
+		if visible.size()>names.size():
+			summary+=" +%d more"%(visible.size()-names.size())
+	return draft_hint+"\n"+summary+"\nNot a guarantee of legal attacks after moving."
 
 
 func clear(bi: BattleInput) -> void:
@@ -65,6 +139,7 @@ func clear(bi: BattleInput) -> void:
 	var pending:=destination!=null
 	destination=null
 	actor=-1
+	draft_hint=""
 	if pending:
 		bi.move_preview_changed.emit(previous,Vector3.ZERO,false)
 	bi.markers.clear_move_plan()

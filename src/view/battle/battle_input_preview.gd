@@ -34,6 +34,11 @@ static func preview(bi: BattleInput) -> void:
 				bi.nodes.append(n)
 				s.points.append(MoveGrid.to_pos(n))
 		s.hint="Tap or drag within the marked area. Confirm before spending an action."
+		if bi.mode=="move":
+			if bi.available.has("fight") or bi.available.has("shoot"):
+				s.hint+=" Tap a legal enemy to preview an attack."
+			if bi.available.has("collect"):
+				s.hint+=" Tap nearby treasure to preview collection."
 		if bi.mode=="exit":
 			s.hint="Choose an exit, then confirm to retreat."
 		elif bi.mode=="jump":
@@ -87,7 +92,11 @@ static func preview(bi: BattleInput) -> void:
 		var restriction:=CombatHudInfo.restrictions(bi.c,f,bi.available)
 		if not restriction.is_empty():
 			s.hint+="\n"+restriction
+	if SoldierOrders.allowed(bi) and bi.orders.order_for(f)!="manual":
+		s.hint+="\nOrder: "+bi.orders.order_for(f).capitalize()
 	bi.hud.set_actions(bi.available,bi.mode,s.hint)
+	if bi.available.has("opportunities_open") and not bi.opportunities.entries.is_empty():
+		bi.hud.set_opportunity_hint(str(bi.opportunities.entries[0]["title"]))
 
 
 

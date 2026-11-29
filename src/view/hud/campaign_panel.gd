@@ -17,16 +17,32 @@ var _sidebar: VBoxContainer
 var _campaign_header: Label
 var _roster_summary: Label
 var _history_summary: Label
+var _identity_picker: OptionButton
+var _identity_name: LineEdit
+var _identity_save: Button
+var _identity_career: Label
+var _identity_appearance: OptionButton
+var _identity_order: OptionButton
+var _identity_editable:=false
+var _identity_preview: MiniaturePortrait
+var _identity_preview_button: Button
 var _briefing: Label
 var _depart_status: Label
 var _quick_prepare: Button
 var _quick_gear: Button
 var _quick_warband: Button
 var _quick_report: Button
-const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle"]
+var _preparation: VBoxContainer
+var _rival_option: CheckBox
+var _rival_summary: Label
+var _city_map: CampaignCityMap
+var _discovery_journal: DiscoveryJournalPanel
+var _city_map_button: Button
+const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle", "City map", "Discoveries"]
 var campaign: CampaignProgress
 var summary: Label
 var base_banner: BaseBanner
+var _base_vista: BaseBanner
 var _spell_catalog: Dictionary
 var spells: OptionButton
 var improve: Button
@@ -49,6 +65,9 @@ var stat: OptionButton
 var upgrade: Button
 var recruit: OptionButton
 var hire_button: Button
+var _recruit_compare: OptionButton
+var _recruit_detail: Label
+var _spell_detail: Label
 var members: OptionButton
 var dismiss_button: Button
 var treat_button: Button
@@ -118,6 +137,9 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 	spells = OptionButton.new()
 	spells.add_theme_constant_override("icon_max_width",28)
 	col.add_child(spells)
+	_spell_detail=_info_label()
+	col.add_child(_spell_detail)
+	spells.item_selected.connect(func(_i: int) -> void: _refresh_spell_detail())
 	improve = Button.new()
 	improve.text = "Improve spell (100 XP)"
 	col.add_child(improve)
@@ -139,6 +161,17 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 			recruit.add_item(db.get_def(id).name)
 			recruit.set_item_metadata(recruit.item_count - 1, id)
 	col.add_child(recruit)
+	_recruit_compare=OptionButton.new()
+	_recruit_compare.add_item("Compare: none")
+	_recruit_compare.set_item_metadata(0,"")
+	for i in recruit.item_count:
+		_recruit_compare.add_item("Compare: "+recruit.get_item_text(i))
+		_recruit_compare.set_item_metadata(i+1,recruit.get_item_metadata(i))
+	col.add_child(_recruit_compare)
+	_recruit_detail=_info_label()
+	col.add_child(_recruit_detail)
+	recruit.item_selected.connect(func(_i: int) -> void: _refresh_recruit())
+	_recruit_compare.item_selected.connect(func(_i: int) -> void: _refresh_recruit())
 	hire_button = _command(col, "Recruit", func() -> void:
 		if campaign.hire(str(recruit.get_selected_metadata()), db):
 			changed())
@@ -170,7 +203,7 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 	learn_button = _command(col, "Learn grimoire spell (100 XP)", func() -> void:
 		if grimoire.item_count > 0 and campaign.learn_grimoire(int(grimoire.get_selected_metadata()), db):
 			changed())
-	controls.assign([stat, upgrade, recruit, hire_button, members, dismiss_button, treat_button, niggle, niggle_button, base_choice, base_button, grimoire, learn_button])
+	controls.assign([stat, upgrade, recruit, _recruit_compare, _recruit_detail, hire_button, members, dismiss_button, treat_button, niggle, niggle_button, base_choice, base_button, grimoire, learn_button])
 	inventory = InventoryPanel.new()
 	col.add_child(inventory)
 	inventory.setup(campaign, db, changed)
@@ -267,6 +300,7 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 func refresh(in_battle: bool) -> void:
 	var d := campaign.data
 	base_banner.refresh(d)
+	_base_vista.refresh(d)
 	start.visible = d.is_empty()
 	story_start.visible=d.is_empty() and db.content_profile.enabled.has("red_king") and db.content_profile.allows("campaigns","red_king")
 	story_veil.visible=story_start.visible
@@ -275,6 +309,9 @@ func refresh(in_battle: bool) -> void:
 	_scenario.visible=not d.is_empty() and not in_battle and not RedKingCampaign.active(d)
 	var stage := RedKingCampaign.next_stage(d)
 	_refresh_briefing()
+	_refresh_city_map()
+	if _section_picker.selected==7:
+		_discovery_journal.refresh(d,db)
 	reality_option.visible=not d.is_empty() and not in_battle and db.content_profile.rule("red_king_reality_cracks")
 	reality_option.set_pressed_no_signal(bool(d.get("reality_cracks",false)))
 	wounded_option.visible=not d.is_empty() and not in_battle
@@ -296,8 +333,13 @@ func refresh(in_battle: bool) -> void:
 	begin.text=("Play "+str(stage.get("title","")) if not stage.is_empty() else "Story concluded") if RedKingCampaign.active(d) else "Play next campaign skirmish"
 	spells.visible = not d.is_empty() and not in_battle
 	improve.visible = spells.visible
+	_spell_detail.visible=spells.visible
 	var pending: Array = d.get("pending_treasure", [])
 	var deciding := not pending.is_empty() and not in_battle
+	_rival_option.visible=not d.is_empty() and not in_battle and not deciding and not RedKingCampaign.active(d)
+	_rival_option.set_pressed_no_signal(bool(d.get(CampaignRivals.OPTION,false)))
+	_rival_summary.visible=_rival_option.visible and _rival_option.button_pressed
+	_rival_summary.text=CampaignRivals.summary(d)
 	succession.refresh(in_battle, deciding)
 	treasure_choice.visible = deciding
 	keep_treasure.visible = deciding
@@ -324,6 +366,7 @@ func refresh(in_battle: bool) -> void:
 	for control in controls:
 		control.visible = not d.is_empty() and not in_battle and not deciding
 	_nav.visible=not d.is_empty() and not deciding and not in_battle
+	_city_map_button.visible=_nav.visible
 	_section_picker.hide()
 	_briefing.visible=_briefing.visible and not deciding and not in_battle
 	_quick_prepare.visible=_nav.visible and (ScrollShield.campaign_index(d,"roll")>=0 or (not stage.is_empty() and RaggedWarbands.active(d)))
@@ -339,6 +382,7 @@ func refresh(in_battle: bool) -> void:
 	if not _nav.visible:
 		_show_section(0)
 	if d.is_empty():
+		_preparation.hide()
 		_campaign_header.text="Choose your campaign"
 		_depart_status.hide()
 		summary.show()
@@ -360,7 +404,7 @@ func refresh(in_battle: bool) -> void:
 			lines.append("%d recovered surplus members remain in reserve."%(RaggedWarbands.ready_count(d)-10))
 	var roster_lines: Array[String]=[]
 	for unit: Dictionary in d["units"]:
-		roster_lines.append("%s #%d%s%s" % [str(unit["type"]).capitalize(), int(unit["id"]) + 1, " — dead" if unit["dead"] else (" — dismissed" if unit.get("dismissed",false) else (" — separated" if unit.get("ragged_absent",false) else (" — resting" if int(unit["miss"]) > 0 else ""))), " — injuries: %d" % unit["injuries"] if int(unit["injuries"]) > 0 else ""])
+		roster_lines.append("%s%s%s" % [CampaignIdentity.label(unit), " — dead" if unit["dead"] else (" — dismissed" if unit.get("dismissed",false) else (" — separated" if unit.get("ragged_absent",false) else (" — resting" if int(unit["miss"]) > 0 else ""))), " — injuries: %d" % unit["injuries"] if int(unit["injuries"]) > 0 else ""])
 	for unit: Dictionary in d["units"]:
 		for id: String in unit.get("injury_types", {}):
 			roster_lines.append("  #%d: %s ×%d" % [int(unit["id"]) + 1, id.replace("_", " ").capitalize(), unit["injury_types"][id]])
@@ -380,15 +424,17 @@ func refresh(in_battle: bool) -> void:
 	_depart_status.visible=not in_battle
 	_depart_status.text=ExpeditionStage.route(d,in_battle,blockers.is_empty())+("\nReady to depart" if blockers.is_empty() else "\nBefore departure:\n• "+"\n• ".join(blockers))
 	_depart_status.modulate=Color("a9ddbf") if blockers.is_empty() else Color("f2c392")
+	_refresh_preparation(d,blockers,not in_battle)
 	lines.append("Base: %s | Stored loot: %d" % [str(d.get("base", "")).capitalize(), d["loot"].size()])
 	roster_lines.append("Stat advances: %s" % str(d.get("advances", {})))
 	_roster_summary.text="\n".join(roster_lines)
+	_refresh_identity(d,not in_battle and not deciding)
 	members.clear()
 	for i in d["units"].size():
 		var unit: Dictionary = d["units"][i]
 		if unit["dead"] or unit.get("dismissed", false) or unit.get("ragged_absent",false) or unit["type"] == "wizard" and int(unit["miss"]) == 0:
 			continue
-		members.add_item("%s #%d%s" % [str(unit["type"]).capitalize(), int(unit["id"]) + 1, " (resting)" if int(unit["miss"]) > 0 else ""])
+		members.add_item("%s%s" % [CampaignIdentity.label(unit), " (resting)" if int(unit["miss"]) > 0 else ""])
 		members.set_item_metadata(members.item_count - 1, i)
 	grimoire.clear()
 	for i in d["loot"].size():
@@ -422,6 +468,11 @@ func refresh(in_battle: bool) -> void:
 	history_lines.append("Latest report")
 	for line: String in d["last_report"]:
 		history_lines.append(line)
+	var chronicle:=CampaignChronicle.summary(d)
+	if not chronicle.is_empty():
+		history_lines.append("\nEXPEDITION CHRONICLE · Most recent first")
+		history_lines.append("Gold and XP at settlement, before later reward choices.")
+		history_lines.append_array(chronicle)
 	_history_summary.text="\n".join(history_lines)
 	if in_battle:
 		lines.append("Campaign battle in progress. Close to return.")
@@ -435,6 +486,7 @@ func refresh(in_battle: bool) -> void:
 		var info: Dictionary = _spell_catalog.get(id,{})
 		spells.add_icon_item(ActionArt.school(str(info.get("school",""))),"%s · TN%d" % [str(info.get("name",id.capitalize())), d["spells"][id]])
 		spells.set_item_metadata(spells.item_count - 1, id)
+	_refresh_spell_detail()
 	improve.disabled = deciding or in_battle or not CampaignSuccession.living_wizard(d) or bool(d["spell_improved"]) or int(d["xp"]) < 100 or spells.item_count == 0
 	begin.disabled = in_battle or not blockers.is_empty()
 	begin.visible=not in_battle and not d.is_empty() and (not RedKingCampaign.active(d) or not stage.is_empty())
@@ -443,6 +495,30 @@ func refresh(in_battle: bool) -> void:
 		if not recruit.is_item_disabled(i):
 			hire_button.disabled=false
 			break
+	_refresh_recruit()
+
+
+func _refresh_spell_detail() -> void:
+	if spells.selected<0 or campaign.data.is_empty():
+		_spell_detail.text=""
+		return
+	var id:=str(spells.get_selected_metadata())
+	var tn:=int(campaign.data["spells"][id])
+	var hints:=SpellSynergy.suggestions(id,campaign.data["spells"].keys(),_spell_catalog)
+	_spell_detail.text="Improve TN %d → %d · wizard %d%% → %d%% before modifiers\n%s"%[tn,tn-1,SpellReference.chance(id,tn,0),SpellReference.chance(id,tn-1,0),SpellReference.text(id)]
+	if not hints.is_empty():
+		_spell_detail.text+="\n\nCOMBINATIONS\n"+"\n".join(hints)
+
+
+func _refresh_recruit() -> void:
+	if recruit.selected<0 or campaign.data.is_empty():
+		_recruit_detail.text=""
+		hire_button.disabled=true
+		return
+	var id:=str(recruit.get_selected_metadata())
+	var compare:=str(_recruit_compare.get_selected_metadata()) if _recruit_compare.selected>=0 else ""
+	_recruit_detail.text=CampaignComparison.recruit_text(campaign,db,id,compare)
+	hire_button.disabled=not campaign.can_hire(id,db)
 
 
 func changed() -> void:
@@ -469,6 +545,8 @@ func _reflow() -> void:
 	_layout.vertical=narrow
 	_nav.columns=3 if narrow else 1
 	base_banner._art.custom_minimum_size.y=100 if narrow else 165
+	_base_vista._art.custom_minimum_size.y=135 if narrow else 210
+	_base_vista._grounds.custom_minimum_size.y=110 if narrow else 180
 	if inventory!=null:
 		inventory.reflow(narrow)
 
@@ -478,6 +556,7 @@ func select_scenario(id: String) -> void:
 		if _scenario.get_item_metadata(i)==id:
 			_scenario.select(i)
 			_refresh_briefing()
+			_refresh_city_map()
 			return
 
 
@@ -499,21 +578,198 @@ func _build_sections(col: VBoxContainer) -> void:
 	_quick_report=_command(_sections[0],"Read latest battle report",func() -> void: _show_section(5))
 	_sections[0].add_child(_briefing)
 	_sections[0].add_child(_depart_status)
+	_preparation=VBoxContainer.new()
+	_sections[0].add_child(_preparation)
+	_city_map_button=_command(_sections[0],"Explore city map",_show_section.bind(6))
+	_rival_option=CheckBox.new()
+	_rival_option.text="Recurring rival warband (treasure skirmish)"
+	_rival_option.tooltip_text="An optional rival retains injuries, treasure and advancement in standard treasure skirmishes. Other scenarios are unchanged."
+	_sections[0].add_child(_rival_option)
+	_rival_summary=_info_label()
+	_sections[0].add_child(_rival_summary)
+	_rival_option.toggled.connect(func(on: bool) -> void:
+		if campaign.data.is_empty():
+			return
+		var before:=bool(campaign.data.get(CampaignRivals.OPTION,false))
+		campaign.data[CampaignRivals.OPTION]=on
+		if not campaign.save():
+			campaign.data[CampaignRivals.OPTION]=before
+		refresh(false))
 	_sections[1].add_child(_roster_summary)
+	_identity_picker=OptionButton.new()
+	_sections[1].add_child(_identity_picker)
+	_identity_picker.item_selected.connect(func(_i: int) -> void: _show_identity())
+	_identity_name=LineEdit.new()
+	_identity_name.max_length=24
+	_identity_name.placeholder_text="Personal name (blank = default)"
+	_identity_name.custom_minimum_size.y=60
+	_sections[1].add_child(_identity_name)
+	_identity_save=_command(_sections[1],"Save personal name",_rename_identity)
+	_identity_career=_info_label()
+	_sections[1].add_child(_identity_career)
+	_identity_appearance=OptionButton.new()
+	_identity_appearance.add_item("Appearance: individual default")
+	for i in CampaignAppearance.COUNT:
+		_identity_appearance.add_item("Appearance: look %d"%(i+1))
+	_sections[1].add_child(_identity_appearance)
+	_identity_appearance.item_selected.connect(func(_i: int) -> void: _preview_identity())
+	_identity_order=OptionButton.new()
+	for order: String in CampaignOrders.ORDERS:
+		_identity_order.add_item("Order: "+order.capitalize())
+	_sections[1].add_child(_identity_order)
+	_identity_order.item_selected.connect(_save_identity_order)
+	_identity_preview_button=_command(_sections[1],"Preview miniature",_preview_identity)
+	_identity_preview=MiniaturePortrait.new()
+	_identity_preview.custom_minimum_size.y=220
+	_identity_preview.tight_frame=true
+	_sections[1].add_child(_identity_preview)
+	_identity_preview.hide()
+	_identity_save.text="Save name and appearance"
 	_sections[5].add_child(_history_summary)
 	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
 	_sections[0].move_child(summary,0)
 	_sections[0].move_child(_scenario,1)
 	_sections[0].move_child(_briefing,2)
 	_sections[0].move_child(_depart_status,3)
-	_sections[0].move_child(begin,4)
-	_move_controls(1,[spells,improve,stat,upgrade,recruit,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
+	_sections[0].move_child(_preparation,4)
+	_sections[0].move_child(begin,5)
+	_move_controls(1,[spells,_spell_detail,improve,stat,upgrade,recruit,_recruit_compare,_recruit_detail,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
 	_move_controls(2,[inventory])
 	_move_controls(3,[rituals])
+	_base_vista=BaseBanner.new()
+	_base_vista.expanded=true
+	_sections[4].add_child(_base_vista)
 	_move_controls(4,[base_choice,base_button,base_upgrades])
 	_move_controls(5,[reality_option,wounded_option,mantle_option])
+	_discovery_journal=DiscoveryJournalPanel.new()
+	_sections[7].add_child(_discovery_journal)
+	_city_map=CampaignCityMap.new()
+	_sections[6].add_child(_city_map)
+	_city_map.destination_selected.connect(func(id: String) -> void:
+		if not _nav.visible or RedKingCampaign.active(campaign.data):
+			return
+		select_scenario(id)
+		scenario_selected.emit(id)
+		_show_section(0))
 	_touch_controls(col)
 	_show_section(0)
+
+
+func _refresh_preparation(d: Dictionary,blockers: Array[String],enabled: bool) -> void:
+	for child in _preparation.get_children():
+		_preparation.remove_child(child)
+		child.queue_free()
+	_preparation.visible=enabled and not d.is_empty()
+	if not _preparation.visible:
+		return
+	var tasks:=ExpeditionStage.checklist(d,db,blockers)
+	if tasks.is_empty():
+		return
+	WorkshopUI.label(_preparation,"EXPEDITION PREPARATION",23,WorkshopUI.GOLD)
+	for task in tasks:
+		var section:=int(task["section"])
+		var prefix:="Required · " if task["required"] else "Optional · "
+		if section==0:
+			var note:=_info_label()
+			note.text=prefix+str(task["text"])
+			_preparation.add_child(note)
+		else:
+			var button:=WorkshopUI.button(_preparation,prefix+str(task["text"]),_show_section.bind(section))
+			button.custom_minimum_size.y=60
+			button.tooltip_text=button.text
+
+
+func _refresh_identity(d: Dictionary,editable: bool) -> void:
+	_identity_editable=editable
+	var selected_id:=-1
+	if _identity_picker.selected>=0:
+		selected_id=int(_identity_picker.get_selected_metadata())
+	_identity_picker.clear()
+	for unit: Dictionary in d.get("units",[]):
+		_identity_picker.add_item(CampaignIdentity.label(unit))
+		_identity_picker.set_item_metadata(_identity_picker.item_count-1,int(unit["id"]))
+		if int(unit["id"])==selected_id:
+			_identity_picker.select(_identity_picker.item_count-1)
+	_identity_picker.visible=editable
+	_identity_name.visible=editable
+	_identity_save.visible=editable
+	_identity_career.visible=editable
+	_identity_appearance.visible=editable
+	_identity_order.hide()
+	_identity_preview_button.visible=editable
+	_identity_preview.hide()
+	_show_identity()
+
+
+func _show_identity() -> void:
+	if _identity_picker.selected<0:
+		_identity_save.disabled=true
+		_identity_career.text=""
+		_identity_order.hide()
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	for unit: Dictionary in campaign.data.get("units",[]):
+		if int(unit["id"])!=id:
+			continue
+		_identity_name.text=CampaignIdentity.name_of(unit)
+		var living: bool=not unit.get("dead",false) and not unit.get("dismissed",false)
+		_identity_name.editable=living
+		_identity_save.disabled=not living
+		_identity_career.text=CampaignIdentity.career(unit)
+		if not str(unit.get("nickname","")).is_empty():
+			_identity_career.text+="\nEarned title: "+str(unit["nickname"])
+		_identity_appearance.select(CampaignAppearance.variant(unit)+1)
+		_identity_appearance.disabled=not living
+		_identity_order.visible=_identity_editable and living and db.available(str(unit["type"])) and db.get_def(str(unit["type"])).role=="soldier"
+		_identity_order.select(CampaignOrders.ORDERS.find(CampaignOrders.normalize(str(unit.get("standing_order","manual")))))
+		_identity_preview.hide()
+		return
+
+
+func _save_identity_order(index: int) -> void:
+	if not _identity_editable or not _identity_order.visible or _identity_picker.selected<0 or index<0 or index>=CampaignOrders.ORDERS.size():
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	for unit: Dictionary in campaign.data.get("units",[]):
+		if int(unit["id"])!=id or unit.get("dead",false) or unit.get("dismissed",false) or not db.available(str(unit["type"])) or db.get_def(str(unit["type"])).role!="soldier":
+			continue
+		var before:=unit.duplicate(true)
+		unit["standing_order"]=CampaignOrders.ORDERS[index]
+		if not campaign.save():
+			unit.assign(before)
+			_identity_order.select(CampaignOrders.ORDERS.find(CampaignOrders.normalize(str(unit.get("standing_order","manual")))))
+			_identity_career.text="Could not save standing order."
+		return
+
+
+func _preview_identity() -> void:
+	if _identity_picker.selected<0:
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	for unit: Dictionary in campaign.data.get("units",[]):
+		if int(unit["id"])!=id:
+			continue
+		var f:=Figure.new(id,db.get_def(str(unit["type"])),0,Vector2.ZERO,db.unarmed())
+		f.campaign_id=id
+		f.appearance=_identity_appearance.selected-1
+		f.injury_types=unit.get("injury_types",{}).duplicate(true)
+		f.survived_knockouts=int(unit.get("career",{}).get("knocked_out",0))
+		_identity_preview.show()
+		_identity_preview.set_figure(f,FigureView.SIDE_COLORS[0],str(campaign.data.get("school","")))
+		return
+
+
+func _rename_identity() -> void:
+	if _identity_picker.selected<0:
+		return
+	var id:=int(_identity_picker.get_selected_metadata())
+	var before:=campaign.data.duplicate(true)
+	if CampaignIdentity.rename(campaign.data,id,_identity_name.text) and CampaignAppearance.set_variant(campaign.data,id,_identity_appearance.selected-1):
+		if not campaign.save():
+			campaign.data=before
+			_identity_career.text="Could not save name."
+			return
+		refresh(false)
 
 
 func _move_controls(index: int,items: Array) -> void:
@@ -550,11 +806,26 @@ func _show_section(index: int) -> void:
 	if index<0 or index>=_sections.size():
 		return
 	_section_picker.select(index)
+	if index==6:
+		_refresh_city_map()
+	if index==7:
+		_discovery_journal.refresh(campaign.data,db)
+	base_banner.visible=index not in [4,6,7]
 	for i in _nav_buttons.size():
 		_nav_buttons[i].disabled=i==index
 	for i in _sections.size():
 		_sections[i].visible=i==index
 	_scroll.scroll_vertical=0
+
+
+func _refresh_city_map() -> void:
+	if _city_map==null:
+		return
+	var ids: Array[String]=[]
+	for i in _scenario.item_count:
+		ids.append(str(_scenario.get_item_metadata(i)))
+	var current:=RedKingCampaign.next_id(campaign.data) if RedKingCampaign.active(campaign.data) else str(_scenario.get_selected_metadata())
+	_city_map.refresh(campaign.data,ids,db.content_profile,current)
 
 
 func _refresh_briefing() -> void:

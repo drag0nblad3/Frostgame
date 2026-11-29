@@ -120,6 +120,10 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 			for item: Dictionary in entry.get("items", []):
 				unit.items.append(item.duplicate(true))
 			unit.campaign_id = int(entry.get("campaign_id", -1))
+			unit.standing_order = CampaignOrders.normalize(str(entry.get("standing_order","manual")))
+			unit.personal_name = str(entry.get("personal_name",""))
+			unit.appearance = clampi(int(entry.get("appearance",-1)),-1,CampaignAppearance.COUNT-1)
+			unit.survived_knockouts = maxi(0,int(entry.get("survived_knockouts",0)))
 			assign_support(s,unit,str(entry.get("surface",at[2] if at.size()>2 else "")))
 			s.figures.append(unit)
 			next_id += 1

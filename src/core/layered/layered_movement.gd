@@ -106,7 +106,7 @@ static func _authorized(c: GameController,f: Figure,path: PackedVector3Array,sur
 
 static func _offer_or_apply(c: GameController,f: Figure,path: PackedVector3Array,surfaces: Array[String],cost: float,ignored: Array[int],run: bool,boost: bool,exiting: bool,air_path: PackedVector3Array=PackedVector3Array()) -> void:
 	var choice:=c._displacement.intercept_floor(f,path,surfaces,ignored) if c.state.forced_combat and not run else {}
-	if not choice.is_empty() and choice["guard"].side==c.state.reaction_side:
+	if not choice.is_empty() and c.state.human_controls(choice["guard"].side):
 		c.state.pending_intercept={"floor_route":true,"mover":f.id,"path":path,"surfaces":surfaces,"cost":cost,"ignored":ignored,"choice":choice,"exiting":exiting,"air_path":air_path}
 		c.emit("intercept_offer",{"id":choice["guard"].id,"target":f.id})
 		return
@@ -320,7 +320,7 @@ static func offer_aerial(c: GameController,f: Figure,plan: Dictionary,ignored: A
 	var surfaces: Array[String]=[]
 	_append_aerial_contacts(plan,f.surface_id,path,surfaces)
 	var choice:=c._displacement.intercept_floor(f,path,surfaces,ignored) if c.state.forced_combat else {}
-	if not choice.is_empty() and choice["guard"].side==c.state.reaction_side:
+	if not choice.is_empty() and c.state.human_controls(choice["guard"].side):
 		c.state.pending_intercept={"floor_route":true,"mover":f.id,"path":path,"surfaces":surfaces,"cost":plan["cost"],"ignored":ignored,"choice":choice,"exiting":false,"aerial_plan":plan}
 		c.emit("intercept_offer",{"id":choice["guard"].id,"target":f.id})
 		return

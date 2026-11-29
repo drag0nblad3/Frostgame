@@ -50,7 +50,13 @@ jobs:
       - name: Roster editor smoke test
         run: |
           set -o pipefail
-          timeout 30s godot --headless -s tests/roster_smoke.gd 2>&1 | tee roster-smoke.log
+          set +e
+          timeout 30s godot --headless -s tests/roster_smoke.gd >roster-smoke.log 2>&1
+          result=$?
+          set -e
+          head -c 24000 roster-smoke.log
+          tail -c 12000 roster-smoke.log
+          test "$result" -eq 0
           ! grep -E "SCRIPT ERROR|Parse Error" roster-smoke.log
       - name: Campaign inventory smoke test
         run: |

@@ -55,4 +55,5 @@ static func attack_preview(c: GameController,key: String,target: int) -> Diction
 		out["maximum_range"]=actor.ranged.range_in
 		out["defence_modifier"]=Shooting.defence_modifier(c.state.board,actor,defender,key=="wraith_shot")
 		out["random_target"]=ShotTarget.participants(c.state.figures,defender).size()>1
+	out["prediction"]=CombatPrediction.estimate(c.state,actor,defender,key,out.get("defence_modifier"))
 	return out

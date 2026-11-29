@@ -49,6 +49,14 @@ static func action_rest(bi: BattleInput, key: String) -> bool:
 			return BattleSpellAction.execute(bi.c,"cancel_bridge")
 		"use_stored_action":
 			return BattleAction.execute(bi.c,"use_stored_action")
+		"resist_minimum":
+			var p:=bi.c.state.pending_resistance
+			var minimum:=SpellChoiceAssist.resist_minimum(p,VampireStaff.amount(bi.c,p,false),int(p["max"]))
+			if minimum>=0:
+				bi.empower=minimum
+			bi._resist_buttons()
+			bi.preview()
+			return false
 		"resist_plus", "resist_minus":
 			bi.empower = clampi(bi.empower + (1 if key == "resist_plus" else -1), 0, int(bi.c.state.pending_resistance["max"]))
 			bi._resist_buttons()
@@ -117,6 +125,14 @@ static func action_rest(bi: BattleInput, key: String) -> bool:
 				bi._empower_buttons()
 			else:
 				bi._resist_buttons()
+			bi.preview()
+			return false
+		"cast_minimum":
+			var p:=bi.c.state.pending_cast
+			var minimum:=SpellChoiceAssist.cast_minimum(p,VampireStaff.amount(bi.c,p,true),bi.c.cast_max_empowerment())
+			if minimum>=0:
+				bi.empower=minimum
+			bi._empower_buttons()
 			bi.preview()
 			return false
 		"empower_plus", "empower_minus":

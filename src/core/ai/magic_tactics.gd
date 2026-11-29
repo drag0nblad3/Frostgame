@@ -25,7 +25,7 @@ static func probability(c: GameController, f: Figure, id: String) -> float:
 	var mod := f.roll_penalty() + WordMagic.modifier(c.state, id) + BaseRules.casting_bonus(f.campaign_base, id) + ActiveGear.casting_bonus(f, id) + RealityCracks.casting_modifier(c.state,id) + RedKingSinkhole.casting_modifier(c.state,f)
 	if f.def.role == "apprentice":
 		mod -= 2
-	return clampf((21.0 - tn + mod + mini(2, maxi(0, f.health - 2))) / 20.0, 0.05, 1.0)
+	return clampf((21.0 - tn + mod + (0 if PowerPool.words_only(f,id) else BotPreference.casting_health_budget(f))) / 20.0, 0.05, 1.0)
 
 
 static func value(c: GameController, f: Figure, t: Figure, id: String,known_threat: float=-1.0,known_probability: float=-1.0) -> float:

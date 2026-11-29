@@ -99,6 +99,9 @@ static func progress(s: GameState) -> String:
 	if lost > 0:
 		text += " · %d lost" % lost
 	match s.scenario_special:
+		"dreams_well": text += " | Well drinkers: %d"%s.well_drinkers.size()
+		"silent_tower": text += " | Tower visitors: %d"%s.tower_visitors.size()
+		"the_keep": text += " | Disc travellers: %d"%s.disc_travellers.size()
 		"haunted_houses": text += " | Huts %d/5" % s.discovered_huts.size()
 		"complex_temple":
 			var closed := 0

@@ -45,6 +45,12 @@ func start_turn() -> void:
 	s.order.clear()
 	s.order_index = 0
 	s.phase = Phase.WIZARD
+	if s.local_hotseat:
+		s.scenario_data["hotseat_telescope_choices"]={}
+		if _offer_hotseat_telescope():
+			return
+		_roll_initiative(false)
+		return
 	if _can_telescope(s.reaction_side):
 		s.pending_initiative = true
 		_c.emit("initiative_choice", {"turn": s.turn})
@@ -65,9 +71,32 @@ func _can_telescope(side: int) -> bool:
 func answer_initiative(use: bool) -> bool:
 	if not _c.state.pending_initiative:
 		return false
+	if _c.state.local_hotseat:
+		var owner:=int(_c.state.scenario_data.get("hotseat_telescope_owner",-1))
+		if owner<0:
+			return false
+		_c.state.pending_initiative=false
+		_c.state.scenario_data["hotseat_telescope_choices"][owner]=use
+		if _offer_hotseat_telescope():
+			return true
+		_roll_initiative(false)
+		return true
 	_c.state.pending_initiative = false
 	_roll_initiative(use)
 	return true
+
+
+func _offer_hotseat_telescope() -> bool:
+	var s:=_c.state
+	var choices: Dictionary=s.scenario_data.get("hotseat_telescope_choices",{})
+	for side in s.side_count():
+		if _can_telescope(side) and not choices.has(side):
+			s.scenario_data["hotseat_telescope_owner"]=side
+			s.pending_initiative=true
+			_c.emit("initiative_choice",{"turn":s.turn,"side":side})
+			return true
+	s.scenario_data.erase("hotseat_telescope_owner")
+	return false
 
 
 func _roll_initiative(use: bool) -> void:
@@ -77,10 +106,12 @@ func _roll_initiative(use: bool) -> void:
 		if f.in_play() and f.side >= 0 and f.spell_effects.has("awareness"):
 			bonuses[f.side] = mini(4, int(bonuses.get(f.side, 0)) + 2)
 	for side: int in s.telescope_ready.keys():
-		if _can_telescope(side) and (side != s.reaction_side or use):
+		var spend:=bool(s.scenario_data.get("hotseat_telescope_choices",{}).get(side,false)) if s.local_hotseat else (side != s.reaction_side or use)
+		if _can_telescope(side) and spend:
 			bonuses[side] = int(bonuses.get(side, 0)) + 5
 			s.telescope_ready.erase(side)
 			_c.emit("telescope_used", {"side": side})
+	s.scenario_data.erase("hotseat_telescope_choices")
 	var ini := Initiative.roll(_c.dice, s.side_count(), bonuses)
 	s.order = ini["order"]
 	s.order_index = 0

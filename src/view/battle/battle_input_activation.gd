@@ -10,7 +10,15 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 			bi.available.append("group")
 		if BattleAction.legal(bi.c,"pass_phase"):
 			bi.available.append("pass_phase")
+		if not bi.c.activatable().is_empty():
+			bi.available.append("focus_next")
+		if BattleGroupDraft.available(bi):
+			bi.available.append("group_draft_open")
+			if bi.group_draft.next_member(bi)>=0:
+				bi.available.append("group_draft_activate")
+		bi.available.append("ruler_open")
 		bi.mode = "select"
+		bi.opportunities.update(bi)
 		bi.preview()
 		return
 	if not bi.c.state.pending_cast.is_empty():
@@ -110,6 +118,12 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 				if bi.c.can_exit_table(n,bi.reach):
 					bi.available.append("exit")
 					break
+	if bi.available.has("move"):
+		bi.available.append("move_shortcuts")
+		for token in bi.c.state.treasures:
+			if token.on_ground():
+				bi.available.append("approach_treasure")
+				break
 	for enemy in bi.c.state.figures:
 		if BattleAction.legal(bi.c,"fight_hand",enemy.id) and not bi.available.has("fight_hand"):
 			bi.available.append("fight_hand")
@@ -146,6 +160,14 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 		bi.available.append("drop")
 		if f.second_treasure_id >= 0:
 			bi.available.append("drop_shrunk")
+	if f.in_play() and f.actions_left>0:
+		bi.available.append("check_threats")
+	if SoldierOrders.allowed(bi):
+		bi.available.append("orders_open")
+		if bi.orders.order_for(f)!="manual":
+			bi.available.append("orders_follow")
+			if SoldierDelegation.eligible(bi):
+				bi.available.append("orders_delegate")
 	if BattleAction.legal(bi.c,"end"):
 		bi.available.append("end")
 	if bi.is_layered():
@@ -164,9 +186,11 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 			bi.available.erase(key)
 	if not bi.item_options.is_empty():
 		bi.available.insert(maxi(0, bi.available.size() - (1 if bi.available.has("end") else 0)), "items")
+	bi.available.append("ruler_open")
+	bi.opportunities.update(bi)
 	if bi.available.is_empty():
 		bi.preview()
 		return
-	if not bi.available.has(bi.mode) or bi.mode in ["reload", "end", "items"]:
+	if not bi.available.has(bi.mode) or bi.mode in ["reload", "end", "items", "ruler_open"]:
 		bi.mode = bi.available[0] if bi.available[0] not in ["reload", "end"] else ""
 	bi.preview()

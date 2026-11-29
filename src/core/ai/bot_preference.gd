@@ -11,7 +11,7 @@ static func trait_value(f: Figure,axis: String) -> float:
 	return float(posmod(hash([identity,f.original_side,axis,"individual"]),1001))/1000.0
 
 static func profile(f: Figure) -> Dictionary:
-	return {"aggression":trait_value(f,"aggression"),"greed":trait_value(f,"greed"),"caution":trait_value(f,"caution"),"loyalty":trait_value(f,"loyalty"),"deliberation":trait_value(f,"deliberation")}
+	return {"aggression":trait_value(f,"aggression"),"greed":trait_value(f,"greed"),"caution":trait_value(f,"caution"),"loyalty":trait_value(f,"loyalty"),"deliberation":trait_value(f,"deliberation"),"opportunism":trait_value(f,"opportunism")}
 
 static func threat_appeal(f: Figure,t: Figure) -> float:
 	if f.side<0:
@@ -143,3 +143,54 @@ static func treasure_penalty(s: GameState,f: Figure,t: TreasureToken) -> float:
 		elif d<=2.5 and not other.spell_effects.has("plane_walk") and IllusionRules.visible_to(s.figures,f,other):
 			danger=maxf(danger,2.0 if BotTargets.can_harm(f,other,f.melee) else 5.0)
 	return competition*(0.35+0.65*trait_value(f,"loyalty"))+danger*trait_value(f,"caution")*(1.0-0.4*trait_value(f,"greed"))
+
+
+## Activation initiative is a soft tactical preference, not a new rule.
+## Keep the strong tendency to rescue carried loot and resolve contact,
+## but do not give all ranged figures unconditional priority.
+static func activation_score(s: GameState,f: Figure) -> float:
+	var aggression:=trait_value(f,"aggression")
+	var caution:=trait_value(f,"caution")
+	var greed:=trait_value(f,"greed")
+	var opportunism:=trait_value(f,"opportunism")
+	var engaged:=Contact.in_combat(s.figures,f)
+	var wounded:=f.health*2<=f.def.health
+	var score:=2.0
+	if f.treasure_id>=0 and not engaged:
+		score+=6.0+2.0*greed+float(wounded)*caution
+	elif engaged:
+		score+=3.5+2.0*aggression+float(wounded)*caution
+	elif f.ranged!=null and (not f.ranged.needs_reload or f.loaded):
+		score+=0.9+opportunism
+	# In urgent situations, an impatient individual may go first instead
+	# of always waiting for the same role or roster position.
+	score+=(0.5+1.4*opportunism)*variation(s,f,f.id,"activation_order")
+	return score
+
+
+## A caster can value their own survival differently from an equally
+## equipped companion. The policy never spends the last two Health.
+## Power remains preferred to Health, as in the original policy.
+static func casting_health_budget(f: Figure) -> int:
+	if f.side<0:
+		return mini(2,maxi(0,f.health-2))
+	var willingness:=roundi(lerpf(0.0,3.0,0.6*trait_value(f,"aggression")+0.4*(1.0-trait_value(f,"caution"))))
+	if f.health*2<=f.def.health and trait_value(f,"caution")>=0.65:
+		willingness=mini(willingness,1)
+	return mini(willingness,maxi(0,f.health-2))
+
+
+## Bounded multiplier for choosing recipients, not for spell effectiveness.
+static func support_appeal(f: Figure,t: Figure) -> float:
+	if f.side<0 or t.side!=f.side:
+		return 1.0
+	var loyalty:=trait_value(f,"loyalty")
+	if t==f:
+		return 0.85+0.35*trait_value(f,"caution")+0.20*(1.0-loyalty)
+	return 0.75+0.50*loyalty+0.15*float(t.treasure_id>=0)*trait_value(f,"greed")
+
+
+## Variation in potion use: a cautious model treats a substantial injury
+## earlier; reckless ones may save the item for a more serious wound.
+static func healing_threshold(f: Figure) -> int:
+	return 3 if f.side<0 else roundi(lerpf(5.0,2.0,trait_value(f,"caution")))

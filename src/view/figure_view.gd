@@ -5,6 +5,10 @@ extends Node3D
 const SIDE_COLORS := [Color(0.25, 0.5, 0.95), Color(0.9, 0.3, 0.25), Color(0.3, 0.8, 0.4), Color(0.9, 0.8, 0.3)]
 var figure_id := 0
 var _plate: Label3D
+var _tactical: Label3D
+var _locator: MeshInstance3D
+static var _locator_mesh: TorusMesh
+static var _locator_materials: Dictionary={}
 var _model: Node3D
 var _static: Node3D
 var _jointed: Array[MeshInstance3D] = []
@@ -132,6 +136,7 @@ func refresh(f: Figure,health_override: Variant=null) -> void:
 	var phantom := IllusionRules.phantom(f)
 	var transparent := f.spell_effects.has("invisibility") or phantom
 	var key := "%s:%d:%s:%s:%s:%s" % [f.def.id, f.side, f.melee.id if f.melee != null else "", f.ranged.id if f.ranged != null else "", transparent,SchoolArt.of_figure(f)]
+	key+=":%d:%s"%[f.appearance,VeteranDetails.signature(f)]
 	if key != _model_key or _model == null:
 		if _model != null:
 			remove_child(_model)
@@ -178,6 +183,25 @@ func refresh(f: Figure,health_override: Variant=null) -> void:
 		status += " · Magic only"
 	_plate.text = "%s%s%s\n%d/%d" % [f.label(), suffix, status, health, f.def.health]
 	_plate.modulate = Color(1, 1, 1) if health * 2 > f.def.health else Color(1, 0.6, 0.4)
+
+
+## Updated only at settled action boundaries, never during a bot worker.
+func set_tactical_status(info: Dictionary) -> void:
+	if info.is_empty():
+		if is_instance_valid(_tactical):
+			_tactical.hide()
+		return
+	if not is_instance_valid(_tactical):
+		_tactical=Label3D.new()
+		_tactical.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		_tactical.font_size=38
+		_tactical.pixel_size=0.008
+		_tactical.outline_size=9
+		add_child(_tactical)
+	_tactical.position.y=_height+0.96
+	_tactical.text=str(info["text"])
+	_tactical.modulate=info["color"]
+	_tactical.show()
 
 
 ## Standing figures draw the merged copy; moving, posing or active ones the joints.
@@ -289,7 +313,10 @@ func take_out() -> Tween:
 	_active=false
 	_moving=false
 	_plate.visible = false
+	if is_instance_valid(_tactical):
+		_tactical.hide()
 	_ring.visible = false
+	set_locator(0)
 	_health_fill.hide()
 	_health_track.hide()
 	_shield_ring.hide()
@@ -302,3 +329,34 @@ func take_out() -> Tween:
 
 func body_height() -> float:
 	return _height * 0.65
+
+
+## Low-cost through-terrain position cue, not a second miniature or a
+## claim of rules visibility. 0=off, 1=ready ally, 2=active ally.
+func set_locator(kind: int) -> void:
+	if kind==0:
+		if is_instance_valid(_locator):
+			_locator.hide()
+		return
+	if not is_instance_valid(_locator):
+		if _locator_mesh==null:
+			_locator_mesh=TorusMesh.new()
+			_locator_mesh.inner_radius=0.72
+			_locator_mesh.outer_radius=0.79
+			_locator_mesh.rings=24
+			_locator_mesh.ring_segments=5
+		_locator=MeshInstance3D.new()
+		_locator.mesh=_locator_mesh
+		_locator.position.y=0.18
+		_locator.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_locator)
+	if not _locator_materials.has(kind):
+		var m:=StandardMaterial3D.new()
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test=true
+		m.albedo_color=Color(1.0,0.84,0.38,0.92) if kind==2 else Color(0.36,0.85,0.95,0.64)
+		m.render_priority=2
+		_locator_materials[kind]=m
+	_locator.material_override=_locator_materials[kind]
+	_locator.show()

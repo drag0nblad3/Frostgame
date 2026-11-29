@@ -4,6 +4,16 @@ extends RefCounted
 
 
 static func tap(bi: BattleInput, screen: Vector2) -> bool:
+	if bi.mode=="opportunities":
+		return false
+	if bi.mode=="ruler":
+		bi.ruler.tap(bi,screen)
+		return false
+	if bi.mode=="group_draft":
+		bi.group_draft.tap(bi,screen)
+		return false
+	if context_attack(bi,screen) or context_collect(bi,screen):
+		return false
 	if bi.mode=="core_choice":
 		var options: Array=CoreScenarioChoice.pending(bi.c).get("options",[])
 		var best:=-1
@@ -211,6 +221,81 @@ static func tap(bi: BattleInput, screen: Vector2) -> bool:
 		bi.move_plan.choose(bi,at)
 		return false
 	return false
+
+
+## A tap on an enemy from the ordinary command bar opens a legal attack
+## preview. Never intercept an existing movement draft or a special choice.
+static func context_attack(bi: BattleInput,screen: Vector2) -> bool:
+	if bi.mode not in ["move",""] or bi.move_plan.destination!=null or bi.c.state.active()==null:
+		return false
+	if not bi.available.has("fight") and not bi.available.has("shoot"):
+		return false
+	var actor:=bi.c.state.active()
+	var target: Figure
+	var distance:=30.0
+	for f in bi.c.state.figures:
+		if f.side==actor.side or not f.in_play():
+			continue
+		if bi.is_layered() and not BattleFloorInput.visible(bi,f.surface_id):
+			continue
+		var point:=TableSpace.to_world(f.pos,f.elevation+0.75)
+		if bi.camera.is_position_behind(point):
+			continue
+		var d:=screen.distance_to(bi.camera.unproject_position(point))
+		if d<distance:
+			distance=d
+			target=f
+	if target==null:
+		return false
+	var options:=context_attack_options(bi,target.id)
+	if options.is_empty():
+		return false
+	if options.size()==1:
+		bi.mode=options[0]
+		bi.preview()
+		bi.plan_attack(target.id)
+	else:
+		bi.context_target=target.id
+		bi.mode="context_attack"
+		bi.available.assign(options)
+		bi.available.append("attack_cancel")
+		bi.preview()
+	return true
+
+
+static func context_attack_options(bi: BattleInput,id: int) -> Array[String]:
+	var options: Array[String]=[]
+	for key: String in ["fight","shoot"]:
+		if bi.available.has(key) and BattleAction.legal(bi.c,key,id):
+			options.append(key)
+	return options
+
+
+## Treasure selection is reversible until the explicit collect command.
+static func context_collect(bi: BattleInput,screen: Vector2) -> bool:
+	if bi.mode not in ["move",""] or bi.move_plan.destination!=null or not bi.available.has("collect"):
+		return false
+	var nearest: TreasureToken
+	var distance:=26.0
+	for token in bi.c.state.treasures:
+		if not BattleAction.legal(bi.c,"collect",token.id):
+			continue
+		if bi.is_layered() and not BattleFloorInput.visible(bi,bi.c._magic.treasure_magic.origin_surface(token)):
+			continue
+		var point:=bi.c._magic.treasure_magic.origin_world(token)
+		if bi.camera.is_position_behind(point):
+			continue
+		var d:=screen.distance_to(bi.camera.unproject_position(point))
+		if d<distance:
+			distance=d
+			nearest=token
+	if nearest==null:
+		return false
+	bi.context_treasure=nearest.id
+	bi.mode="context_collect"
+	bi.available.assign(["collect_confirm","attack_cancel"])
+	bi.preview()
+	return true
 
 
 static func _figure_at(bi: BattleInput, screen: Vector2) -> int:

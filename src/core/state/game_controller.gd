@@ -96,6 +96,16 @@ func activate(id: int) -> bool:
 	return BattleRecord.run(self,"activate",{"id":id},func() -> bool: return ControllerActivation.activate(self, id))
 
 
+## Preference edits are replayable but consume neither an action nor a roll.
+func set_standing_order(id: int,order: String) -> bool:
+	return BattleRecord.run(self,"standing_order",{"id":id,"order":order},func() -> bool:
+		var f:=state.active()
+		if f==null or f.id!=id or not f.in_play() or f.def.role!="soldier" or f.side<0 or awaiting_reaction() or not CampaignOrders.ORDERS.has(order):
+			return false
+		f.standing_order=order
+		return true)
+
+
 func can_move() -> bool:
 	var f := state.active()
 	return state.pending_gutter<0 and not awaiting_reaction() and state.pending_cast.is_empty() and f != null and f.in_play() and f.actions_left > 0 and (not RedKingMind.is_wizard(state,f) or f.moves_taken==0) and MoveRules.can_move(f, state.figures)
@@ -404,7 +414,7 @@ func awaiting_reaction() -> bool:
 	if state.push_winner < 0:
 		return false
 	var winner := state.figure(state.push_winner)
-	return winner != null and winner.side == state.reaction_side and state.current_side() != state.reaction_side
+	return winner != null and state.human_controls(winner.side) and state.current_side() != winner.side
 
 
 func answer_intercept(accept: bool) -> bool:

@@ -75,6 +75,11 @@ func _inspect(index: int) -> void:
 	if e["key"]=="enchant_ammo":
 		WorkshopUI.label(_detail,"This variant enchants ammunition rather than the weapon itself.",24)
 	SpellReference.append_details(_detail,str(e["id"]))
+	var known: Array=[]
+	for entry in _entries:
+		if entry["known"] and not known.has(entry["id"]):
+			known.append(entry["id"])
+	SpellSynergy.append(_detail,str(e["id"]),known,SpellReference.catalog())
 	action.disabled=not e["legal"]
 
 

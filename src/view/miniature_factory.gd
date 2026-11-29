@@ -23,7 +23,9 @@ static func baked_path(f: Figure,faction: Color,school_override: String="",detai
 
 static func create(f: Figure, faction: Color, school_override: String = "", detail_override: int = -1) -> Node3D:
 	var baked := BakedVisuals.load_scene(baked_path(f,faction,school_override,detail_override))
-	return baked if baked!=null else create_procedural(f,faction,school_override,detail_override)
+	var model:=baked if baked!=null else create_procedural(f,faction,school_override,detail_override)
+	VeteranDetails.decorate(model,f)
+	return model
 
 
 static func create_procedural(f: Figure, faction: Color, school_override: String = "", detail_override: int = -1) -> Node3D:

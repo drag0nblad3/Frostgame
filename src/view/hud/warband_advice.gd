@@ -149,8 +149,8 @@ static func spell(draft: WarbandDraft,id: String) -> String:
 	var info: Dictionary=draft.catalog[id]
 	var tn := draft.casting_number(id)
 	var base := int(info["number"])
-	var chance := clampi(21-tn,0,20)*5
-	var apprentice := clampi(19-tn,0,20)*5
+	var chance := SpellReference.chance(id,tn,0)
+	var apprentice := SpellReference.chance(id,tn,-2)
 	var description := SpellReference.text(id)
 	var result := "%s\n%s\nBase TN %d + school %d = %d\nUnmodified cast: %d%% wizard · %d%% apprentice\n\n%s"%[info["name"],ActionArt.spell_details(info,tn),base,tn-base,tn,chance,apprentice,description]
 	if Rituals.BEFORE.has(id) or Rituals.AFTER.has(id):

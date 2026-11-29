@@ -6,6 +6,8 @@ signal step_pressed
 signal auto_toggled(on: bool)
 signal watch_toggled(on: bool)
 signal new_game_pressed
+signal hotseat_requested
+signal hotseat_resume_requested
 signal roster_pressed
 signal campaign_pressed
 signal save_battle_pressed
@@ -13,12 +15,15 @@ signal resume_battle_pressed
 signal resume_expedition_pressed
 signal scenario_selected(id: String)
 signal journal_requested
+signal latest_action_requested
 signal briefing_pressed
 signal inspect_pressed
 signal guide_pressed
 signal atmosphere_toggled
 signal graphics_requested
 signal camera_requested(mode: int)
+signal tactical_labels_toggled
+signal headlines_toggled
 signal presentation_changed(speed: float,cinematic: bool)
 signal title_requested
 signal training_requested
@@ -63,8 +68,8 @@ var _context_tip: Label
 var _tips_enabled := true
 var _pace := 0
 var _cinematic := false
-const PACE_NAMES := ["Normal","Fast","Cinematic"]
-const PACE_SPEEDS := [0.8,1.6,0.55]
+const PACE_NAMES := ["Normal","Fast","Cinematic","Adaptive"]
+const PACE_SPEEDS := [0.8,1.6,0.55,0.8]
 var _training_panel: VBoxContainer
 var _training_text: Label
 var _training_next_button: Button
@@ -346,6 +351,15 @@ func set_floors(layout: FloorLayout,selected: String="") -> void:
 	_floor_choice.select(selected_index)
 
 
+func select_floor_value(id: String) -> void:
+	for i in _floor_choice.item_count:
+		if str(_floor_choice.get_item_metadata(i))==id:
+			_floor_choice.select(i)
+			return
+	if _floor_choice.item_count>0:
+		_floor_choice.select(0)
+
+
 func set_active_summary(f: Figure) -> void:
 	_summary.visible=f!=null
 	_summary.text=active_summary(f)
@@ -391,6 +405,15 @@ func set_actions(available: Array[String], mode: String, hint: String) -> void:
 				_action_row.move_child(_buttons[available[i]],i)
 		_action_scroll.scroll_vertical=0
 		call_deferred("_fit_actions")
+
+
+## Reuse the existing optional tips label, rather than adding another HUD row.
+func set_opportunity_hint(value: String) -> void:
+	if value.is_empty():
+		return
+	var prefix:="Opportunity: "+value+". Open Opportunities to review."
+	_context_tip.text=prefix+("\n"+_context_tip.text if not _context_tip.text.is_empty() else "")
+	_context_tip.visible=_tips_enabled
 
 
 func blocks_tap(at: Vector2) -> bool:
@@ -477,6 +500,14 @@ func _menu_action(id: int) -> void:
 		16: journal_requested.emit()
 		19: resume_expedition_pressed.emit()
 		20: camera_requested.emit(3)
+		21: tactical_labels_toggled.emit()
+		22: latest_action_requested.emit()
+		23: headlines_toggled.emit()
+		24: hotseat_requested.emit()
+		25: hotseat_resume_requested.emit()
+		26: camera_requested.emit(4)
+		27: camera_requested.emit(5)
+		28: camera_requested.emit(6)
 		17:
 			_pace=(_pace+1)%PACE_NAMES.size()
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
@@ -485,13 +516,13 @@ func _menu_action(id: int) -> void:
 			presentation_changed.emit(PACE_SPEEDS[_pace],_cinematic)
 
 
-func _open_journal(timeline: Array[Dictionary]=[],frames: Array[Dictionary]=[]) -> void:
+func _open_journal(timeline: Array[Dictionary]=[],frames: Array[Dictionary]=[],latest_action: bool=false) -> void:
 	if ModalInput.blocked():
 		return
 	if _journal==null:
 		_journal=BattleJournal.new()
 		add_child(_journal)
-	_journal.open(_history,timeline,frames)
+	_journal.open(_history,timeline,frames,latest_action)
 
 
 func select_scenario(id: String) -> void:

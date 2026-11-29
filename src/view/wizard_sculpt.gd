@@ -12,7 +12,7 @@ const BONE := Color("c6b99b")
 
 static func identity(f: Figure) -> int:
 	# Persist across campaign deployments and reloads; never use battle RNG.
-	return (f.campaign_id if f.campaign_id>=0 else f.id)+17*maxi(0,f.original_side)
+	return (f.appearance if f.appearance>=0 else (f.campaign_id if f.campaign_id>=0 else f.id))+17*maxi(0,f.original_side)
 
 
 static func cloth(f: Figure) -> Color:
