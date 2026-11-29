@@ -53,6 +53,8 @@ var stat: OptionButton
 var upgrade: Button
 var recruit: OptionButton
 var hire_button: Button
+var _recruit_compare: OptionButton
+var _recruit_detail: Label
 var members: OptionButton
 var dismiss_button: Button
 var treat_button: Button
@@ -143,6 +145,17 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 			recruit.add_item(db.get_def(id).name)
 			recruit.set_item_metadata(recruit.item_count - 1, id)
 	col.add_child(recruit)
+	_recruit_compare=OptionButton.new()
+	_recruit_compare.add_item("Compare: none")
+	_recruit_compare.set_item_metadata(0,"")
+	for i in recruit.item_count:
+		_recruit_compare.add_item("Compare: "+recruit.get_item_text(i))
+		_recruit_compare.set_item_metadata(i+1,recruit.get_item_metadata(i))
+	col.add_child(_recruit_compare)
+	_recruit_detail=_info_label()
+	col.add_child(_recruit_detail)
+	recruit.item_selected.connect(func(_i: int) -> void: _refresh_recruit())
+	_recruit_compare.item_selected.connect(func(_i: int) -> void: _refresh_recruit())
 	hire_button = _command(col, "Recruit", func() -> void:
 		if campaign.hire(str(recruit.get_selected_metadata()), db):
 			changed())
@@ -174,7 +187,7 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 	learn_button = _command(col, "Learn grimoire spell (100 XP)", func() -> void:
 		if grimoire.item_count > 0 and campaign.learn_grimoire(int(grimoire.get_selected_metadata()), db):
 			changed())
-	controls.assign([stat, upgrade, recruit, hire_button, members, dismiss_button, treat_button, niggle, niggle_button, base_choice, base_button, grimoire, learn_button])
+	controls.assign([stat, upgrade, recruit, _recruit_compare, _recruit_detail, hire_button, members, dismiss_button, treat_button, niggle, niggle_button, base_choice, base_button, grimoire, learn_button])
 	inventory = InventoryPanel.new()
 	col.add_child(inventory)
 	inventory.setup(campaign, db, changed)
@@ -453,6 +466,18 @@ func refresh(in_battle: bool) -> void:
 		if not recruit.is_item_disabled(i):
 			hire_button.disabled=false
 			break
+	_refresh_recruit()
+
+
+func _refresh_recruit() -> void:
+	if recruit.selected<0 or campaign.data.is_empty():
+		_recruit_detail.text=""
+		hire_button.disabled=true
+		return
+	var id:=str(recruit.get_selected_metadata())
+	var compare:=str(_recruit_compare.get_selected_metadata()) if _recruit_compare.selected>=0 else ""
+	_recruit_detail.text=CampaignComparison.recruit_text(campaign,db,id,compare)
+	hire_button.disabled=not campaign.can_hire(id,db)
 
 
 func changed() -> void:
@@ -528,7 +553,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[0].move_child(_briefing,2)
 	_sections[0].move_child(_depart_status,3)
 	_sections[0].move_child(begin,4)
-	_move_controls(1,[spells,improve,stat,upgrade,recruit,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
+	_move_controls(1,[spells,improve,stat,upgrade,recruit,_recruit_compare,_recruit_detail,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
 	_move_controls(2,[inventory])
 	_move_controls(3,[rituals])
 	_move_controls(4,[base_choice,base_button,base_upgrades])
