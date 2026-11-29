@@ -71,7 +71,7 @@ static func _move_authorized(c: GameController, f: Figure, path: PackedVector2Ar
 	if not f.in_play() or (cape and not GearActions.use_cape(c,f)):
 		return
 	var intercept := c._displacement.intercept(f, path, ignored) if c.state.forced_combat else {}
-	if not intercept.is_empty() and int(intercept["guard"].side) == c.state.reaction_side:
+	if not intercept.is_empty() and c.state.human_controls(int(intercept["guard"].side)):
 		c.state.pending_intercept = {"mover": f.id, "path": path, "cost": cost, "ignored": ignored, "choice": intercept}
 		c.emit("intercept_offer", {"id": intercept["guard"].id, "target": f.id})
 		return
@@ -101,7 +101,7 @@ static func stay_in_combat(c: GameController) -> bool:
 		c.state.push_loser=old
 		c.state.push_tie_second=false
 		var other := c.state.figure(c.state.push_winner)
-		if other!=null and other.side!=c.state.reaction_side:
+		if other!=null and not c.state.human_controls(other.side):
 			c._auto_tie_withdraw()
 		return true
 	c._displacement.clear()
