@@ -248,3 +248,28 @@ static func fitted_pose(points: PackedVector3Array,area: Rect2,viewport: Rect2,f
 	center-=right*shift.x*fit*horizontal
 	center+=up*shift.y*fit*vertical
 	return {"position":center,"distance":fit,"pitch":incline}
+
+
+## Manual focus uses the same phone-safe rectangle as cinematic framing.
+func focus_in_area(at: Vector3,area: Rect2,height: float=1.8) -> void:
+	manual_camera()
+	var points:=PackedVector3Array([at,at+Vector3.UP*height])
+	present_pose(fitted_pose(points,area,get_viewport().get_visible_rect(),camera.fov,yaw,deg_to_rad(52.0),min_distance,max_distance))
+
+
+## The board corners define the fit, independently of the current orbit.
+func frame_board_in_area(size: Vector2,area: Rect2,overhead: bool=false) -> void:
+	manual_camera()
+	yaw=PI
+	var incline:=deg_to_rad(87.0 if overhead else 55.0)
+	var points:=PackedVector3Array([Vector3.ZERO,Vector3(size.x,0,0),Vector3(0,0,size.y),Vector3(size.x,0,size.y),Vector3(size.x*0.5,5.0,size.y*0.5)])
+	# A narrow landscape play area needs more distance than a full viewport.
+	var pose:=fitted_pose(points,area,get_viewport().get_visible_rect(),camera.fov,yaw,incline,min_distance,240.0)
+	max_distance=maxf(80.0,float(pose["distance"]))
+	present_pose(pose)
+
+
+func quarter_turn(direction: int) -> void:
+	manual_camera()
+	yaw=wrapf(yaw+signf(float(direction))*PI*0.5,-PI,PI)
+	_apply()
