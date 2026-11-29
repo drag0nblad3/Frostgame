@@ -1,0 +1,31 @@
+# Experience-first roadmap
+
+Preserve standard Frostgrave rules, use the same controllers and floor-aware legality for every board, and never automate spending limited resources or skip a random outcome. Prioritize reducing friction on Android and rewarding tactical decisions. All estimates and prioritization are development choices, not rule changes. No APK builds without an explicit request.
+
+## 1 — Tactical control and decision clarity
+- Initial implementation in this branch: tap eligible enemies or collectable treasure from ordinary movement mode to preview an action; camera-only cycling through eligible figures; one-button approach toward visible treasure using existing legal movement candidates.
+- Next: precise opposed-roll odds, damage distributions and spell success estimates using the actual rule modifiers, with uncertainty for reactive gear and random targets. Spellbook already estimates casting odds.
+- Expand movement shortcuts to extraction, cover and engagement. Add visibility from proposed destinations, threat overlays and a persistent ghost/start marker. Respect hidden information, elevation, and existing move/undo/confirm.
+- Combined move + action plans and group movement drafts; validate at execution, stop on new information, dice, reactions or invalidation.
+- Optional per-soldier standing orders (escort, retrieve/extract treasure, guard, engage, cover), distinct from soldier type. Reuse bot controller on isolated state, validate and stop for player decisions.
+- Smart prompts including minimum useful empowerment/resistance, without automatic consumption of health or items.
+
+## 2 — Readability and pacing
+- Extend existing overhead camera, cutaway and floor filtering to show useful outlines and ghosted floors, climbing links and persistent status/activation indicators; add free ruler.
+- Improve objective tracker and existing event journal/replay with quick last-action access.
+- Extend current normal/fast/cinematic settings with event-sensitive pacing. Add contextual narration and atmospheric effects within mobile graphics budgets.
+- Continue expressive non-optimal AI behavior with independent character tendencies rather than fixed personality by soldier type.
+
+## 3 — Persistent campaigns
+- Compare equipment and recruits; contextual spell synergies and linked field guide; guided post-battle sequence, roster presets and safe resumable autosaves (avoid blocking disk I/O or excessive replay serialization).
+- Soldier names, appearances, scars, nicknames and statistics; campaign chronicles.
+- Recurring AI rival warbands with persistent injuries, treasure and advancement; use ordinary rules and keep it optional.
+- Visual evolving headquarters, campaign city map with discovered locations, and illustrated artifact/creature/spell collection.
+
+## 4 — Additional modes
+- Training sandbox, authored tactical challenges, local hotseat multiplayer with correct human reaction ownership and turn handoff.
+
+Excluded at user's request: custom campaign mode, scenario editor, physical dice presentation.
+
+## Verification
+Test flat and layered battles, pending reaction and group choices, floor filtering, movement performance on the quarter-inch lattice, save migration, no extra RNG use in previews, Android input/visibility, and rule fidelity. Use existing CI and device testing before merging changes.
