@@ -54,7 +54,7 @@ static func plain(value: Variant) -> bool:
 	return true
 
 
-static func capture(c: GameController, meta: Dictionary = {}) -> Dictionary:
+static func capture(c: GameController, meta: Dictionary = {},include_history: bool=true) -> Dictionary:
 	if not can_save(c):
 		return {}
 	var s := c.state
@@ -65,10 +65,11 @@ static func capture(c: GameController, meta: Dictionary = {}) -> Dictionary:
 		out["figures"].append(BattleSnapshotParts.figure_data(figure))
 	for token in s.treasures:
 		out["treasures"].append(pack(token, TOKEN))
-	out["history"]=BattleRecord.pack(c.history)
-	out["commands"]=c.command_history.duplicate(true)
-	out["replay_frames"]=c.replay_frames.duplicate(true)
-	out["history_count"]=c.history.size()
+	if include_history:
+		out["history"]=BattleRecord.pack(c.history)
+		out["commands"]=c.command_history.duplicate(true)
+		out["replay_frames"]=c.replay_frames.duplicate(true)
+		out["history_count"]=c.history.size()
 	return out if plain(out) else {}
 
 

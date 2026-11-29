@@ -24,30 +24,17 @@ static func try_move(c: GameController,f: Figure,grid: LayeredGrid) -> bool:
 		return false
 	_count(grid,"directed_attempts",1)
 	var allowance:=MoveRules.allowance(f)
-	var budget:=roundi(lerpf(72.0,144.0,BotPreference.trait_value(f,"deliberation")))
+	var budget:=route_budget(f)
 	for goal: Dictionary in goals:
 		var target: Vector3i=goal["node"]
 		var kind:=str(goal["kind"])
-		var guide:=LayeredPlanningEdges.portal_guide(s.board,l.point(target))
-		var rank:=func(n: Vector3i) -> float:
-			if kind=="exit":
-				return MagicBot._leap_exit_distance(goal["segments"],l.world(n))
-			return float(guide.call(l.point(n))) if BoardTopology.linked(s.board) else l.coarse_distance(n,target)
-		var evaluate:=func(n: Vector3i) -> float:
-			if kind=="exit":
-				return 0.0 if LayeredLoot.is_exit(s,l,n,f.side) and not grid.stops(n) else INF
-			if kind=="loot":
-				var token: TreasureToken=goal["token"]
-				return 0.0 if l.surface_id(n)==token.surface_id and l.point(n).distance_to(token.pos)<=0.8 else INF
-			var enemy: Figure=goal["enemy"]
-			return 0.0 if Contact.touches_position(enemy,l.point(n),l.height(n),l.surface_id(n)) else INF
-		var heuristic:=func(n: Vector3i) -> float:
-			if kind=="exit" and BoardTopology.linked(s.board):
-				return 0.0
-			return maxf(0.0,float(rank.call(n))-(0.8 if kind=="loot" else Contact.CONTACT if kind=="enemy" else 0.0))
+		var callbacks:=route_callbacks(c,f,grid,goal)
+		var rank: Callable=callbacks["rank"]
+		var evaluate: Callable=callbacks["evaluate"]
+		var heuristic: Callable=callbacks["heuristic"]
 		# Flyers use the same strategic target but validate only a small
 		# ranked sample of air routes, before considering ordinary walking.
-		var route:=LayeredCombatRoute.search_goal(grid,start,heuristic,evaluate,false,100.0,budget,true)
+		var route:=BotRouteMemo.route(c,f,grid,start,goal,heuristic,evaluate,budget)
 		_count(grid,"directed_expanded",int(route.get("expanded",0)))
 		var reach:=prefix(grid,start,route.get("path",[]),allowance,rank,evaluate)
 		if f.def.traits.has("flying"):
@@ -79,6 +66,37 @@ static func try_move(c: GameController,f: Figure,grid: LayeredGrid) -> bool:
 	_count(grid,"directed_fallbacks",1)
 	return false
 
+
+
+static func route_budget(f: Figure) -> int:
+	return roundi(lerpf(72.0,144.0,BotPreference.trait_value(f,"deliberation")))
+
+
+## Identical pure callbacks for the live and speculative search. They close
+## over only the supplied controller (an isolated clone on the planner).
+static func route_callbacks(c: GameController,f: Figure,grid: LayeredGrid,goal: Dictionary) -> Dictionary:
+	var s:=c.state
+	var l:=grid.layout
+	var target: Vector3i=goal["node"]
+	var kind:=str(goal["kind"])
+	var guide:=LayeredPlanningEdges.portal_guide(s.board,l.point(target))
+	var rank:=func(n: Vector3i) -> float:
+		if kind=="exit":
+			return MagicBot._leap_exit_distance(goal["segments"],l.world(n))
+		return float(guide.call(l.point(n))) if BoardTopology.linked(s.board) else l.coarse_distance(n,target)
+	var evaluate:=func(n: Vector3i) -> float:
+		if kind=="exit":
+			return 0.0 if LayeredLoot.is_exit(s,l,n,f.side) and not grid.stops(n) else INF
+		if kind=="loot":
+			var token: TreasureToken=goal["token"]
+			return 0.0 if l.surface_id(n)==token.surface_id and l.point(n).distance_to(token.pos)<=0.8 else INF
+		var enemy: Figure=goal["enemy"]
+		return 0.0 if Contact.touches_position(enemy,l.point(n),l.height(n),l.surface_id(n)) else INF
+	var heuristic:=func(n: Vector3i) -> float:
+		if kind=="exit" and BoardTopology.linked(s.board):
+			return 0.0
+		return maxf(0.0,float(rank.call(n))-(0.8 if kind=="loot" else Contact.CONTACT if kind=="enemy" else 0.0))
+	return {"rank":rank,"evaluate":evaluate,"heuristic":heuristic}
 
 static func _strategic_distance(board: Board,l: FloorLayout,a: Vector3i,b: Vector3i) -> float:
 	if BoardTopology.linked(board):
