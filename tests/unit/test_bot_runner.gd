@@ -61,3 +61,99 @@ func test_finished_runner_releases_battle() -> void:
 		c=null
 		check(reference.get_ref()==null,"finished runner must not retain its battle")
 		runner.finish()
+
+
+func _planning_fixture() -> GameController:
+	var b:=make_board([],Vector2(16,16))
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,16,16],"level":0}]}
+	var f:=fig("knight",0,Vector2(3,5))
+	var enemy:=fig("thug",1,Vector2(12,5))
+	f.surface_id="street"
+	enemy.surface_id="street"
+	var c:=make_game(b,[f,enemy],Dice.new(22))
+	c.state.creature_db=db()
+	c.state.content_profile=db().content_profile
+	c.state.order.assign([0,1])
+	c.state.phase=Phase.of_figure(f)
+	return c
+
+
+func test_speculative_worker_isolated_and_exact_memo_parity() -> void:
+	var c:=_planning_fixture()
+	var f:=c.state.figure(1)
+	var original:=BattleSnapshot.capture(c)
+	var job:=BotLookaheadJob.new()
+	job.snapshot=BattleSnapshot.capture(c,{},false)
+	job.db=c.state.creature_db
+	job.figure_id=f.id
+	RuleHooks._install()
+	var task:=WorkerThreadPool.add_task(job.run,false)
+	WorkerThreadPool.wait_for_task_completion(task)
+	check_eq(BattleSnapshot.capture(c),original,"planning never changes live state or RNG")
+	check(not job.result.is_empty(),"prediction produced")
+	if job.result.is_empty():
+		return
+	check(BattleSnapshot.plain(job.result),"no shared figure or terrain objects")
+	check_eq(job.result["context"],BotRouteMemo.context(c))
+	var l:=c.state.board.floor_geometry()
+	var start:=l.node(f.surface_id,f.pos)
+	var goals:=BotTacticalRoute.strategic_goals(c,f,l,start)
+	check(not goals.is_empty())
+	if goals.is_empty():
+		return
+	var goal: Dictionary=goals[0]
+	var budget:=BotTacticalRoute.route_budget(f)
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	grid.ai_work={"remaining":budget}
+	var callbacks:=BotTacticalRoute.route_callbacks(c,f,grid,goal)
+	var direct:=BotRouteMemo.route(c,f,grid,start,goal,callbacks["heuristic"],callbacks["evaluate"],budget)
+	var remaining:=grid.ai_work["remaining"]
+	c.ai_route_hints=job.result
+	grid=LayeredGrid.new(l,f,c.state.figures)
+	grid.ai_work={"remaining":budget}
+	callbacks=BotTacticalRoute.route_callbacks(c,f,grid,goal)
+	var cached:=BotRouteMemo.route(c,f,grid,start,goal,callbacks["heuristic"],callbacks["evaluate"],budget)
+	check_eq(cached,direct)
+	check_eq(grid.ai_work["remaining"],remaining)
+	check_eq(grid.ai_work.get("speculative_hits",0),1)
+	# Moving an occupant invalidates the dynamic plan, including its
+	# target ranking, but the immutable terrain description stays valid.
+	c.state.figure(2).pos=Vector2(11,6)
+	grid=LayeredGrid.new(l,f,c.state.figures)
+	grid.ai_work={"remaining":budget}
+	goal=BotTacticalRoute.strategic_goals(c,f,l,start)[0]
+	callbacks=BotTacticalRoute.route_callbacks(c,f,grid,goal)
+	BotRouteMemo.route(c,f,grid,start,goal,callbacks["heuristic"],callbacks["evaluate"],budget)
+	check_eq(grid.ai_work.get("speculative_hits",0),0)
+	check_eq(grid.ai_work.get("speculative_misses",0),1)
+	check_eq(job.result["context"]["board"],BattleSnapshotParts.board_data(c.state.board))
+	c.ai_route_hints={}
+
+
+func test_lookahead_handoff_and_terrain_invalidation() -> void:
+	var c:=_planning_fixture()
+	var planner:=BotLookahead.new()
+	planner.enabled=true
+	check_eq(BotLookahead.predict(c,0).id,2)
+	planner.prefetch(c,-2)
+	check(planner._task>=0)
+	if planner._task<0:
+		return
+	while not WorkerThreadPool.is_task_completed(planner._task):
+		OS.delay_usec(200)
+	planner.install(c)
+	check_eq(planner.installed,1)
+	check(not c.ai_route_hints.is_empty())
+	c.ai_route_hints={}
+	c.emit("test_change",{})
+	planner.prefetch(c,-2)
+	if planner._task>=0:
+		while not WorkerThreadPool.is_task_completed(planner._task):
+			OS.delay_usec(200)
+	c.state.board.set_boundaries([{"a":Vector2(8,0),"b":Vector2(8,16),"movement":true}])
+	planner.install(c)
+	check(c.ai_route_hints.is_empty())
+	check(planner.discarded>0)
+	planner.finish()
+	check_eq(planner._task,-1)
+	check(planner._job==null)

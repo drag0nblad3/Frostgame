@@ -10,6 +10,11 @@ func _init() -> void:
 	var id := args[0] if args.size() > 0 else "treasure_skirmish"
 	var seed_value := int(args[1]) if args.size() > 1 else 17
 	var roster:=args[2] if args.size()>2 else "authored"
+	var speculate:=args.size()>3 and args[3]=="lookahead"
+	var lookahead:=BotLookahead.new()
+	lookahead.enabled=speculate
+	var prefetch_ms:=0.0
+	var handoff_ms:=0.0
 	var profile := ContentProfile.new()
 	if id.begins_with("red_king_"):
 		profile=ContentProfile.new(["red_king"])
@@ -61,8 +66,19 @@ func _init() -> void:
 		c.ai_profile.clear()
 		var open_before:=MoveGrid.evaluations+LayeredGrid.evaluations
 		var edges_before:=LayeredGrid.edge_evaluations
+		if speculate:
+			var setup_started:=Time.get_ticks_usec()
+			lookahead.prefetch(c,-2)
+			prefetch_ms+=float(Time.get_ticks_usec()-setup_started)/1000.0
+			# Controlled animation window: measure remaining latency, never
+			# force a wait for the prediction itself.
+			OS.delay_msec(300)
+			var handoff_started:=Time.get_ticks_usec()
+			lookahead.install(c)
+			handoff_ms+=float(Time.get_ticks_usec()-handoff_started)/1000.0
 		var started:=Time.get_ticks_usec()
 		var ok:=Bot.play_activation(c)
+		c.ai_route_hints={}
 		var ms:=float(Time.get_ticks_usec()-started)/1000.0
 		samples.append(ms)
 		_observe_behavior(c.history.slice(event_start),behavior,previous_moves)
@@ -104,6 +120,8 @@ func _init() -> void:
 		total+=ms
 	samples.sort()
 	var performance: Dictionary={"mean_ms":total/maxf(1.0,samples.size()),"p95_ms":samples[mini(samples.size()-1,ceili(samples.size()*0.95)-1)] if not samples.is_empty() else 0.0,"max_ms":peak,"open_checks":MoveGrid.evaluations+LayeredGrid.evaluations-open_start,"edge_checks":LayeredGrid.edge_evaluations-edge_start,"slowest":slowest,"stage_total_usec":profile_totals,"planning_counts":count_totals}
+	lookahead.finish()
+	print("LOOKAHEAD_RESULT|",JSON.stringify({"enabled":speculate,"completed":lookahead.completed,"installed":lookahead.installed,"discarded":lookahead.discarded,"snapshot_ms":prefetch_ms,"handoff_ms":handoff_ms,"animation_window_ms":300 if speculate else 0,"rng":str(c.dice._rng.state),"history_hash":BattleRecord.pack(c.history).hash(),"commands_hash":c.command_history.hash(),"state_hash":BattleSnapshot.pack(s,BattleSnapshot.STATE).hash(),"planning_counts":count_totals}))
 	print("SCENARIO_PERFORMANCE|",JSON.stringify({"id":id,"seed":seed_value,"activations":activations,"roster":roster,"behavior":behavior,"performance":performance}))
 	print("SCENARIO_RESULT|", JSON.stringify({"id": id, "seed": seed_value, "turn": s.turn, "activations": activations, "winner": s.winner, "scores": scores, "events": counts, "elapsed_ms": elapsed, "roster":roster,"behavior":behavior,"performance":performance, "errors": errors}))
 	for msg in errors:
