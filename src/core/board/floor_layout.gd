@@ -483,13 +483,31 @@ func ray_volumes(a: Vector3,b: Vector3) -> Array:
 
 ## Only value-only geometry caches cross the speculative thread boundary.
 ## Caller has already compared the full authored/dynamic board description.
+const LOOKAHEAD_FINE_LIMIT:=8192
+
+
 func export_coarse_cache() -> Dictionary:
-	return {"edges":_horizontal_edges.duplicate(true),"fields":_horizontal_fields.duplicate(true),"order":_horizontal_order.duplicate()}
+	return {"edges":_horizontal_edges.duplicate(true),"fields":_horizontal_fields.duplicate(true),"order":_horizontal_order.duplicate(),"standing":_bounded_geometry(_standing),"midpoints":_bounded_geometry(_midpoints),"walking":_bounded_geometry(_walk_neighbors)}
+
+
+## Bound the handoff size even on large multilayer boards. Values are only
+## bools and typed arrays of node coordinates; no mutable geometry objects.
+func _bounded_geometry(source: Dictionary) -> Dictionary:
+	if source.size()<=LOOKAHEAD_FINE_LIMIT:
+		return source.duplicate(true)
+	var out: Dictionary={}
+	var keys:=source.keys()
+	for i in range(keys.size()-LOOKAHEAD_FINE_LIMIT,keys.size()):
+		out[keys[i]]=source[keys[i]]
+	return out
 
 
 func import_coarse_cache(cache: Dictionary) -> void:
 	if cache.is_empty():
 		return
+	_standing.merge(cache.get("standing",{}),false)
+	_midpoints.merge(cache.get("midpoints",{}),false)
+	_walk_neighbors.merge(cache.get("walking",{}),false)
 	for node: Vector3i in cache["edges"]:
 		if not _horizontal_edges.has(node):
 			_horizontal_edges[node]=cache["edges"][node]

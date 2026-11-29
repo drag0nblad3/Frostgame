@@ -31,8 +31,9 @@ func run() -> void:
 		grid.ai_work={"remaining":budget}
 		var callbacks:=BotTacticalRoute.route_callbacks(c,f,grid,goal)
 		var route:=LayeredCombatRoute.search_goal(grid,start,callbacks["heuristic"],callbacks["evaluate"],false,100.0,budget,true)
-		if not route.is_empty():
-			routes.append({"key":BotRouteMemo.goal_key(goal),"start":start,"units":budget-int(grid.ai_work["remaining"]),"route":route})
+		# A completed unsuccessful search is also a deterministic result.
+		# Caching it avoids repeating the same expensive dead end.
+		routes.append({"key":BotRouteMemo.goal_key(goal),"start":start,"units":budget-int(grid.ai_work["remaining"]),"route":route})
 	result={"figure":figure_id,"budget":budget,"context":context,"routes":routes}
 	# For a ranged unit, precompute a complete small walking field and
 	# firing shortlist when possible. Never publish a truncated field as

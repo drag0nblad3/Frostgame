@@ -157,3 +157,22 @@ func test_lookahead_handoff_and_terrain_invalidation() -> void:
 	planner.finish()
 	check_eq(planner._task,-1)
 	check(planner._job==null)
+
+
+func test_static_fine_cache_handoff_matches_fresh_geometry() -> void:
+	var c:=_planning_fixture()
+	var fresh:=c.state.board.floor_geometry()
+	var copy:=BattleSnapshotParts.make_board(BattleSnapshotParts.board_data(c.state.board)).floor_geometry()
+	var start:=copy.node("street",Vector2(3,5))
+	var neighbors:=copy.walk_neighbors(start)
+	var cache:=copy.export_coarse_cache()
+	check(not cache["walking"].is_empty())
+	check(BattleSnapshot.plain(cache))
+	fresh.import_coarse_cache(cache)
+	check_eq(fresh.walk_neighbors(start),neighbors)
+	for next in neighbors:
+		check_eq(fresh.standable(next),copy.standable(next))
+		check_eq(fresh.neighbor_clear(start,next),copy.neighbor_clear(start,next))
+	# Static geometry must remain useful after a figure moves.
+	c.state.figure(2).pos=Vector2(8,5)
+	check_eq(fresh.walk_neighbors(start),neighbors)

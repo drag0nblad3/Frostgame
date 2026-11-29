@@ -5,6 +5,9 @@ extends RefCounted
 var enabled:=OS.get_processor_count()>2
 var _task:=-1
 var _job: BotLookaheadJob
+## A small completed-plan buffer; current and following predictions can
+## coexist. No more than one planner task is ever running.
+const READY_LIMIT:=2
 var _ready: Dictionary={}
 var _last_request: Array=[]
 var completed:=0
@@ -66,9 +69,14 @@ func _poll() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task=-1
 	if not _job.result.is_empty():
-		if not _ready.is_empty():
+		var id:=int(_job.result["figure"])
+		if _ready.has(id):
 			discarded+=1
-		_ready=_job.result
+			_ready.erase(id)
+		elif _ready.size()>=READY_LIMIT:
+			_ready.erase(_ready.keys()[0])
+			discarded+=1
+		_ready[id]=_job.result
 		completed+=1
 		last_ms=_job.elapsed_ms
 	_job=null
@@ -82,21 +90,28 @@ func install(c: GameController) -> void:
 	if _ready.is_empty():
 		return
 	var board_data:=BattleSnapshotParts.board_data(c.state.board)
-	if board_data!=_ready["context"]["board"]:
-		discarded+=1
-		_ready={}
-		return
-	c.state.board.floor_geometry().import_coarse_cache(_ready["coarse"])
 	var f:=c.state.active()
 	if f==null:
 		f=Bot._pick(c)
-	if f!=null and f.id==int(_ready["figure"]):
-		c.ai_route_hints=_ready
-		installed+=1
-		_ready={}
-	elif f==null or c.state.figure(int(_ready["figure"]))==null or not c.state.figure(int(_ready["figure"])).in_play():
-		discarded+=1
-		_ready={}
+	for id: int in _ready.keys():
+		var memo: Dictionary=_ready[id]
+		if board_data!=memo["context"]["board"]:
+			discarded+=1
+			_ready.erase(id)
+			continue
+		# Import once, even if the predicted figure is not selected now.
+		# This retains static work from an otherwise stale tactical plan.
+		if memo.has("coarse"):
+			c.state.board.floor_geometry().import_coarse_cache(memo["coarse"])
+			memo.erase("coarse")
+		var predicted:=c.state.figure(id)
+		if f!=null and f.id==id:
+			c.ai_route_hints=memo
+			installed+=1
+			_ready.erase(id)
+		elif predicted==null or not predicted.in_play() or int(memo["context"]["state"]["turn"])!=c.state.turn or memo["context"]["state"]["phase"]!=c.state.phase:
+			discarded+=1
+			_ready.erase(id)
 
 
 func finish() -> void:
