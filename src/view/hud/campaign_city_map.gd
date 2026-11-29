@@ -10,6 +10,7 @@ var _pins: Array[Button]=[]
 var _picker: OptionButton
 var _detail: Label
 var _status: Label
+var _legend: Label
 var _plan: Button
 var _data: Dictionary={}
 var _allowed: Array[String]=[]
@@ -50,7 +51,7 @@ func _ready() -> void:
 		pin.offset_top=-24
 		pin.offset_bottom=24
 		_pins.append(pin)
-	WorkshopUI.label(self,"Gold: explored  ·  Blue: unexplored  ·  Outline: selected\nSchematic map; not to scale.",18,WorkshopUI.MUTED)
+	_legend=WorkshopUI.label(self,"Gold: explored  ·  Blue: unexplored  ·  Outline: selected\nSchematic map; not to scale.",18,WorkshopUI.MUTED)
 	_picker=OptionButton.new()
 	_picker.fit_to_longest_item=false
 	_picker.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -88,6 +89,7 @@ func refresh(data: Dictionary,allowed: Array[String],profile: ContentProfile,cur
 		_picker.set_item_metadata(_picker.item_count-1,id)
 	_status.text=("Story route · recorded chapters and next encounter" if _story else "%d/%d available sites explored"%[CampaignLocations.count(data,candidates),candidates.size()])
 	_map.visible=not _story
+	_legend.visible=not _story
 	if not candidates.has(_selected):
 		_selected=current if candidates.has(current) else (candidates[0] if not candidates.is_empty() else "")
 	_inspect(_selected)
