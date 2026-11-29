@@ -138,6 +138,8 @@ static func reactions(bi: BattleInput, f: Figure, s: BattleInputPreview.State) -
 				s.hint = "Choose a group member for movement." if bi.c.state.group.movement_pass() else "Choose a group member for its second action."
 			elif bi.c.can_finish_early_phase():
 				s.hint = "Activate a nearby soldier or pass the remaining early activations."
+			if not bi.targets.is_empty():
+				s.hint += "\nNext figure locates an eligible model; tap it to activate."
 		"move", "exit":
 			if bi.reach != null:
 				for n: Vector2i in bi.reach.nodes():
@@ -167,6 +169,13 @@ static func reactions(bi: BattleInput, f: Figure, s: BattleInputPreview.State) -
 					bi.targets.append(t)
 			s.radius=0.65
 			s.hint="Choose a target for the once-per-battle shot through one terrain piece."
+		"context_attack":
+			var target:=bi.c.state.figure(bi.context_target)
+			if target!=null:
+				bi.targets.append(target)
+				s.hint="Attack %s: choose a method to review before rolling."%target.label()
+			s.radius=0.65
+			s.color=Color(1.0,0.35,0.25)
 		"fight", "shoot":
 			for t in bi.c.state.figures:
 				if (bi.c.can_fight(t.id) if bi.mode == "fight" else bi.c.can_shoot(t.id)):
