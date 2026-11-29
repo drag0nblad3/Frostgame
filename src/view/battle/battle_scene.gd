@@ -827,14 +827,23 @@ func _confirm_hotseat() -> void:
 	if _hotseat_start==null:
 		_hotseat_start=ConfirmationDialog.new()
 		_hotseat_start.title="Local two-player skirmish"
-		_hotseat_start.dialog_text="Two players share this device. Use the authored warbands and automatic deployment on the selected core battlefield. Campaign saves are unaffected. Save this battle first if needed."
+		_hotseat_start.dialog_text="Two players share this device. Use authored warbands and automatic deployment. Campaign saves are unaffected. Save this battle first if needed."
+		var choices:=OptionButton.new()
+		choices.custom_minimum_size.y=56
+		choices.fit_to_longest_item=false
+		for id: String in ScenarioBriefing.ENTRIES:
+			choices.add_item(ScenarioBriefing.title(id))
+			choices.set_item_metadata(choices.item_count-1,id)
+			if id==_scenario_id:
+				choices.select(choices.item_count-1)
+		_hotseat_start.add_child(choices)
 		_hotseat_start.ok_button_text="Start local game"
 		_hotseat_start.confirmed.connect(func() -> void:
-			if not ScenarioBriefing.ENTRIES.has(_scenario_id):
-				_scenario_id=SCENARIO
+			_scenario_id=str(choices.get_selected_metadata())
+			hud.select_scenario(_scenario_id)
 			new_game(0,null,true,true))
 		add_child(_hotseat_start)
-	PhoneSafeArea.popup_dialog(_hotseat_start,Vector2(500,270))
+	PhoneSafeArea.popup_dialog(_hotseat_start,Vector2(500,330))
 
 
 func _hotseat_ready() -> bool:
