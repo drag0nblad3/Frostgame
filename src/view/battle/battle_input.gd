@@ -206,8 +206,15 @@ func action(key: String) -> bool:
 			"followup_menu":
 				followup.build(self)
 				followup.review(self)
-			"followup_next":
-				followup.index=(followup.index+1)%followup.options.size()
+			"followup_spells":
+				followup.build(self,true)
+				followup.review(self)
+			"followup_next","followup_previous":
+				if not followup.options.is_empty():
+					followup.index=posmod(followup.index+(1 if key=="followup_next" else -1),followup.options.size())
+					followup.review(self)
+			"followup_spell_next":
+				followup.next_spell()
 				followup.review(self)
 			"followup_back":
 				followup.clear_draft()
