@@ -54,7 +54,7 @@ static func plain(value: Variant) -> bool:
 	return true
 
 
-static func capture(c: GameController, meta: Dictionary = {},include_history: bool=true) -> Dictionary:
+static func capture(c: GameController, meta: Dictionary = {},include_history: bool=true,replay_limit: int=BattleFrame.LIMIT) -> Dictionary:
 	if not can_save(c):
 		return {}
 	var s := c.state
@@ -68,7 +68,7 @@ static func capture(c: GameController, meta: Dictionary = {},include_history: bo
 	if include_history:
 		out["history"]=BattleRecord.pack(c.history)
 		out["commands"]=c.command_history.duplicate(true)
-		out["replay_frames"]=c.replay_frames.duplicate(true)
+		out["replay_frames"]=c.replay_frames.slice(maxi(0,c.replay_frames.size()-maxi(0,replay_limit))).duplicate(true)
 		out["history_count"]=c.history.size()
 	return out if plain(out) else {}
 
@@ -113,7 +113,11 @@ static func rebuild(d: Dictionary, db: FigureDb,isolated_board: Board=null) -> G
 static func save(c: GameController, meta: Dictionary = {}, path: String = "") -> bool:
 	if path.is_empty():
 		path=WarbandSlots.path_for(PATH)
-	var data := capture(c, meta)
+	return write_data(capture(c,meta),path)
+
+
+## Writes an already isolated, plain capture. Safe for a single file worker.
+static func write_data(data: Dictionary,path: String) -> bool:
 	if data.is_empty():
 		return false
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
