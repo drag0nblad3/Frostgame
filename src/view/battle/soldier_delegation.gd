@@ -18,7 +18,7 @@ static func eligible(bi: BattleInput) -> bool:
 static func safe_route(c: GameController,o: BattleMovementOptions,node: Variant) -> bool:
 	var s:=c.state
 	var f:=s.active()
-	if f==null or not c.can_move() or o==null or not o.cost.has(node) or o.jumps.has(node) or float(o.cost[node])<=0.001:
+	if f==null or f.def.role!="soldier" or not c.can_move() or s.local_hotseat or not s.content_profile.enabled.is_empty() or o==null or not o.cost.has(node) or o.jumps.has(node) or float(o.cost[node])<=0.001:
 		return false
 	if s.scenario_special not in ["","sunken_streets","treasure_skirmish","mausoleum","living_museum","worm_hunts","genie_in_the_bottle","underground_library","dreams_well"]:
 		return false
@@ -52,7 +52,7 @@ static func safe_segment(c: GameController,f: Figure,a: Vector3,b: Vector3) -> b
 		var at:=start.lerp(finish,float(i)/samples)
 		if Swimming.depth(s.board,at,a.y)>0 or ScenarioObjectives.inside_well(s,at,a.y):
 			return false
-		if ScenarioNull.field_at(s.board,at) or ScenarioColumns.contact(s.board,at)!=null:
+		if ScenarioNull.field_at(s.board,at) or ScenarioColumns.contact(s.board,at,a.y)!=null:
 			return false
 		for p in s.board.pieces:
 			if (p.kind.id.begins_with("spell_") or p.kind.id in ["haunted_floor","arcane_disc"]) and Geom.point_rect_distance(at,p.rect)<=2.0:
