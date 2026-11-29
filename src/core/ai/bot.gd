@@ -130,6 +130,16 @@ static func _pick(c: GameController) -> Figure:
 static func pick_from(s: GameState,options: Array[Figure]) -> Figure:
 	if options.is_empty():
 		return null
+	# Creature ordering and expansion-specific priorities remain unchanged.
+	if options[0].side>=0 and s.content_profile.enabled.is_empty():
+		var best: Figure=options[0]
+		var best_score:=-INF
+		for f in options:
+			var score:=BotPreference.activation_score(s,f)
+			if score>best_score:
+				best=f
+				best_score=score
+		return best
 	for f in options:
 		if f.treasure_id >= 0 and not Contact.in_combat(s.figures, f):
 			return f
@@ -208,9 +218,9 @@ static func _use_healing(c: GameController, f: Figure) -> void:
 	var target: Figure = null
 	var value := 0.0
 	for t in c.state.figures:
-		if t.def.health - t.health < 3 or not c._potions.can_drink("healing", t):
+		if t.def.health - t.health < BotPreference.healing_threshold(f) or not c._potions.can_drink("healing", t):
 			continue
-		var score := float(t.def.health - t.health) * MagicTactics.importance(t)
+		var score := float(t.def.health - t.health) * MagicTactics.importance(t)*BotPreference.support_appeal(f,t)
 		if score > value:
 			target = t
 			value = score
