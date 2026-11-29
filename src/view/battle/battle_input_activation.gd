@@ -112,6 +112,11 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 				if bi.c.can_exit_table(n,bi.reach):
 					bi.available.append("exit")
 					break
+	if bi.available.has("move"):
+		for token in bi.c.state.treasures:
+			if token.on_ground():
+				bi.available.append("approach_treasure")
+				break
 	for enemy in bi.c.state.figures:
 		if BattleAction.legal(bi.c,"fight_hand",enemy.id) and not bi.available.has("fight_hand"):
 			bi.available.append("fight_hand")
