@@ -14,6 +14,7 @@ var move_plan := BattleMovePlan.new()
 var followup := BattleFollowup.new()
 var group_draft := BattleGroupDraft.new()
 var orders := SoldierOrders.new()
+var ruler := BattleRuler.new()
 var attack_target := -1
 var context_target := -1
 var context_treasure := -1
@@ -60,6 +61,9 @@ func is_layered() -> bool:
 
 func select_floor(id: String) -> void:
 	floor_id=id
+	if mode=="ruler":
+		ruler.show(self)
+		return
 	if mode=="group_draft":
 		group_draft.show(self)
 		return
@@ -80,6 +84,7 @@ func floor_target_at(screen: Vector2) -> Variant:
 
 
 func lock(hint: String) -> void:
+	ruler.reset()
 	followup.clear_draft()
 	move_plan.clear(self)
 	attack_target=-1
@@ -92,6 +97,7 @@ func lock(hint: String) -> void:
 
 
 func refresh() -> void:
+	ruler.reset()
 	group_draft.sync(c.state)
 	followup.clear_draft()
 	move_plan.clear(self)
@@ -114,6 +120,18 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key=="ruler_open" and available.has(key):
+		ruler.reset()
+		mode="ruler"
+		ruler.show(self)
+		return false
+	if key=="ruler_reset" and mode=="ruler" and available.has(key):
+		ruler.reset()
+		ruler.show(self)
+		return false
+	if key=="ruler_done" and mode=="ruler" and available.has(key):
+		refresh()
+		return false
 	if key=="check_threats" and available.has(key):
 		var f:=c.state.active()
 		if f==null:
