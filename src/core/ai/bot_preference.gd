@@ -71,7 +71,7 @@ static func route_budget(f: Figure) -> int:
 	return roundi(lerpf(900.0,1800.0,trait_value(f,"deliberation")))
 
 static func aerial_budget(f: Figure) -> int:
-	return roundi(lerpf(5.0,10.0,trait_value(f,"deliberation")))
+	return roundi(lerpf(2.0,4.0,trait_value(f,"deliberation")))
 
 
 ## Cheap ranking before the costly fine-grid search. Restrict deliberation

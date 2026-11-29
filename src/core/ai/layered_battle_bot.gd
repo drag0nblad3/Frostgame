@@ -108,6 +108,13 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	var grid:=LayeredGrid.new(layout,f,c.state.figures)
 	grid.memoize_edges=true
 	grid.ai_work=c.ai_work
+	# Choose an objective before generating a dense movement field. A
+	# bounded planned route contains actual legal fine edges and can be
+	# declared immediately inside the deterministic bot command.
+	if BotTacticalRoute.try_move(c,f,grid):
+		c.ai_end("directed_tactical",started)
+		return true
+	started=c.ai_begin()
 	var reach:=LayeredMovement.reach(c,false,false,false,grid)
 	c.ai_end("local_reach",started)
 	if reach.cost.is_empty():

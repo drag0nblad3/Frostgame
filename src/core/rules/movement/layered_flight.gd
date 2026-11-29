@@ -2,7 +2,7 @@ class_name LayeredFlight
 extends RefCounted
 ## Core p.195: flyers ignore terrain penalties; still require clear air
 ## and a legal landing. Dimensional voids and boundaries remain impassable.
-static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowance: float) -> void:
+static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowance: float,rank: Callable=Callable(),budget: int=0) -> void:
 	if not f.def.traits.has("flying") or not grid.layout.standable(r.start):
 		return
 	var l:=grid.layout
@@ -10,7 +10,26 @@ static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowan
 	# One fixed origin, geometry and occupancy for this exact reach query.
 	var ascents: Dictionary={}
 	var vertical_samples: Dictionary={}
-	for n in BattlePlacement.nodes(s.board,f.pos,allowance):
+	var nodes:=BattlePlacement.nodes(s.board,f.pos,allowance)
+	if rank.is_valid() and budget>0:
+		# Score only intermediate-lattice destinations, preserving a few
+		# fine endpoints adjacent to the selected target as a refinement.
+		var shortlisted: Array[Vector3i]=[]
+		var scores: Dictionary={}
+		for n in nodes:
+			if n==r.start or (posmod(n.x-r.start.x,3)!=0 or posmod(n.y-r.start.y,3)!=0):
+				continue
+			var b:=l.world(n)
+			var cost:=a.distance_to(b)
+			if cost>allowance+0.001 or cost>=float(r.cost.get(n,INF))-0.001 or not l.contains(n):
+				continue
+			scores[n]=float(rank.call(b))+0.02*cost
+			shortlisted.append(n)
+		shortlisted.sort_custom(func(x: Vector3i,y: Vector3i) -> bool:return scores[x]<scores[y])
+		nodes=shortlisted.slice(0,budget)
+		if not grid.ai_work.is_empty():
+			grid.ai_work["flight_candidates"]=int(grid.ai_work.get("flight_candidates",0))+nodes.size()
+	for n in nodes:
 		if n==r.start:
 			continue
 		var b:=l.world(n)

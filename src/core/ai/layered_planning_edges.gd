@@ -19,17 +19,12 @@ static func neighbors(grid: LayeredGrid,n: Vector3i,evaluate: Callable) -> Array
 				if grid.stops(next) or _junction(grid,next) or is_finite(float(evaluate.call(next))):
 					break
 				var target:=next+delta
-				var found:=false
-				for edge in grid.neighbors(next):
-					if edge["to"]!=target:
-						continue
-					cost+=float(edge["cost"])
-					next=target
-					path.append(next)
-					found=true
+				var step:=grid.walk_edge_cost(next,target)
+				if not is_finite(step):
 					break
-				if not found:
-					break
+				cost+=step
+				next=target
+				path.append(next)
 		out.append({"to":next,"cost":cost,"steps":path})
 	return out
 

@@ -145,13 +145,9 @@ func _compute_neighbors(n: Vector3i) -> Array[Dictionary]:
 	for next in layout.walk_neighbors(n):
 		if not open(next):
 			continue
-		var finish := layout.world(next)
-		if not segment_allowed(start,finish) or (running and not run_segment_clear(start,finish)):
-			continue
-		if board!=null and not board.void_regions.is_empty() and RedKingBridge.crosses_void(board,layout.point(n),layout.point(next)):
-			continue
-		var cost:=_terrain_cost(n,next,start,finish,mode)
-		out.append({"to":next,"cost":cost})
+		var cost:=_walk_cost(n,next,start,mode)
+		if is_finite(cost):
+			out.append({"to":next,"cost":cost})
 	for edge: Dictionary in (reverse_links if reversed else layout.links).get(n,[]):
 		var next: Vector3i = edge["to"]
 		if not open(next) or not (segment_allowed(layout.world(next),start) if reversed else segment_allowed(start,layout.world(next))) or (running and not run_segment_clear(start,layout.world(next))):
@@ -177,6 +173,23 @@ func _compute_neighbors(n: Vector3i) -> Array[Dictionary]:
 			if open(next):
 				out.append({"to":next,"cost":Figure.BASE_RADIUS})
 	return out
+
+
+## Validate one ordinary fine edge without enumerating every outgoing edge.
+## Used by intermediate routes only between adjacent nodes on one support.
+func walk_edge_cost(n: Vector3i,next: Vector3i) -> float:
+	if not open(n) or not layout.walk_neighbors(n).has(next) or not open(next):
+		return INF
+	return _walk_cost(n,next,layout.world(n),_cost_mode())
+
+
+func _walk_cost(n: Vector3i,next: Vector3i,start: Vector3,mode: int) -> float:
+	var finish:=layout.world(next)
+	if not segment_allowed(start,finish) or (running and not run_segment_clear(start,finish)):
+		return INF
+	if board!=null and not board.void_regions.is_empty() and RedKingBridge.crosses_void(board,layout.point(n),layout.point(next)):
+		return INF
+	return _terrain_cost(n,next,start,finish,mode)
 
 
 ## Cache only terrain costs. Dynamic occupation and scenario restrictions
