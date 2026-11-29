@@ -578,7 +578,11 @@ func _refresh() -> void:
 			_lock_after_action()
 			return
 		player_input.refresh()
+		if player_input.delegation.resume(player_input):
+			_lock_after_action()
+			return
 	else:
+		player_input.delegation.cancel()
 		player_input.followup.pending.clear()
 		player_input.lock("Battle complete." if controller.state.over else ("Watch mode · Step or Auto." if watch_mode else "Rival warband is acting."))
 	_update_floor_view()
@@ -621,12 +625,18 @@ func _checkpoint_expedition(force: bool=false) -> void:
 
 func _lock_after_action() -> void:
 	player_input.lock("Resolving action…")
+	if not player_input.delegation.pending.is_empty():
+		hud.set_actions(["orders_stop"],"","Delegated move in progress · Stop to retain manual control.")
 	hud.set_watch(watch_mode, false, false)
 	_update_status()
 	_dirty = true
 
 
 func _on_action(key: String) -> void:
+	if key=="orders_stop" and player_input!=null and not player_input.delegation.pending.is_empty() and not _bots.busy():
+		player_input.delegation.cancel()
+		hud.set_actions([],"","Delegation stopped. Finish the current movement.")
+		return
 	if _human_turn() and player.idle() and not _dirty:
 		if key=="focus_next" and player_input.mode=="select" and player_input.available.has(key):
 			_focus_next_eligible()
