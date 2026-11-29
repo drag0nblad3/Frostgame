@@ -1,22 +1,18 @@
 class_name SoldierOrders
 extends RefCounted
-## Per-figure tactical preferences for this battle, not automatic AI turns.
+## Per-figure tactical preferences retained in campaign and battle saves.
 ## Suggestions are ordinary action previews and never spend resources.
-const ORDERS: Array[String]=["manual","retrieve","extract","engage","escort","guard","cover"]
-var assigned: Dictionary={}
+const ORDERS: Array[String]=CampaignOrders.ORDERS
 
 
 func order_for(f: Figure) -> String:
-	return str(assigned.get(f.id,"manual")) if f!=null else "manual"
+	return CampaignOrders.normalize(f.standing_order) if f!=null else "manual"
 
 
 func set_order(f: Figure,order: String) -> bool:
 	if f==null or f.def.role!="soldier" or f.side<0 or not ORDERS.has(order):
 		return false
-	if order=="manual":
-		assigned.erase(f.id)
-	else:
-		assigned[f.id]=order
+	f.standing_order=order
 	return true
 
 
@@ -29,7 +25,7 @@ func open(bi: BattleInput) -> void:
 	bi.mode="orders_menu"
 	bi.available.assign(["order_manual","order_retrieve","order_extract","order_engage","order_escort","order_guard","order_cover","orders_back"])
 	bi.markers.clear()
-	bi.hud.set_actions(bi.available,bi.mode,"STANDING ORDER · "+order_for(bi.c.state.active()).capitalize()+"\nChoose a preference for this figure. Follow Order proposes one action for approval; you can always act manually.")
+	bi.hud.set_actions(bi.available,bi.mode,"STANDING ORDER · "+order_for(bi.c.state.active()).capitalize()+"\nChoose a preference for this figure. Follow Order proposes an action. Delegate routine moves permits safe ordinary movement for this activation only.")
 
 
 func suggest(bi: BattleInput) -> void:
