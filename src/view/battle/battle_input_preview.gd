@@ -92,6 +92,8 @@ static func preview(bi: BattleInput) -> void:
 		var restriction:=CombatHudInfo.restrictions(bi.c,f,bi.available)
 		if not restriction.is_empty():
 			s.hint+="\n"+restriction
+	if SoldierOrders.allowed(bi) and bi.orders.order_for(f)!="manual":
+		s.hint+="\nOrder: "+bi.orders.order_for(f).capitalize()
 	bi.hud.set_actions(bi.available,bi.mode,s.hint)
 
 
