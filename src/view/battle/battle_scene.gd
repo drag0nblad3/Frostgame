@@ -32,6 +32,7 @@ var _setup: WarbandSetup
 var _campaign := CampaignProgress.new()
 var _campaign_battle := false
 var _expedition_checkpoint_stamp := ""
+var _focus_candidate := -1
 var _campaign_dialog: CampaignPanel
 var _plant_dialog: ConfirmationDialog
 var _survival_dialog: ConfirmationDialog
@@ -331,6 +332,7 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	if controller.deployment==null or controller.deployment.done:
 		BattleFrame.record(controller)
 	_expedition_checkpoint_stamp=""
+	_focus_candidate=-1
 	var state := c.state
 	var began := Time.get_ticks_usec()
 	_board_view.scenario_id = _active_scenario_id
@@ -554,8 +556,32 @@ func _lock_after_action() -> void:
 
 func _on_action(key: String) -> void:
 	if _human_turn() and player.idle() and not _dirty:
+		if key=="focus_next" and player_input.mode=="select" and player_input.available.has(key):
+			_focus_next_eligible()
+			return
 		if player_input.action(key):
 			_lock_after_action()
+
+
+## Camera-only browsing, not an activation. Include hidden floors by
+## clearing the presentation filter before framing the chosen figure.
+func _focus_next_eligible() -> void:
+	var candidates:=controller.activatable()
+	if candidates.is_empty():
+		return
+	var index:=0
+	for i in candidates.size():
+		if candidates[i].id==_focus_candidate:
+			index=(i+1)%candidates.size()
+			break
+	var f: Figure=candidates[index]
+	_focus_candidate=f.id
+	if not FloorViewFilter.matches(_visible_floor,f.surface_id):
+		_visible_floor=""
+		player_input.select_floor("")
+		_update_floor_view()
+	_rig.focus_figure(TableSpace.to_world(f.pos,f.elevation+0.7))
+	hud.notify("Ready: "+f.label()+" · tap to activate")
 
 
 func _on_tap(at: Vector2) -> void:
