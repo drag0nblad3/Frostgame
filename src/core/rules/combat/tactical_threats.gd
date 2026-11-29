@@ -10,7 +10,7 @@ static func inspect(s: GameState,actor: Figure,at: Vector3,surface: String="") -
 		return out
 	var point:=Vector2(at.x,at.z)
 	for enemy in s.figures:
-		if enemy.side==actor.side or enemy.ring_side!=actor.ring_side or not enemy.in_play() or not IllusionRules.visible_to(s.figures,actor,enemy):
+		if enemy.side==actor.side or enemy.ring_side!=actor.ring_side or not enemy.in_play() or RuleHooks.any("objective_figure",[enemy]) or not IllusionRules.visible_to(s.figures,actor,enemy):
 			continue
 		var center:=BattleSpace.center(enemy)
 		var distance:=RealityCrackGeometry.world_distance(s.board,at,center)
