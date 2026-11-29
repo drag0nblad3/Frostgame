@@ -23,7 +23,7 @@ static func _start_training(bs: BattleScene, index: int) -> void:
 	bs.watch_mode = false
 	bs._active_scenario_id = "training_yard"
 	var s := TrainingLesson.build(index, bs._figures, bs._terrain)
-	s.reaction_side = bs.player_side
+	s.reaction_side = 0
 	bs._rig.distance = 23.0
 	bs._attach_battle(GameController.new(s, Dice.new(1)), true)
 
