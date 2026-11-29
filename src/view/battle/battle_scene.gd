@@ -34,6 +34,7 @@ var _campaign_battle := false
 var _expedition_checkpoint_stamp := ""
 var _focus_candidate := -1
 var _tactical_labels:=true
+var _dramatic_headlines:=true
 var _campaign_dialog: CampaignPanel
 var _plant_dialog: ConfirmationDialog
 var _survival_dialog: ConfirmationDialog
@@ -96,9 +97,10 @@ func _ready() -> void:
 	hud.graphics_requested.connect(_open_graphics)
 	hud.atmosphere_toggled.connect(func() -> void:
 		_atmosphere.set_effects(not _atmosphere.enabled)
-		hud.notify("Snow effects %s." % ("on" if _atmosphere.enabled else "off")))
+		hud.notify("Atmospheric effects %s." % ("on" if _atmosphere.enabled else "off")))
 	hud.camera_requested.connect(_camera_preset)
 	hud.tactical_labels_toggled.connect(_toggle_tactical_labels)
+	hud.headlines_toggled.connect(_toggle_headlines)
 	hud.presentation_changed.connect(_presentation_changed)
 	hud.title_requested.connect(_confirm_title)
 	hud.training_requested.connect(_confirm_training)
@@ -213,6 +215,7 @@ func _presentation_changed(speed: float,cinematic: bool) -> void:
 	if player!=null:
 		player.speed=speed
 		player.adaptive_pacing=BattleHud.PACE_NAMES[hud._pace]=="Adaptive"
+	player.dramatic_headlines=_dramatic_headlines
 		player.camera_director.enabled=cinematic
 		if not cinematic:
 			player.camera_director.finish()
@@ -544,6 +547,13 @@ func _refresh() -> void:
 		player_input.lock("Battle complete." if controller.state.over else ("Watch mode · Step or Auto." if watch_mode else "Rival warband is acting."))
 	_update_floor_view()
 	_checkpoint_expedition()
+
+
+func _toggle_headlines() -> void:
+	_dramatic_headlines=not _dramatic_headlines
+	if player!=null:
+		player.dramatic_headlines=_dramatic_headlines
+	hud.notify("Battle headlines: "+("On" if _dramatic_headlines else "Off"))
 
 
 func _toggle_tactical_labels() -> void:
