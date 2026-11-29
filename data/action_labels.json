@@ -1,6 +1,10 @@
 {
   "focus_next": "Next figure",
   "move_sight": "Check sight",
+  "followup_menu": "Then act…",
+  "followup_confirm": "Move + act",
+  "followup_back": "Move only",
+  "followup_next": "Next action",
   "cast_minimum": "Minimum boost",
   "resist_minimum": "Minimum boost",
   "approach_treasure": "Toward treasure",
