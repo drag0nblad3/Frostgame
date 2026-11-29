@@ -853,6 +853,7 @@ func _hotseat_ready() -> bool:
 		return true
 	if owner==_hotseat_ack:
 		return true
+	player_input.followup.pending.clear()
 	player_input.lock("Pass the device to "+controller.state.side_names[owner]+".")
 	if _hotseat_prompt==null:
 		_hotseat_prompt=AcceptDialog.new()
