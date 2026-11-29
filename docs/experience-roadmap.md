@@ -27,7 +27,9 @@ Preserve standard Frostgrave rules, use the same controllers and floor-aware leg
 - Pass 16: searchable discovery journal in headquarters. Bestiary counts neutral/creature figures retained in settled battle state (not line-of-sight detection), expeditions and player takedowns; one on-demand 3D portrait reuses the actual miniature. Item history captures owned loot on campaign saves and settlement, retaining entries after sale/use; illustrated category glyphs and catalog stats. Spell discoveries include learned spells, owned scrolls/grimoires and player cast results, with existing reference text and school glyphs. Enabled content filters every entry; older saves recover current inventory/known spells, not historical encounters or lost items. No gameplay or dice changes. Regression tests added; engine and phone verification pending.
 
 ## 4 — Additional modes
-- Training sandbox, authored tactical challenges, local hotseat multiplayer with correct human reaction ownership and turn handoff.
+- Pass 17: first local hotseat mode for core skirmishes only. Battle commands select one of the twelve authored battlefields, use authored warbands with automatic deployment, and require a device handoff when the human decision owner changes. Both sides receive core interception, resistance, weapon-choice, Fate Stone and initiative choices; neutral creatures remain AI. Separate manual save/resume slot; speculative AI planning disabled in this mode. Regression tests added, but engine, UI and full battle playthrough verification remain outstanding. Custom local rosters, manual two-player deployment and expansion-specific reaction audit remain future work.
+- Expanded training and authored tactical challenges skipped at user's request; existing Training Yard remains.
+- Persistent soldier orders and optional delegation, spell follow-up planning, and further tactical improvements remain.
 
 Excluded at user's request: custom campaign mode, scenario editor, physical dice presentation.
 
