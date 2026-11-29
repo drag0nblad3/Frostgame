@@ -354,7 +354,8 @@ func select_floor_value(id: String) -> void:
 		if str(_floor_choice.get_item_metadata(i))==id:
 			_floor_choice.select(i)
 			return
-	_floor_choice.select(0)
+	if _floor_choice.item_count>0:
+		_floor_choice.select(0)
 
 
 func set_active_summary(f: Figure) -> void:
