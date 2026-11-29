@@ -120,6 +120,16 @@ func show_world_plan(path: PackedVector3Array,risky: bool=false) -> void:
 	_plan.add_child(end)
 	if path.size()<2:
 		return
+	var start:=MeshInstance3D.new()
+	start.mesh=ring
+	var start_material:=StandardMaterial3D.new()
+	start_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	start_material.albedo_color=Color("8bd7f5")
+	start.material_override=start_material
+	start.position=path[0]+Vector3.UP*0.08
+	start.scale.y=0.18
+	start.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_plan.add_child(start)
 	var shape:=ImmediateMesh.new()
 	var ribbon:=StandardMaterial3D.new()
 	ribbon.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
