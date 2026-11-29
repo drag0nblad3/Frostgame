@@ -79,7 +79,7 @@ func run() -> void:
 		result={}
 		return
 	result["empty_checks"]=grid.export_empty_checks()
-	result["coarse"]=l.export_coarse_cache()
+	result["coarse"]=geometry.export_delta() if geometry!=null else l.export_coarse_cache()
 	elapsed_ms=float(Time.get_ticks_usec()-started)/1000.0
 	# Do not retain the clone or live catalogue beyond the worker.
 	snapshot={}

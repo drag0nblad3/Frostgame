@@ -502,6 +502,34 @@ func _bounded_geometry(source: Dictionary) -> Dictionary:
 	return out
 
 
+## Incremental value-only packets from persistent prediction geometry.
+## A dropped packet is harmless: absent entries are recomputed live.
+func export_geometry_delta(cursor: Dictionary) -> Dictionary:
+	var out: Dictionary={}
+	for kind in ["edges","standing","midpoints","walking"]:
+		var source: Dictionary=_horizontal_edges if kind=="edges" else _standing if kind=="standing" else _midpoints if kind=="midpoints" else _walk_neighbors
+		var previous:=mini(source.size(),int(cursor.get(kind,0)))
+		var batch: Dictionary={}
+		if previous<source.size():
+			var keys:=source.keys()
+			for i in range(maxi(previous,keys.size()-LOOKAHEAD_FINE_LIMIT),keys.size()):
+				batch[keys[i]]=source[keys[i]]
+		cursor[kind]=source.size()
+		out[kind]=batch
+	# Distance fields are LRU, so track resident goals instead of offsets.
+	var previous_fields: Array=cursor.get("fields",[])
+	var order: Array[Vector3i]=[]
+	var fields: Dictionary={}
+	for node: Vector3i in _horizontal_order:
+		if not previous_fields.has(node):
+			order.append(node)
+			fields[node]=_horizontal_fields[node]
+	cursor["fields"]=_horizontal_order.duplicate()
+	out["fields"]=fields
+	out["order"]=order
+	return out.duplicate(true)
+
+
 func import_coarse_cache(cache: Dictionary) -> void:
 	if cache.is_empty():
 		return

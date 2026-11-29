@@ -325,3 +325,31 @@ func test_reused_worker_geometry_does_not_retain_old_figures() -> void:
 	if not two.result.is_empty():
 		check_eq(two.result["context"],BotRouteMemo.context(c))
 		check(two.result["context"]!=one.result.get("context",{}))
+
+
+func test_persistent_geometry_delta_exports_only_new_work() -> void:
+	var c:=_planning_fixture()
+	var store:=BotPlanningGeometry.new()
+	var l:=store.board_for(BattleSnapshotParts.board_data(c.state.board)).floor_geometry()
+	var first:=l.node("street",Vector2(3,5))
+	var second:=l.node("street",Vector2(11,5))
+	var neighbors:=l.walk_neighbors(first)
+	var packet:=store.export_delta()
+	check(not packet["walking"].is_empty())
+	check(BattleSnapshot.plain(packet))
+	var again:=store.export_delta()
+	for kind in ["edges","standing","midpoints","walking","fields"]:
+		check(again[kind].is_empty(),"unchanged cache should not be retransmitted")
+	l.walk_neighbors(second)
+	var delta:=store.export_delta()
+	check(delta["walking"].has(second))
+	check(not delta["walking"].has(first))
+	var live:=c.state.board.floor_geometry()
+	# Simulate dropping the initial prediction. Missing geometry is rebuilt.
+	live.import_coarse_cache(delta)
+	check_eq(live.walk_neighbors(first),neighbors)
+	check_eq(live.walk_neighbors(second),l.walk_neighbors(second))
+	c.state.board.set_boundaries([{"a":Vector2(8,0),"b":Vector2(8,16),"movement":true}])
+	var revised:=store.board_for(BattleSnapshotParts.board_data(c.state.board)).floor_geometry()
+	revised.walk_neighbors(first)
+	check(store.export_delta()["walking"].has(first),"changed board restarts export cursor")
