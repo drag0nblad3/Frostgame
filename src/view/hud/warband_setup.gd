@@ -16,6 +16,7 @@ var _back: Button
 var _save: Button
 var _body: VBoxContainer
 var _return_to_inspector := false
+var _layout_orientation := -1
 
 
 func _init() -> void:
@@ -100,7 +101,14 @@ func _fit() -> void:
 func _reflow() -> void:
 	if _overview==null:
 		return
-	var narrow := size.x<size.y
+	# Use the host safe area rather than the window's content-driven minimum.
+	# Otherwise a resize can switch layout, grow its minimum and switch back.
+	var bounds:=PhoneSafeArea.safe_rect(get_parent().get_viewport(),4)
+	var narrow:=bounds.size.x<bounds.size.y
+	var orientation:=int(narrow)
+	if _layout_orientation==orientation:
+		return
+	_layout_orientation=orientation
 	_overview.reflow(narrow)
 	_inspector.reflow(narrow)
 	_spellbook.reflow(narrow)
