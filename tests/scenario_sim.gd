@@ -146,7 +146,7 @@ func _validate(s: GameState, where: String) -> void:
 		if layout!=null:
 			var n := layout.node(f.surface_id,f.pos)
 			if not layout.standable(n) or not layout.point(n).is_equal_approx(f.pos):
-				errors.append("%s: illegal layered position for figure %d" % [where,f.id])
+				errors.append("%s: illegal layered position for figure %d (%s) at %s on %s, snapped %s, standable=%s" % [where,f.id,f.def.id,str(f.pos),f.surface_id,str(layout.point(n)),str(layout.standable(n))])
 			elif not is_equal_approx(f.elevation,layout.height(n)):
 				errors.append("%s: stale floor elevation for figure %d" % [where,f.id])
 		else:

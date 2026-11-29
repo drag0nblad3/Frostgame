@@ -83,3 +83,43 @@ func test_player_selects_pyramid_slope() -> void:
 	check(not RedKingHill.answer_seam(c,Vector2(-1,-1)))
 	check(RedKingHill.answer_seam(c,points[0]))
 	check(not RedKingHill._straddles(s,target.pos))
+
+
+func test_herald_automatic_push_uses_layered_movement_lattice() -> void:
+	var c:=_fixture()
+	var s:=c.state
+	var herald: Figure=null
+	for f in s.figures:
+		if RedKingHill.is_herald(s,f):
+			herald=f
+			break
+	check(herald!=null)
+	if herald==null:
+		return
+	var target:=s.figures[0]
+	s.board.floor_layout={"surfaces":[{"id":"street","rect":[0,0,36,36],"level":0}]}
+	s.board.invalidate_terrain()
+	for f in s.figures:
+		if f!=herald and f!=target:
+			f.out_of_action=true
+	herald.pos=Vector2(18,18)
+	target.pos=Vector2(19,18.25)
+	for f in [herald,target]:
+		f.surface_id="street"
+		f.elevation=0.0
+	s.active_id=herald.id
+	s.reaction_side=-2
+	var origin:=target.pos
+	# Isolate a nonlethal victory; the automatic push itself is under test.
+	var result:=Melee.resolve_rolls(s.figures,herald,target,12,1)
+	result["winner"]=herald.id
+	result["a_dmg"]=0
+	result["b_dmg"]=0
+	ControllerCombat.finish_fate_fight(c,herald,target,result)
+	var l:=s.board.floor_geometry()
+	var n:=l.node(target.surface_id,target.pos)
+	check(target.pos!=origin)
+	check_eq(target.pos,l.point(n),"automatic diagonal push must stay on the exact movement lattice")
+	check(l.standable(n))
+	check_eq(target.elevation,l.height(n))
+	check_eq(s.push_winner,-1)
