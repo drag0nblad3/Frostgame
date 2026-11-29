@@ -102,7 +102,7 @@ func refresh() -> void:
 	floor_points.clear()
 	if is_layered():
 		floor_layout=c.state.board.floor_geometry()
-		if floor_layout.index_of(floor_id)<0:
+		if not FloorViewFilter.valid(floor_layout,floor_id):
 			floor_id=""
 	BattleInputMenu.refresh(self)
 	if c.state.group.movement_pass() and not c.awaiting_reaction():
@@ -124,7 +124,10 @@ func action(key: String) -> bool:
 			at=movement.world(move_plan.destination)
 			if move_plan.destination is Vector3i:
 				surface=movement.layout.surface_id(move_plan.destination)
-		var entries:=TacticalThreats.inspect(c.state,f,at,surface)
+		var entries: Array[Dictionary]=[]
+		for p in TacticalThreats.inspect(c.state,f,at,surface):
+			if FloorViewFilter.matches(floor_id,str(p["surface"])):
+				entries.append(p)
 		markers.show_threats(at,entries,floor_id)
 		hud.set_hint((move_plan.draft_hint+"\n" if move_plan.destination!=null else "")+BattleThreatOverlay.summary(entries))
 		return false
