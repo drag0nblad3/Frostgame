@@ -806,3 +806,18 @@ func test_compound_fall_cache_preserves_first_support_and_occupancy() -> void:
 	var updated:=LayeredGrid.new(revised,f,c.state.figures)
 	updated.memoize_edges=true
 	check_eq(LayeredFall.landing(revised,updated,at,5.0),revised.node("street",at))
+
+
+func test_intermediate_placement_is_subset_of_exact_lattice() -> void:
+	var b:=make_board([],Vector2(12,12))
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,12,12],"level":0},{"id":"roof","rect":[3,3,5,5],"level":2}]}
+	var center:=Vector2(5.25,5.5)
+	var exact:=BattlePlacement.nodes(b,center,3.0)
+	var sampled:=BattlePlacement.nodes(b,center,3.0,-1,3)
+	var origin:=MovePlanner.node_at(center)
+	check(sampled.size()<exact.size()/4)
+	for n: Vector3i in sampled:
+		check(exact.has(n))
+		check_eq(posmod(n.x-origin.x,3),0)
+		check_eq(posmod(n.y-origin.y,3),0)
+	check(sampled.has(b.floor_geometry().node("street",center)))

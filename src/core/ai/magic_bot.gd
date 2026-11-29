@@ -108,8 +108,8 @@ static func leap_plan(c: GameController,f: Figure,threshold: float=1.5) -> Dicti
 		var greed:=BotPreference.trait_value(f,"greed")
 		# Rank the eventual landing; airborne options can reach lower floors
 		# beyond the direct 3D spell range. The fall itself is not spell travel.
-		for n in BattlePlacement.nodes(s.board,t.pos,limit):
-			if posmod(n.x,2)!=0 or posmod(n.y,2)!=0 or layout.surface_id(n).begins_with("climb:"):
+		for n in BattlePlacement.nodes(s.board,t.pos,limit,-1,3):
+			if layout.surface_id(n).begins_with("climb:"):
 				continue
 			var at:=layout.world(n)
 			var horizontal:=t.pos.distance_to(layout.point(n))

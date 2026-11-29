@@ -38,7 +38,13 @@ static func reach(c: GameController,cape: bool=false,run: bool=false,boost: bool
 		result=LayeredReach.search(grid,start,allowance,cape or leave_site)
 	if not run and not cape and FuryRules.target(s,f)==null and f.def.traits.has("flying"):
 		var started:=c.ai_begin()
-		LayeredFlight.add(s,f,grid,result,MoveRules.allowance(f))
+		# The fallback AI query needs legal options, not the complete
+		# flight disk. Keep exact exhaustive player/replay declarations.
+		if c.recording_command and not c.ai_work.is_empty() and shared_grid!=null:
+			var rank:=BotFlightTactics.rank(c,f,layout,start)
+			LayeredFlight.add(s,f,grid,result,allowance,rank,BotFlightTactics.LIMIT)
+		else:
+			LayeredFlight.add(s,f,grid,result,MoveRules.allowance(f))
 		c.ai_end("flight_reach",started)
 	return FuryRules.restrict_floor(s,f,result)
 
@@ -570,6 +576,15 @@ static func chain_aerial(c: GameController,base: Dictionary,shared_grid: Layered
 			scores[landing]=float(rank.call(layout.world(landing)))+paid*0.35
 		eligible.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
 		seeds=eligible.slice(0,1)
+		# A different position on the same terrace may provide the only
+		# affordable continuation. Keep the closest reachable ledge in
+		# the objective direction as well as the cheapest first landing.
+		for n: Vector3i in eligible:
+			if seeds.size()>=3:
+				break
+			if not seeds.has(n) and LayeredDrop._near_edge(layout,n) and layout.world(n).distance_to(layout.world(seeds[0]))>=0.5:
+				seeds.append(n)
+				break
 		if eligible.size()>1:
 			var cheapest:=eligible[0]
 			for n: Vector3i in eligible:
@@ -577,7 +592,8 @@ static func chain_aerial(c: GameController,base: Dictionary,shared_grid: Layered
 					cheapest=n
 			if cheapest==seeds[0]:
 				cheapest=eligible[1]
-			seeds.append(cheapest)
+			if not seeds.has(cheapest):
+				seeds.append(cheapest)
 	for landing: Vector3i in seeds:
 		var first: Dictionary=base[landing]
 		var paid:=float(first["cost"])

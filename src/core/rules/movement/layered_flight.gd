@@ -10,12 +10,13 @@ static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowan
 	# One fixed origin, geometry and occupancy for this exact reach query.
 	var ascents: Dictionary={}
 	var vertical_samples: Dictionary={}
-	var nodes:=BattlePlacement.nodes(s.board,f.pos,allowance)
+	var nodes:=BattlePlacement.nodes(s.board,f.pos,allowance,-1,3 if rank.is_valid() and budget>0 else 1)
 	if rank.is_valid() and budget>0:
 		# Score only intermediate-lattice destinations, preserving a few
 		# fine endpoints adjacent to the selected target as a refinement.
 		var shortlisted: Array[Vector3i]=[]
 		var scores: Dictionary={}
+		var sectors: Dictionary={}
 		for n in nodes:
 			if n==r.start or (posmod(n.x-r.start.x,3)!=0 or posmod(n.y-r.start.y,3)!=0):
 				continue
@@ -25,11 +26,31 @@ static func add(s: GameState,f: Figure,grid: LayeredGrid,r: LayeredReach,allowan
 				continue
 			scores[n]=float(rank.call(b))+0.02*cost
 			shortlisted.append(n)
+			# Keep a candidate in each octant/support. An obstacle can
+			# block every top-ranked endpoint in the preferred direction.
+			var angle:=Vector2(b.x-a.x,b.z-a.z).angle()
+			var sector:=Vector2i(posmod(roundi(angle/(PI/4.0)),8),n.z)
+			if not sectors.has(sector) or scores[n]<scores[sectors[sector]]:
+				sectors[sector]=n
 		shortlisted.sort_custom(func(x: Vector3i,y: Vector3i) -> bool:return scores[x]<scores[y])
-		nodes=shortlisted.slice(0,budget)
+		nodes=shortlisted.slice(0,maxi(1,budget/2))
+		var alternatives: Array=sectors.values()
+		alternatives.sort_custom(func(x: Vector3i,y: Vector3i) -> bool:return scores[x]<scores[y])
+		for n: Vector3i in alternatives:
+			if nodes.size()>=budget:
+				break
+			if not nodes.has(n):
+				nodes.append(n)
+		for n: Vector3i in shortlisted:
+			if nodes.size()>=budget:
+				break
+			if not nodes.has(n):
+				nodes.append(n)
 		if not grid.ai_work.is_empty():
 			grid.ai_work["flight_candidates"]=int(grid.ai_work.get("flight_candidates",0))+nodes.size()
 	for n in nodes:
+		if grid.cancel_ai.is_valid() and bool(grid.cancel_ai.call()):
+			break
 		if n==r.start:
 			continue
 		var b:=l.world(n)
