@@ -28,7 +28,7 @@ func busy() -> bool:
 
 func start(c: GameController) -> void:
 	_controller = c
-	if threaded:
+	if threaded and not c.state.local_hotseat:
 		lookahead.install(c)
 		var current:=c.state.active()
 		if current==null:
