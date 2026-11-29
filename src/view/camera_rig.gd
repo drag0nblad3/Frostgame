@@ -266,7 +266,12 @@ func frame_board_in_area(size: Vector2,area: Rect2,overhead: bool=false) -> void
 	# A narrow landscape play area needs more distance than a full viewport.
 	var pose:=fitted_pose(points,area,get_viewport().get_visible_rect(),camera.fov,yaw,incline,min_distance,240.0)
 	max_distance=maxf(80.0,float(pose["distance"]))
-	present_pose(pose)
+	# Explicit tabletop/overhead presets apply immediately; no moving
+	# camera underneath the next tap. Cinematic focus still animates.
+	position=pose["position"]
+	distance=float(pose["distance"])
+	pitch=float(pose["pitch"])
+	_apply()
 
 
 func frame_surface_in_area(surface: FloorSurface,area: Rect2) -> void:
