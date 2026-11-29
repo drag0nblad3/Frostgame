@@ -174,3 +174,31 @@ func show_world_plan(path: PackedVector3Array,risky: bool=false) -> void:
 		height_label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		height_label.position=path[-1]+Vector3.UP*1.05
 		_plan.add_child(height_label)
+
+
+func show_measurement(a: Vector3,b: Vector3) -> void:
+	clear_move_plan()
+	_plan=Node3D.new()
+	add_child(_plan)
+	var material:=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color=Color("f6d487")
+	var line:=ImmediateMesh.new()
+	line.surface_begin(Mesh.PRIMITIVE_LINES,material)
+	line.surface_add_vertex(a+Vector3.UP*0.12)
+	line.surface_add_vertex(b+Vector3.UP*0.12)
+	line.surface_end()
+	var mesh:=MeshInstance3D.new()
+	mesh.mesh=line
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_plan.add_child(mesh)
+	var label:=Label3D.new()
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test=true
+	label.font_size=48
+	label.pixel_size=0.009
+	label.outline_size=10
+	label.modulate=Color("f6d487")
+	label.text="%.2f″"%a.distance_to(b)
+	label.position=a.lerp(b,0.5)+Vector3.UP*0.55
+	_plan.add_child(label)
