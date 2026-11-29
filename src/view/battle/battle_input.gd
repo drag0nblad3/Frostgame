@@ -14,6 +14,7 @@ var move_plan := BattleMovePlan.new()
 var followup := BattleFollowup.new()
 var group_draft := BattleGroupDraft.new()
 var orders := SoldierOrders.new()
+var delegation := SoldierDelegation.new()
 var ruler := BattleRuler.new()
 var attack_target := -1
 var context_target := -1
@@ -159,6 +160,8 @@ func action(key: String) -> bool:
 		orders.set_order(c.state.active(),key.trim_prefix("order_"))
 		refresh()
 		return false
+	if key=="orders_delegate" and available.has(key):
+		return delegation.start(self)
 	if key=="orders_follow" and available.has(key):
 		orders.suggest(self)
 		return false
