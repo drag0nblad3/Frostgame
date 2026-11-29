@@ -396,6 +396,15 @@ func set_actions(available: Array[String], mode: String, hint: String) -> void:
 		call_deferred("_fit_actions")
 
 
+## Reuse the existing optional tips label, rather than adding another HUD row.
+func set_opportunity_hint(value: String) -> void:
+	if value.is_empty():
+		return
+	var prefix:="Opportunity: "+value+". Open Opportunities to review."
+	_context_tip.text=prefix+("\n"+_context_tip.text if not _context_tip.text.is_empty() else "")
+	_context_tip.visible=_tips_enabled
+
+
 func blocks_tap(at: Vector2) -> bool:
 	for c in _blocks:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(at):
