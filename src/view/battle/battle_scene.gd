@@ -31,7 +31,8 @@ var _roster: Dictionary = {}
 var _setup: WarbandSetup
 var _campaign := CampaignProgress.new()
 var _campaign_battle := false
-var _expedition_checkpoint_stamp := ""
+var _expedition_autosave:=ExpeditionAutosave.new()
+var _expedition_hash:=""
 var _focus_candidate := -1
 var _tactical_labels:=true
 var _dramatic_headlines:=true
@@ -312,6 +313,7 @@ func new_game(seed_value: int,prepared: GameState=null,deploy: bool=false) -> vo
 ## Join the worker before removing the old player or replacing its controller.
 func _detach_controller() -> void:
 	_bots.finish()
+	_expedition_autosave.finish()
 	if controller!=null:
 		if controller.event_emitted.is_connected(_relay):
 			controller.event_emitted.disconnect(_relay)
@@ -341,7 +343,8 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	controller.capture_frames=true
 	if controller.deployment==null or controller.deployment.done:
 		BattleFrame.record(controller)
-	_expedition_checkpoint_stamp=""
+	_expedition_autosave.reset()
+	_expedition_hash=_campaign_fingerprint() if _campaign_battle else ""
 	_focus_candidate=-1
 	var state := c.state
 	var began := Time.get_ticks_usec()
@@ -359,6 +362,7 @@ func _attach_battle(c: GameController, start: bool) -> void:
 	player.camera_director.framing_area=hud.battlefield_rect
 	player.speed=BattleHud.PACE_SPEEDS[hud._pace]
 	player.adaptive_pacing=BattleHud.PACE_NAMES[hud._pace]=="Adaptive"
+	player.dramatic_headlines=_dramatic_headlines
 	player.camera_director.enabled=hud._cinematic
 	add_child(player)
 	var figures_started:=Time.get_ticks_usec()
@@ -461,6 +465,7 @@ func _collect_bot_turn() -> void:
 
 
 func _process(delta: float) -> void:
+	_expedition_autosave.poll()
 	_sample_performance(delta)
 	if _bots.busy():
 		if not _bots.done():
@@ -486,6 +491,9 @@ func _process(delta: float) -> void:
 		hud.set_training(_training, _training_complete, _training_failed)
 	if _dirty:
 		_refresh()
+	# Retry a throttled checkpoint once the settled position has been idle.
+	if not _dirty and player.idle():
+		_checkpoint_expedition()
 	if _training >= 0 and (_training_complete or _training_failed):
 		_wait = 0.0
 		return
@@ -578,15 +586,12 @@ func _update_tactical_labels() -> void:
 			player.views[f.id].set_tactical_status(info)
 
 
-func _checkpoint_expedition() -> void:
-	if not _campaign_battle or not player.idle() or not BattleSnapshot.can_save(controller):
+func _checkpoint_expedition(force: bool=false) -> void:
+	if not _campaign_battle or controller==null or _bots.busy() or player==null or not player.idle() or not BattleSnapshot.can_save(controller):
 		return
-	var s := controller.state
-	var stamp := "%s:%s"%[s.turn,s.phase]
-	if stamp==_expedition_checkpoint_stamp:
-		return
-	if CampaignBattleCheckpoint.save(controller,_active_scenario_id,_campaign_fingerprint(),watch_mode):
-		_expedition_checkpoint_stamp=stamp
+	if _expedition_hash.is_empty():
+		_expedition_hash=_campaign_fingerprint()
+	_expedition_autosave.request(controller,_active_scenario_id,_expedition_hash,watch_mode,force)
 
 
 func _lock_after_action() -> void:
@@ -804,6 +809,10 @@ func _open_map_picker() -> void:
 
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_PAUSED and is_inside_tree() and controller!=null and not _bots.busy() and player!=null and player.idle():
+		_expedition_autosave.finish()
+		_checkpoint_expedition(true)
+		_expedition_autosave.finish()
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
 		if ModalInput.close_top(get_tree().root):
 			return
