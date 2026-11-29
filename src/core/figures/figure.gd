@@ -7,6 +7,8 @@ const BASE_RADIUS := 0.5
 
 var id := 0
 var campaign_id := -1
+## Player preference, not a rule modifier or automatic authorization.
+var standing_order := "manual"
 var personal_name := ""
 var appearance := -1
 var survived_knockouts := 0
