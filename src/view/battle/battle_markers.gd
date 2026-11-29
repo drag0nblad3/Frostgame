@@ -5,9 +5,11 @@ extends Node3D
 var _layers: Array[MultiMeshInstance3D] = []
 var board: Board
 var _plan: Node3D
+var _threats: BattleThreatOverlay
 
 
 func clear() -> void:
+	clear_threats()
 	clear_move_plan()
 	for layer in _layers:
 		layer.visible = false
@@ -66,10 +68,25 @@ func show_world_points(points: PackedVector3Array,color: Color,radius: float,app
 
 ## Keep the expensive reachable-area multimesh intact while the finger moves.
 func clear_move_plan() -> void:
+	clear_threats()
 	if is_instance_valid(_plan):
 		remove_child(_plan)
 		_plan.queue_free()
 	_plan=null
+
+
+func clear_threats() -> void:
+	if is_instance_valid(_threats):
+		remove_child(_threats)
+		_threats.queue_free()
+	_threats=null
+
+
+func show_threats(at: Vector3,entries: Array[Dictionary],floor: String) -> void:
+	clear_threats()
+	_threats=BattleThreatOverlay.new()
+	add_child(_threats)
+	_threats.show_threats(at,entries,floor)
 
 
 func show_move_plan(path: PackedVector2Array) -> void:
