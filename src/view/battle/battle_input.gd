@@ -12,6 +12,7 @@ var bridge_start: Variant=null
 
 var move_plan := BattleMovePlan.new()
 var followup := BattleFollowup.new()
+var group_draft := BattleGroupDraft.new()
 var attack_target := -1
 var context_target := -1
 var context_treasure := -1
@@ -58,6 +59,9 @@ func is_layered() -> bool:
 
 func select_floor(id: String) -> void:
 	floor_id=id
+	if mode=="group_draft":
+		group_draft.show(self)
+		return
 	if move_plan.destination!=null:
 		# Floor selection is a view change only; preserve the draft.
 		BattleFloorInput.draw_points(self)
@@ -87,6 +91,7 @@ func lock(hint: String) -> void:
 
 
 func refresh() -> void:
+	group_draft.sync(c.state)
 	followup.clear_draft()
 	move_plan.clear(self)
 	attack_target=-1
@@ -99,6 +104,8 @@ func refresh() -> void:
 		if floor_layout.index_of(floor_id)<0:
 			floor_id=""
 	BattleInputMenu.refresh(self)
+	if c.state.group.movement_pass() and not c.awaiting_reaction():
+		group_draft.apply(self)
 
 
 func preview() -> void:
@@ -106,6 +113,18 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key.begins_with("group_draft_") and available.has(key):
+		match key:
+			"group_draft_open": group_draft.open(self)
+			"group_draft_next": group_draft.cycle(self)
+			"group_draft_clear":
+				group_draft.destinations.erase(group_draft.member)
+				group_draft.show(self)
+			"group_draft_done": refresh()
+			"group_draft_activate":
+				var id:=group_draft.next_member(self)
+				return id>=0 and c.activate(id)
+		return false
 	if key=="move_shortcuts" and available.has(key):
 		if mode!="move" or movement==null:
 			mode="move"
