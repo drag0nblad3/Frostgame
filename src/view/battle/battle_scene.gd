@@ -529,8 +529,12 @@ func _refresh() -> void:
 	_update_status()
 	hud.set_watch(watch_mode, controller.state.active() == null and not controller.state.group.in_progress() and not controller.awaiting_reaction(), true)
 	if _human_turn():
+		if player_input.followup.finish(player_input):
+			_lock_after_action()
+			return
 		player_input.refresh()
 	else:
+		player_input.followup.pending.clear()
 		player_input.lock("Battle complete." if controller.state.over else ("Watch mode · Step or Auto." if watch_mode else "Rival warband is acting."))
 	_update_floor_view()
 	_checkpoint_expedition()
