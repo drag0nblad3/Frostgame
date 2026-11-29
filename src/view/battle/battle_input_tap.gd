@@ -239,10 +239,7 @@ static func context_attack(bi: BattleInput,screen: Vector2) -> bool:
 			target=f
 	if target==null:
 		return false
-	var options: Array[String]=[]
-	for key: String in ["fight","shoot"]:
-		if bi.available.has(key) and BattleAction.legal(bi.c,key,target.id):
-			options.append(key)
+	var options:=context_attack_options(bi,target.id)
 	if options.is_empty():
 		return false
 	if options.size()==1:
@@ -256,6 +253,14 @@ static func context_attack(bi: BattleInput,screen: Vector2) -> bool:
 		bi.available.append("attack_cancel")
 		bi.preview()
 	return true
+
+
+static func context_attack_options(bi: BattleInput,id: int) -> Array[String]:
+	var options: Array[String]=[]
+	for key: String in ["fight","shoot"]:
+		if bi.available.has(key) and BattleAction.legal(bi.c,key,id):
+			options.append(key)
+	return options
 
 
 ## Treasure selection is reversible until the explicit collect command.
