@@ -34,8 +34,9 @@ var _preparation: VBoxContainer
 var _rival_option: CheckBox
 var _rival_summary: Label
 var _city_map: CampaignCityMap
+var _discovery_journal: DiscoveryJournalPanel
 var _city_map_button: Button
-const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle", "City map"]
+const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle", "City map", "Discoveries"]
 var campaign: CampaignProgress
 var summary: Label
 var base_banner: BaseBanner
@@ -307,6 +308,8 @@ func refresh(in_battle: bool) -> void:
 	var stage := RedKingCampaign.next_stage(d)
 	_refresh_briefing()
 	_refresh_city_map()
+	if _section_picker.selected==7:
+		_discovery_journal.refresh(d,db)
 	reality_option.visible=not d.is_empty() and not in_battle and db.content_profile.rule("red_king_reality_cracks")
 	reality_option.set_pressed_no_signal(bool(d.get("reality_cracks",false)))
 	wounded_option.visible=not d.is_empty() and not in_battle
@@ -631,6 +634,8 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[4].add_child(_base_vista)
 	_move_controls(4,[base_choice,base_button,base_upgrades])
 	_move_controls(5,[reality_option,wounded_option,mantle_option])
+	_discovery_journal=DiscoveryJournalPanel.new()
+	_sections[7].add_child(_discovery_journal)
 	_city_map=CampaignCityMap.new()
 	_sections[6].add_child(_city_map)
 	_city_map.destination_selected.connect(func(id: String) -> void:
@@ -775,7 +780,9 @@ func _show_section(index: int) -> void:
 	_section_picker.select(index)
 	if index==6:
 		_refresh_city_map()
-	base_banner.visible=index not in [4,6]
+	if index==7:
+		_discovery_journal.refresh(campaign.data,db)
+	base_banner.visible=index not in [4,6,7]
 	for i in _nav_buttons.size():
 		_nav_buttons[i].disabled=i==index
 	for i in _sections.size():
