@@ -38,8 +38,13 @@ var reversed:=false
 var avoid_lethal:=false
 ## Shared only by explicitly budgeted AI searches, never exact local reach.
 var ai_work: Dictionary={}
+## Only an isolated prediction installs this callback. Live planning retains
+## its deterministic work budget and exact player searches ignore it.
+var cancel_ai: Callable=Callable()
 
 func spend_ai_work(units: int=1) -> bool:
+	if cancel_ai.is_valid() and bool(cancel_ai.call()):
+		return false
 	if ai_work.is_empty():
 		return true
 	if int(ai_work["remaining"])<units:

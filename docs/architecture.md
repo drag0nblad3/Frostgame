@@ -225,3 +225,6 @@ The battle scene starts a low-priority, single-worker prediction before the anim
 The optional `lookahead` scenario simulation argument compares remaining activation processing with a controlled 300ms animation window, measuring snapshot and handoff overhead separately and requiring identical event/command/RNG fingerprints. This is a controlled host benchmark, not an Android frame-time test.
 
 Completed lookahead keeps up to two figure-specific results. A completed failed route is memoized too. Static standing, midpoint clearance and fine adjacency caches are transferred in bounded batches once per prediction, provided the board description matches; dynamic occupancy and route checks remain live.
+
+
+A prediction is cooperatively cancelled if its figure dies, changes position or allegiance, the phase advances, the treasure state or board changes, or the live executor is about to act with that figure before the prediction has completed. The scheduler does not wait on cancellation; it starts another task only after joining the completed one. Cancelling a prediction does not alter authoritative search budgets or actions. Coarse geometry assembly is still an indivisible part of the query, so cancellation is cooperative rather than an immediate thread kill.

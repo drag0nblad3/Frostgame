@@ -176,3 +176,41 @@ func test_static_fine_cache_handoff_matches_fresh_geometry() -> void:
 	# Static geometry must remain useful after a figure moves.
 	c.state.figure(2).pos=Vector2(8,5)
 	check_eq(fresh.walk_neighbors(start),neighbors)
+
+
+func test_cancelled_prediction_never_publishes_or_advances_live_dice() -> void:
+	var c:=_planning_fixture()
+	var original:=BattleSnapshot.capture(c)
+	var job:=BotLookaheadJob.new()
+	job.snapshot=BattleSnapshot.capture(c,{},false)
+	job.db=c.state.creature_db
+	job.figure_id=1
+	job.cancel()
+	var task:=WorkerThreadPool.add_task(job.run,false)
+	WorkerThreadPool.wait_for_task_completion(task)
+	check(job.cancelled())
+	check(job.result.is_empty())
+	check_eq(BattleSnapshot.capture(c),original)
+	var grid:=LayeredGrid.new(c.state.board.floor_geometry(),c.state.figure(1),c.state.figures)
+	grid.ai_work={"remaining":10}
+	grid.cancel_ai=job.cancelled
+	check(not grid.spend_ai_work())
+	check_eq(grid.ai_work["remaining"],10)
+
+
+func test_scheduler_cancels_obsolete_prediction_without_waiting() -> void:
+	var c:=_planning_fixture()
+	var planner:=BotLookahead.new()
+	planner.enabled=true
+	planner.prefetch(c,-2)
+	check(planner._job!=null)
+	if planner._job==null:
+		return
+	var job:=planner._job
+	c.state.figure(job.figure_id).out_of_action=true
+	planner._cancel_if_obsolete(c)
+	check(job.cancelled())
+	check(planner._task>=0,"cancellation does not synchronously join")
+	planner.finish()
+	check(planner._task<0)
+	check(planner._ready.is_empty())

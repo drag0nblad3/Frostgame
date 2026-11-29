@@ -10,6 +10,10 @@ var _job: BotLookaheadJob
 const READY_LIMIT:=2
 var _ready: Dictionary={}
 var _last_request: Array=[]
+## Main-thread copy of just the dependencies needed to cancel obsolete work.
+var _request_basis: Dictionary={}
+var _checked_change: Array=[]
+var cancelled_jobs:=0
 var completed:=0
 var discarded:=0
 var installed:=0
@@ -20,7 +24,10 @@ func prefetch(c: GameController,human_side: int,exclude: int=-1) -> void:
 	if not enabled:
 		return
 	_poll()
-	if _task>=0 or c.state.over or c.state.creature_db==null or c.state.board.floor_layout.is_empty() or not BattleSnapshot.can_save(c) or c.awaiting_reaction():
+	if _task>=0:
+		_cancel_if_obsolete(c,exclude)
+		return
+	if c.state.over or c.state.creature_db==null or c.state.board.floor_layout.is_empty() or not BattleSnapshot.can_save(c) or c.awaiting_reaction():
 		return
 	var f:=predict(c,human_side,exclude)
 	if f==null:
@@ -34,6 +41,8 @@ func prefetch(c: GameController,human_side: int,exclude: int=-1) -> void:
 	# Install hook registrations before two workers can query them.
 	RuleHooks._install()
 	_last_request=stamp
+	_request_basis={"turn":c.state.turn,"phase":c.state.phase,"id":f.id,"pos":f.pos,"surface":f.surface_id,"side":f.side,"board":snapshot["board"].duplicate(true),"treasures":snapshot["treasures"].duplicate(true)}
+	_checked_change=[c.history.size(),c.command_history.size(),exclude]
 	_job=BotLookaheadJob.new()
 	_job.snapshot=snapshot
 	_job.db=c.state.creature_db
@@ -63,12 +72,37 @@ static func predict(c: GameController,human_side: int,exclude: int=-1) -> Figure
 	return null
 
 
+## Cancellation is conservative: changes to other figures may still leave
+## useful geometry work. Do not start a second task before the first joins.
+func _cancel_if_obsolete(c: GameController,exclude: int=-1) -> void:
+	if _job==null or _request_basis.is_empty():
+		return
+	var s:=c.state
+	var f:=s.figure(int(_request_basis["id"]))
+	var obsolete:=s.over or s.turn!=_request_basis["turn"] or s.phase!=_request_basis["phase"] or f==null
+	if not obsolete:
+		obsolete=not f.in_play() or f.id==exclude or f.pos!=_request_basis["pos"] or f.surface_id!=_request_basis["surface"] or f.side!=_request_basis["side"]
+	var change: Array=[c.history.size(),c.command_history.size(),exclude]
+	if not obsolete and change!=_checked_change:
+		_checked_change=change
+		obsolete=BattleSnapshotParts.board_data(s.board)!=_request_basis["board"]
+		if not obsolete:
+			var tokens: Array=[]
+			for token in s.treasures:
+				tokens.append(BattleSnapshot.pack(token,BattleSnapshot.TOKEN))
+			obsolete=tokens!=_request_basis["treasures"]
+	if obsolete:
+		_job.cancel()
+
+
 func _poll() -> void:
 	if _task<0 or not WorkerThreadPool.is_task_completed(_task):
 		return
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task=-1
-	if not _job.result.is_empty():
+	if _job.cancelled():
+		cancelled_jobs+=1
+	elif not _job.result.is_empty():
 		var id:=int(_job.result["figure"])
 		if _ready.has(id):
 			discarded+=1
@@ -80,6 +114,7 @@ func _poll() -> void:
 		completed+=1
 		last_ms=_job.elapsed_ms
 	_job=null
+	_request_basis={}
 
 
 ## At the controller handoff, static cache data may survive changed figures.
@@ -116,8 +151,11 @@ func install(c: GameController) -> void:
 
 func finish() -> void:
 	if _task>=0:
+		_job.cancel()
 		WorkerThreadPool.wait_for_task_completion(_task)
 	_task=-1
 	_job=null
 	_ready={}
 	_last_request=[]
+	_request_basis={}
+	_checked_change=[]

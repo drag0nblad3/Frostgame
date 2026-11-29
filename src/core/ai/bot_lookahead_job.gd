@@ -6,10 +6,29 @@ var db: FigureDb
 var figure_id: int
 var result: Dictionary={}
 var elapsed_ms:=0.0
+var _cancel_mutex:=Mutex.new()
+var _cancel_requested:=false
+
+
+## Called by the main-thread scheduler; the worker checks at bounded search
+## expansion boundaries. Never interrupt an authoritative controller action.
+func cancel() -> void:
+	_cancel_mutex.lock()
+	_cancel_requested=true
+	_cancel_mutex.unlock()
+
+
+func cancelled() -> bool:
+	_cancel_mutex.lock()
+	var requested:=_cancel_requested
+	_cancel_mutex.unlock()
+	return requested
 
 
 func run() -> void:
 	var started:=Time.get_ticks_usec()
+	if cancelled():
+		return
 	var c:=BattleSnapshot.rebuild(snapshot,db)
 	if c==null:
 		return
@@ -22,18 +41,23 @@ func run() -> void:
 	var grid:=LayeredGrid.new(l,f,s.figures)
 	grid.memoize_edges=true
 	grid.count_evaluations=false
+	grid.cancel_ai=cancelled
 	if start.z<0 or not grid.open(start) or grid.stops(start):
 		return
 	var context:=BotRouteMemo.context(c)
 	var budget:=BotTacticalRoute.route_budget(f)
 	var routes: Array[Dictionary]=[]
 	for goal: Dictionary in BotTacticalRoute.strategic_goals(c,f,l,start):
+		if cancelled():
+			return
 		grid.ai_work={"remaining":budget}
 		var callbacks:=BotTacticalRoute.route_callbacks(c,f,grid,goal)
 		var route:=LayeredCombatRoute.search_goal(grid,start,callbacks["heuristic"],callbacks["evaluate"],false,100.0,budget,true)
 		# A completed unsuccessful search is also a deterministic result.
 		# Caching it avoids repeating the same expensive dead end.
 		routes.append({"key":BotRouteMemo.goal_key(goal),"start":start,"units":budget-int(grid.ai_work["remaining"]),"route":route})
+	if cancelled():
+		return
 	result={"figure":figure_id,"budget":budget,"context":context,"routes":routes}
 	# For a ranged unit, precompute a complete small walking field and
 	# firing shortlist when possible. Never publish a truncated field as
@@ -46,6 +70,9 @@ func run() -> void:
 		if not walk.truncated:
 			result["walking"]={"start":start,"allowance":allowance,"cost":walk.cost,"prev":walk.prev}
 			result["shot"]={"keys":walk.cost.keys(),"node":LayeredBattleBot._shooting_spot_inner(c,f,l,walk)}
+	if cancelled():
+		result={}
+		return
 	result["coarse"]=l.export_coarse_cache()
 	elapsed_ms=float(Time.get_ticks_usec()-started)/1000.0
 	# Do not retain the clone or live catalogue beyond the worker.
