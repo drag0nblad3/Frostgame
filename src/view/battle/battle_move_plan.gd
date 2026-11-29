@@ -20,7 +20,8 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 		return false
 	if destination==n and actor==f.id:
 		return true
-	var first:=destination==null
+	var first:=destination==null or not bi.followup.options.is_empty()
+	bi.followup.clear_draft()
 	destination=n
 	actor=f.id
 	var point:=bi.movement.world(n)
@@ -55,11 +56,17 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 			hint+="\nDamage or reactions may interrupt the remaining route."
 	draft_hint=hint
 	if first:
-		bi.available.assign(["move_confirm","move_undo","move_sight"])
-		bi.hud.set_actions(bi.available,bi.mode,hint)
+		show_draft_buttons(bi)
 	else:
 		bi.hud.set_hint(hint)
 	return true
+
+
+func show_draft_buttons(bi: BattleInput) -> void:
+	bi.available.assign(["move_confirm","move_undo","move_sight"])
+	if BattleFollowup.eligible(bi):
+		bi.available.append("followup_menu")
+	bi.hud.set_actions(bi.available,bi.mode,draft_hint)
 
 
 ## A cheap suggestion using the existing legal movement envelope. It does
