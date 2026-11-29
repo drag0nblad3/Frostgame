@@ -254,7 +254,10 @@ func _open_guide() -> void:
 	if _guide==null:
 		_guide=FieldGuideDialog.new()
 		add_child(_guide)
-	_guide.open("Return to battle")
+	var topic:=""
+	if player_input!=null and not _bots.busy() and player!=null and player.idle():
+		topic=GuideNavigation.topic_for_mode(player_input.mode)
+	_guide.open("Return to battle",topic)
 
 
 func _info_open() -> bool:
