@@ -12,6 +12,7 @@ var bridge_start: Variant=null
 
 var move_plan := BattleMovePlan.new()
 var attack_target := -1
+var context_target := -1
 
 var c: GameController
 var hud: BattleHud
@@ -74,6 +75,7 @@ func floor_target_at(screen: Vector2) -> Variant:
 func lock(hint: String) -> void:
 	move_plan.clear(self)
 	attack_target=-1
+	context_target=-1
 	hud.set_actions([], "", hint)
 	markers.clear()
 	floor_points.clear()
@@ -83,6 +85,7 @@ func lock(hint: String) -> void:
 func refresh() -> void:
 	move_plan.clear(self)
 	attack_target=-1
+	context_target=-1
 	movement=null
 	floor_points.clear()
 	if is_layered():
@@ -97,6 +100,16 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if mode=="context_attack" and key in ["fight","shoot"] and available.has(key):
+		var target := context_target
+		context_target=-1
+		if not BattleAction.legal(c,key,target):
+			refresh()
+			return false
+		mode=key
+		preview()
+		plan_attack(target)
+		return false
 	if key.begins_with("combat_weapon_"):
 		return available.has(key) and BattleEquipmentAction.execute(c,"melee_choice",{"weapon":key.trim_prefix("combat_weapon_")})
 	if key in ["core_collect","core_leave"]:
