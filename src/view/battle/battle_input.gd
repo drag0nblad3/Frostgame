@@ -114,6 +114,20 @@ func preview() -> void:
 
 
 func action(key: String) -> bool:
+	if key=="check_threats" and available.has(key):
+		var f:=c.state.active()
+		if f==null:
+			return false
+		var at:=BattleSpace.center(f)
+		var surface:=f.surface_id
+		if move_plan.destination!=null and movement!=null:
+			at=movement.world(move_plan.destination)
+			if move_plan.destination is Vector3i:
+				surface=movement.layout.surface_id(move_plan.destination)
+		var entries:=TacticalThreats.inspect(c.state,f,at,surface)
+		markers.show_threats(at,entries,floor_id)
+		hud.set_hint((move_plan.draft_hint+"\n" if move_plan.destination!=null else "")+BattleThreatOverlay.summary(entries))
+		return false
 	if key=="orders_open" and available.has(key) and SoldierOrders.allowed(self):
 		orders.open(self)
 		return false
