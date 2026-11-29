@@ -5,6 +5,7 @@ extends RefCounted
 const MODES := ["move","exit","run_for_it","run_talisman","gear_cape_move","jump","drop_down"]
 var destination: Variant=null
 var actor := -1
+var draft_hint := ""
 
 
 func choose(bi: BattleInput,at: Vector2) -> bool:
@@ -52,8 +53,9 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 			hint+="\nWARNING: potentially fatal fall."
 		elif int(risk["damage"])>0:
 			hint+="\nDamage or reactions may interrupt the remaining route."
+	draft_hint=hint
 	if first:
-		bi.available.assign(["move_confirm","move_undo"])
+		bi.available.assign(["move_confirm","move_undo","move_sight"])
 		bi.hud.set_actions(bi.available,bi.mode,hint)
 	else:
 		bi.hud.set_hint(hint)
@@ -103,11 +105,32 @@ func suggest_treasure_node(bi: BattleInput) -> Variant:
 	return best
 
 
+## Check only on demand: dragging remains cheap even on large layered maps.
+func sight_hint(bi: BattleInput) -> String:
+	if destination==null or bi.movement==null:
+		return draft_hint
+	var f:=bi.c.state.active()
+	if f==null or actor!=f.id:
+		return draft_hint
+	var visible:=MovementSight.visible_enemies(bi.c.state,f,bi.movement.world(destination))
+	var names:=PackedStringArray()
+	for enemy in visible:
+		if names.size()<5:
+			names.append(enemy.label())
+	var summary:="No currently detectable enemies in physical sight."
+	if not names.is_empty():
+		summary="Physical sight: "+", ".join(names)
+		if visible.size()>names.size():
+			summary+=" +%d more"%(visible.size()-names.size())
+	return draft_hint+"\n"+summary+"\nNot a guarantee of legal attacks after moving."
+
+
 func clear(bi: BattleInput) -> void:
 	var previous:=actor
 	var pending:=destination!=null
 	destination=null
 	actor=-1
+	draft_hint=""
 	if pending:
 		bi.move_preview_changed.emit(previous,Vector3.ZERO,false)
 	bi.markers.clear_move_plan()
