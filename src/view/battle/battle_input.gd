@@ -157,7 +157,7 @@ func action(key: String) -> bool:
 		refresh()
 		return false
 	if key.begins_with("order_") and available.has(key) and SoldierOrders.allowed(self):
-		orders.set_order(c.state.active(),key.trim_prefix("order_"))
+		c.set_standing_order(c.state.active_id,key.trim_prefix("order_"))
 		refresh()
 		return false
 	if key=="orders_delegate" and available.has(key):
