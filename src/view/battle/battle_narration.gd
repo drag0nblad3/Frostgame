@@ -11,11 +11,11 @@ static func headline(e: GameEvent,critical_hits: bool) -> String:
 			if critical_hits and (int(d.get("a_roll",0))==20 or int(d.get("b_roll",0))==20):
 				return "CRITICAL CLASH"
 			if int(d.get("winner",-1))<0:
-				return "LOCKED IN COMBAT"
+				return "TIED CLASH"
 			if int(d.get("a_dmg",0))+int(d.get("b_dmg",0))>=5:
 				return "DEVASTATING BLOW"
 			if int(d.get("a_dmg",0))+int(d.get("b_dmg",0))==0:
-				return "ARMOUR HOLDS"
+				return "NO DAMAGE"
 		"shoot","spell_shot":
 			if int(d.get("dmg",0))>=5:
 				return "DEVASTATING HIT"
