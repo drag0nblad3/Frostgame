@@ -18,6 +18,7 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 				bi.available.append("group_draft_activate")
 		bi.available.append("ruler_open")
 		bi.mode = "select"
+		bi.opportunities.update(bi)
 		bi.preview()
 		return
 	if not bi.c.state.pending_cast.is_empty():
@@ -186,6 +187,7 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 	if not bi.item_options.is_empty():
 		bi.available.insert(maxi(0, bi.available.size() - (1 if bi.available.has("end") else 0)), "items")
 	bi.available.append("ruler_open")
+	bi.opportunities.update(bi)
 	if bi.available.is_empty():
 		bi.preview()
 		return
