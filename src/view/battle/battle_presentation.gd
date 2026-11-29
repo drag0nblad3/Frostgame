@@ -40,3 +40,16 @@ static func batch_size(queue: Array[GameEvent]) -> int:
 		if count>=4:
 			break
 	return maxi(1,count)
+
+
+## Optional adaptive playback: emphasize consequential events, not travel or bookkeeping.
+static func adaptive_speed(event: GameEvent,base: float) -> float:
+	var factor:=1.0
+	match event.type:
+		"move","layered_move":
+			factor=1.65 if not event.data.get("teleport",false) and not event.data.get("jump",false) and not event.data.get("leap",false) and str(event.data.get("visual_spell","")).is_empty() else 0.95
+		"out_of_action","terrain_fall","creature_spawn","treasure_secured","genie_released","column_opened": factor=0.75
+		"damage": factor=0.78 if int(event.data.get("amount",0))>=5 else 1.15
+		"fight","shoot","spell_shot","cast_result","resistance_result": factor=0.9
+		_: factor=1.2 if beat(event)=="context" else 1.0
+	return base*factor
