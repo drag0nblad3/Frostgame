@@ -1,6 +1,8 @@
 {
   "focus_next": "Next figure",
   "move_sight": "Check sight",
+  "cast_minimum": "Minimum boost",
+  "resist_minimum": "Minimum boost",
   "approach_treasure": "Toward treasure",
   "collect_confirm": "Confirm treasure",
   "exchange_join": "Join exchange",
