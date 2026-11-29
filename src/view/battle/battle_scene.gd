@@ -33,6 +33,7 @@ var _campaign := CampaignProgress.new()
 var _campaign_battle := false
 var _expedition_checkpoint_stamp := ""
 var _focus_candidate := -1
+var _tactical_labels:=true
 var _campaign_dialog: CampaignPanel
 var _plant_dialog: ConfirmationDialog
 var _survival_dialog: ConfirmationDialog
@@ -96,6 +97,7 @@ func _ready() -> void:
 		_atmosphere.set_effects(not _atmosphere.enabled)
 		hud.notify("Snow effects %s." % ("on" if _atmosphere.enabled else "off")))
 	hud.camera_requested.connect(_camera_preset)
+	hud.tactical_labels_toggled.connect(_toggle_tactical_labels)
 	hud.presentation_changed.connect(_presentation_changed)
 	hud.title_requested.connect(_confirm_title)
 	hud.training_requested.connect(_confirm_training)
@@ -527,6 +529,7 @@ func _refresh() -> void:
 	_dirty = false
 	_sites.update_sites(controller.state)
 	_update_status()
+	_update_tactical_labels()
 	hud.set_watch(watch_mode, controller.state.active() == null and not controller.state.group.in_progress() and not controller.awaiting_reaction(), true)
 	if _human_turn():
 		if player_input.followup.finish(player_input):
@@ -538,6 +541,25 @@ func _refresh() -> void:
 		player_input.lock("Battle complete." if controller.state.over else ("Watch mode · Step or Auto." if watch_mode else "Rival warband is acting."))
 	_update_floor_view()
 	_checkpoint_expedition()
+
+
+func _toggle_tactical_labels() -> void:
+	if controller==null or player==null or _bots.busy() or not player.idle():
+		return
+	_tactical_labels=not _tactical_labels
+	_update_tactical_labels()
+	hud.notify("Tactical labels: "+("On" if _tactical_labels else "Off"))
+
+
+func _update_tactical_labels() -> void:
+	var s:=controller.state
+	var waiting: Array[Figure]=[]
+	if not watch_mode and s.current_side()==player_side and not s.over and not controller.awaiting_reaction():
+		waiting=s.waiting(player_side)
+	for f in s.figures:
+		if player.views.has(f.id):
+			var info:=TacticalStatus.describe(s,f,player_side,waiting) if _tactical_labels and not watch_mode and not s.over else {}
+			player.views[f.id].set_tactical_status(info)
 
 
 func _checkpoint_expedition() -> void:
@@ -583,6 +605,7 @@ func _focus_next_eligible() -> void:
 	if not FloorViewFilter.matches(_visible_floor,f.surface_id):
 		_visible_floor=""
 		player_input.select_floor("")
+		hud.set_floors(controller.state.board.floor_geometry(),"")
 		_update_floor_view()
 	_rig.focus_figure(TableSpace.to_world(f.pos,f.elevation+0.7))
 	hud.notify("Ready: "+f.label()+" · tap to activate")
