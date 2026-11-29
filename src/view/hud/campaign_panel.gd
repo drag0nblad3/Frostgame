@@ -56,6 +56,7 @@ var recruit: OptionButton
 var hire_button: Button
 var _recruit_compare: OptionButton
 var _recruit_detail: Label
+var _spell_detail: Label
 var members: OptionButton
 var dismiss_button: Button
 var treat_button: Button
@@ -125,6 +126,9 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 	spells = OptionButton.new()
 	spells.add_theme_constant_override("icon_max_width",28)
 	col.add_child(spells)
+	_spell_detail=_info_label()
+	col.add_child(_spell_detail)
+	spells.item_selected.connect(func(_i: int) -> void: _refresh_spell_detail())
 	improve = Button.new()
 	improve.text = "Improve spell (100 XP)"
 	col.add_child(improve)
@@ -314,6 +318,7 @@ func refresh(in_battle: bool) -> void:
 	begin.text=("Play "+str(stage.get("title","")) if not stage.is_empty() else "Story concluded") if RedKingCampaign.active(d) else "Play next campaign skirmish"
 	spells.visible = not d.is_empty() and not in_battle
 	improve.visible = spells.visible
+	_spell_detail.visible=spells.visible
 	var pending: Array = d.get("pending_treasure", [])
 	var deciding := not pending.is_empty() and not in_battle
 	succession.refresh(in_battle, deciding)
@@ -461,6 +466,7 @@ func refresh(in_battle: bool) -> void:
 		var info: Dictionary = _spell_catalog.get(id,{})
 		spells.add_icon_item(ActionArt.school(str(info.get("school",""))),"%s · TN%d" % [str(info.get("name",id.capitalize())), d["spells"][id]])
 		spells.set_item_metadata(spells.item_count - 1, id)
+	_refresh_spell_detail()
 	improve.disabled = deciding or in_battle or not CampaignSuccession.living_wizard(d) or bool(d["spell_improved"]) or int(d["xp"]) < 100 or spells.item_count == 0
 	begin.disabled = in_battle or not blockers.is_empty()
 	begin.visible=not in_battle and not d.is_empty() and (not RedKingCampaign.active(d) or not stage.is_empty())
@@ -470,6 +476,18 @@ func refresh(in_battle: bool) -> void:
 			hire_button.disabled=false
 			break
 	_refresh_recruit()
+
+
+func _refresh_spell_detail() -> void:
+	if spells.selected<0 or campaign.data.is_empty():
+		_spell_detail.text=""
+		return
+	var id:=str(spells.get_selected_metadata())
+	var tn:=int(campaign.data["spells"][id])
+	var hints:=SpellSynergy.suggestions(id,campaign.data["spells"].keys(),_spell_catalog)
+	_spell_detail.text="Improve TN %d → %d · wizard %d%% → %d%% before modifiers\n%s"%[tn,tn-1,SpellReference.chance(id,tn,0),SpellReference.chance(id,tn-1,0),SpellReference.text(id)]
+	if not hints.is_empty():
+		_spell_detail.text+="\n\nCOMBINATIONS\n"+"\n".join(hints)
 
 
 func _refresh_recruit() -> void:
@@ -559,7 +577,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[0].move_child(_depart_status,3)
 	_sections[0].move_child(_preparation,4)
 	_sections[0].move_child(begin,5)
-	_move_controls(1,[spells,improve,stat,upgrade,recruit,_recruit_compare,_recruit_detail,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
+	_move_controls(1,[spells,_spell_detail,improve,stat,upgrade,recruit,_recruit_compare,_recruit_detail,hire_button,members,dismiss_button,treat_button,niggle,niggle_button,grimoire,learn_button,succession])
 	_move_controls(2,[inventory])
 	_move_controls(3,[rituals])
 	_move_controls(4,[base_choice,base_button,base_upgrades])
