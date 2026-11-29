@@ -191,6 +191,7 @@ static func _finish_campaign_battle(bs: BattleScene, plant_target: int,survival_
 			bs.controller.dice._rng.state=rng
 			bs.hud.notify("Rival settlement could not be applied. Battle retained.")
 			return
+	CampaignLocations.record(bs._campaign.data,previous,bs._active_scenario_id)
 	if not bs._campaign.save():
 		bs._campaign.data=previous
 		bs.controller.dice._rng.state=rng
