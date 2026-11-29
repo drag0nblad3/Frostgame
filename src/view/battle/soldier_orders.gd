@@ -38,6 +38,9 @@ func suggest(bi: BattleInput) -> void:
 		return
 	if order=="retrieve" and f.treasure_id>=0:
 		order="extract"
+	if order=="extract" and f.treasure_id<0:
+		bi.hud.set_hint("No carried treasure to extract. Choose another order or act manually.")
+		return
 	if order=="retrieve" and bi.available.has("collect"):
 		for token in c.state.treasures:
 			if not token.investigation and not token.frozen and BattleAction.legal(c,"collect",token.id):
