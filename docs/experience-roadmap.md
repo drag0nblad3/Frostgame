@@ -20,7 +20,7 @@ Preserve standard Frostgrave rules, use the same controllers and floor-aware leg
 
 ## 3 — Persistent campaigns
 - Compare equipment and recruits; contextual spell synergies and linked field guide; guided post-battle sequence, roster presets and safe resumable autosaves (avoid blocking disk I/O or excessive replay serialization).
-- Soldier names, appearances, scars, nicknames and statistics; campaign chronicles.
+- Pass 8: stable default names and optional per-member renaming, deployment and snapshot labels, individual participation/takedown/pickup/knockout counters, and an 80-entry settled-expedition chronicle in headquarters. Older campaign and battle saves tolerate missing identity/history fields. Career counters begin when this update is used; reward choice totals are settlement-time snapshots. Appearance, scars and nicknames remain planned.
 - Recurring AI rival warbands with persistent injuries, treasure and advancement; use ordinary rules and keep it optional.
 - Visual evolving headquarters, campaign city map with discovered locations, and illustrated artifact/creature/spell collection.
 
