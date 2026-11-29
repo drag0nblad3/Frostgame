@@ -169,6 +169,14 @@ static func reactions(bi: BattleInput, f: Figure, s: BattleInputPreview.State) -
 					bi.targets.append(t)
 			s.radius=0.65
 			s.hint="Choose a target for the once-per-battle shot through one terrain piece."
+		"context_collect":
+			var token:=bi.c.state.treasure(bi.context_treasure)
+			if token!=null:
+				bi.tokens.append(token)
+				s.points.append(token.pos)
+			s.color=Color(1.0,0.78,0.15)
+			s.radius=0.5
+			s.hint="Confirm collection or investigation of the marked treasure, or cancel."
 		"context_attack":
 			var target:=bi.c.state.figure(bi.context_target)
 			if target!=null:
