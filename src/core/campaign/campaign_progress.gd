@@ -27,7 +27,7 @@ func deployment() -> Dictionary:
 	for unit: Dictionary in data["units"]:
 		if unit["dead"] or unit.get("dismissed", false) or (ragged and not ragged_ids.has(int(unit["id"]))) or int(unit["miss"]) > 0 or InjuryRules.blind(unit) or int(unit["id"]) == reserve:
 			continue
-		var entry := {"type": unit["type"], "campaign_id": unit["id"], "at": [4.5 + 3.0 * units.size(), 3.0]}
+		var entry := {"type": unit["type"], "personal_name":CampaignIdentity.name_of(unit), "campaign_id": unit["id"], "at": [4.5 + 3.0 * units.size(), 3.0]}
 		if unit["type"] in ["wizard", "apprentice"]:
 			entry["stat_bonus"] = data.get("advances", {}).duplicate()
 		elif not locked and data.get("base", "") == "brewery":
@@ -140,9 +140,11 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		return false
 	if not RedKingCampaign.permits(data,c.state.scenario_special):
 		return false
+	var chronicle_before: Dictionary={"xp":data["xp"],"gold":data["gold"]}
 	if RedKingMind.active(c.state):
 		var ok := RedKingMindRewards.settle(data,c,side)
 		if ok:
+			CampaignChronicle.record(data,c,side,chronicle_before)
 			RedKingCampaign.advance(data,c.state.scenario_special)
 		return ok
 	if c.state.scenario_data.get("secret_hrut_%d"%side,false):
@@ -412,6 +414,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				data["gold"] = int(data["gold"]) + gold
 				report.append("Treasury: +%d gc." % gold)
 	data["last_report"] = report
+	CampaignChronicle.record(data,c,side,chronicle_before)
 	RedKingCampaign.advance(data,c.state.scenario_special)
 	return true
 
