@@ -255,7 +255,7 @@ func _add_link(d: Dictionary) -> void:
 		errors.append("Invalid connection endpoints: "+str(from)+" -> "+str(to))
 		return
 	if not point(a).is_equal_approx(Vector2(from[1],from[2])) or not point(b).is_equal_approx(Vector2(to[1],to[2])):
-		errors.append("Connection endpoints must align to half-inch lattice")
+		errors.append("Connection endpoints must align to the movement lattice")
 		return
 	var kind := str(d.get("kind","stairs"))
 	if not kind in ["stairs","ladder","climb","walk"]:
@@ -280,7 +280,7 @@ func _add_link(d: Dictionary) -> void:
 
 
 ## Coarse static portal graph for AI guidance. Group nearby links between
-## the same supports; exact half-inch movement still validates every edge.
+## the same supports; exact quarter-inch movement still validates every edge.
 ## The owning Board replaces this layout when geometry changes.
 var _coarse_ready:=false
 var _coarse_out: Dictionary={}
@@ -297,7 +297,7 @@ func prepare_coarse_navigation() -> void:
 			var to: Vector3i=edge["to"]
 			if from.z==to.z:
 				continue
-			var key:=Vector4i(floori(float(from.x)/8.0),floori(float(from.y)/8.0),from.z,to.z)
+			var key:=Vector4i(floori(float(from.x)*MoveGrid.STEP/4.0),floori(float(from.y)*MoveGrid.STEP/4.0),from.z,to.z)
 			if sectors.has(key):
 				continue
 			sectors[key]=true
@@ -351,7 +351,7 @@ func coarse_distance(from: Vector3i,to: Vector3i) -> float:
 ## Static two-inch waypoint lattice, derived lazily per geometry revision.
 ## A coarse edge must be supported and clear along the full fine lattice.
 ## Dynamic figures, wards and scenario rules are still checked by LayeredGrid.
-const COARSE_STRIDE:=4
+const COARSE_STRIDE:=8 # 2 inches at quarter-inch resolution
 const COARSE_FIELD_LIMIT:=500
 const COARSE_FIELD_COUNT:=12
 var _horizontal_edges: Dictionary={}

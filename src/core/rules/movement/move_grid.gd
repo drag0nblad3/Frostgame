@@ -4,7 +4,8 @@ extends RefCounted
 ## Which nodes are open for one figure's move (other figures block, enemies
 ## stop the move on contact).
 
-const STEP := 0.5
+## Authoritative movement and destination lattice (inches).
+const STEP := 0.25
 const REACH_SQ := 1.002*1.002
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
