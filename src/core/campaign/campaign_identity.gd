@@ -15,7 +15,7 @@ static func name_of(unit: Dictionary) -> String:
 
 
 static func label(unit: Dictionary) -> String:
-	return "%s · %s #%d"%[name_of(unit),str(unit.get("type","soldier")).replace("_"," ").capitalize(),int(unit.get("id",0))+1]
+	return "%s · %s #%d"%[name_of(unit)+(" "+str(unit["nickname"]) if not str(unit.get("nickname","")).is_empty() else ""),str(unit.get("type","soldier")).replace("_"," ").capitalize(),int(unit.get("id",0))+1]
 
 
 static func rename(data: Dictionary,id: int,value: String) -> bool:
