@@ -63,7 +63,7 @@ func choose_node(bi: BattleInput,n: Variant) -> bool:
 
 
 func show_draft_buttons(bi: BattleInput) -> void:
-	bi.available.assign(["move_confirm","move_undo","move_sight"])
+	bi.available.assign(["move_confirm","move_undo","move_sight","check_threats"])
 	if BattleFollowup.eligible(bi):
 		bi.available.append("followup_menu")
 	bi.hud.set_actions(bi.available,bi.mode,draft_hint)
