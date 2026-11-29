@@ -33,7 +33,9 @@ var _quick_report: Button
 var _preparation: VBoxContainer
 var _rival_option: CheckBox
 var _rival_summary: Label
-const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle"]
+var _city_map: CampaignCityMap
+var _city_map_button: Button
+const SECTIONS := ["Expedition", "Warband", "Equipment", "Rituals", "Base", "Rules & chronicle", "City map"]
 var campaign: CampaignProgress
 var summary: Label
 var base_banner: BaseBanner
@@ -304,6 +306,7 @@ func refresh(in_battle: bool) -> void:
 	_scenario.visible=not d.is_empty() and not in_battle and not RedKingCampaign.active(d)
 	var stage := RedKingCampaign.next_stage(d)
 	_refresh_briefing()
+	_refresh_city_map()
 	reality_option.visible=not d.is_empty() and not in_battle and db.content_profile.rule("red_king_reality_cracks")
 	reality_option.set_pressed_no_signal(bool(d.get("reality_cracks",false)))
 	wounded_option.visible=not d.is_empty() and not in_battle
@@ -358,6 +361,7 @@ func refresh(in_battle: bool) -> void:
 	for control in controls:
 		control.visible = not d.is_empty() and not in_battle and not deciding
 	_nav.visible=not d.is_empty() and not deciding and not in_battle
+	_city_map_button.visible=_nav.visible
 	_section_picker.hide()
 	_briefing.visible=_briefing.visible and not deciding and not in_battle
 	_quick_prepare.visible=_nav.visible and (ScrollShield.campaign_index(d,"roll")>=0 or (not stage.is_empty() and RaggedWarbands.active(d)))
@@ -547,6 +551,7 @@ func select_scenario(id: String) -> void:
 		if _scenario.get_item_metadata(i)==id:
 			_scenario.select(i)
 			_refresh_briefing()
+			_refresh_city_map()
 			return
 
 
@@ -570,6 +575,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[0].add_child(_depart_status)
 	_preparation=VBoxContainer.new()
 	_sections[0].add_child(_preparation)
+	_city_map_button=_command(_sections[0],"Explore city map",_show_section.bind(6))
 	_rival_option=CheckBox.new()
 	_rival_option.text="Recurring rival warband (treasure skirmish)"
 	_rival_option.tooltip_text="An optional rival retains injuries, treasure and advancement in standard treasure skirmishes. Other scenarios are unchanged."
@@ -625,6 +631,14 @@ func _build_sections(col: VBoxContainer) -> void:
 	_sections[4].add_child(_base_vista)
 	_move_controls(4,[base_choice,base_button,base_upgrades])
 	_move_controls(5,[reality_option,wounded_option,mantle_option])
+	_city_map=CampaignCityMap.new()
+	_sections[6].add_child(_city_map)
+	_city_map.destination_selected.connect(func(id: String) -> void:
+		if not _nav.visible or RedKingCampaign.active(campaign.data):
+			return
+		select_scenario(id)
+		scenario_selected.emit(id)
+		_show_section(0))
 	_touch_controls(col)
 	_show_section(0)
 
@@ -759,12 +773,24 @@ func _show_section(index: int) -> void:
 	if index<0 or index>=_sections.size():
 		return
 	_section_picker.select(index)
-	base_banner.visible=index!=4
+	if index==6:
+		_refresh_city_map()
+	base_banner.visible=index not in [4,6]
 	for i in _nav_buttons.size():
 		_nav_buttons[i].disabled=i==index
 	for i in _sections.size():
 		_sections[i].visible=i==index
 	_scroll.scroll_vertical=0
+
+
+func _refresh_city_map() -> void:
+	if _city_map==null:
+		return
+	var ids: Array[String]=[]
+	for i in _scenario.item_count:
+		ids.append(str(_scenario.get_item_metadata(i)))
+	var current:=RedKingCampaign.next_id(campaign.data) if RedKingCampaign.active(campaign.data) else str(_scenario.get_selected_metadata())
+	_city_map.refresh(campaign.data,ids,db.content_profile,current)
 
 
 func _refresh_briefing() -> void:
