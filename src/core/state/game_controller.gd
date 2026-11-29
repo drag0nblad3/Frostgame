@@ -404,7 +404,7 @@ func awaiting_reaction() -> bool:
 	if state.push_winner < 0:
 		return false
 	var winner := state.figure(state.push_winner)
-	return winner != null and winner.side == state.reaction_side and state.current_side() != state.reaction_side
+	return winner != null and state.human_controls(winner.side) and state.current_side() != winner.side
 
 
 func answer_intercept(accept: bool) -> bool:
