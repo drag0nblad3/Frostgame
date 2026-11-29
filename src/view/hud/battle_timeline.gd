@@ -42,3 +42,11 @@ static func turn_jump(entries: Array[Dictionary],index: int,direction: int) -> i
 					i-=1
 				return i
 	return index
+
+
+## Skip housekeeping to locate the latest recorded substantive action.
+static func latest_action(entries: Array[Dictionary]) -> int:
+	for i in range(entries.size()-1,-1,-1):
+		if str(entries[i].get("type","")) in ["fight","shoot","spell_shot","cast_result","move","layered_move","treasure_pickup","treasure_secured","break_ice","well_drink","reload","fight_hand","push_back","force_combat"]:
+			return i
+	return maxi(0,entries.size()-1)
