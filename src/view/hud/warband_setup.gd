@@ -7,6 +7,7 @@ var draft: WarbandDraft
 var _overview: WarbandOverview
 var _inspector: WarbandInspector
 var _spellbook: WarbandSpellbook
+var _presets: WarbandPresetPanel
 var _page: Control
 var _heading: Label
 var _summary: Label
@@ -44,6 +45,7 @@ func setup(db: FigureDb,saved: Dictionary={}) -> void:
 	MenuSymbols.apply(_back,"back","Return to home")
 	_heading=WorkshopUI.label(header,"YOUR EXPEDITION",30,WorkshopUI.GOLD)
 	_heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	WorkshopUI.button(header,"Presets",_open_presets)
 	_save=WorkshopUI.button(header,"Save warband",_confirm,true)
 	MenuSymbols.apply(_save,"save","Confirm warband")
 	_summary=WorkshopUI.label(frame,"",22,WorkshopUI.GOLD)
@@ -68,6 +70,10 @@ func setup(db: FigureDb,saved: Dictionary={}) -> void:
 	_body.add_child(_spellbook)
 	_spellbook.setup(draft)
 	_spellbook.changed.connect(_update_summary)
+	_presets=WarbandPresetPanel.new()
+	_body.add_child(_presets)
+	_presets.setup(draft)
+	_presets.changed.connect(_update_summary)
 	close_requested.connect(navigate_back)
 	get_parent().get_viewport().size_changed.connect(_fit)
 	size_changed.connect(_reflow)
@@ -118,6 +124,11 @@ func show_overview() -> void:
 func inspect(slot: int) -> void:
 	_show(_inspector,"RECRUITMENT" if slot>=draft.soldiers.size()+2 else "CHARACTER DOSSIER")
 	_inspector.inspect(slot)
+
+
+func _open_presets() -> void:
+	_show(_presets,"ROSTER PRESETS")
+	_presets.refresh()
 
 
 func open_spells() -> void:
