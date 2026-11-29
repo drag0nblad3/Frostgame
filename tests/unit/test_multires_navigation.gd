@@ -116,3 +116,37 @@ func test_macro_route_keeps_wrapped_transfer_and_fine_path() -> void:
 	check(field.can_reach(target))
 	if field.can_reach(target):
 		check_eq(field.path_to(target),path)
+
+
+
+func test_tactical_prefix_preserves_fine_cost_and_contact() -> void:
+	var b:=make_board([],Vector2(12,12))
+	b.floor_layout={"surfaces":[{"id":"street","rect":[0,0,12,12],"level":0}]}
+	var f:=fig("knight",0,Vector2(2,5))
+	var foe:=fig("thug",1,Vector2(5,5))
+	f.surface_id="street"
+	foe.surface_id="street"
+	var c:=make_game(b,[f,foe],Dice.new(2))
+	var l:=b.floor_geometry()
+	var grid:=LayeredGrid.new(l,f,c.state.figures)
+	grid.memoize_edges=true
+	var start:=l.node("street",f.pos)
+	var goal:=l.node("street",foe.pos)
+	var rank:=func(n: Vector3i) -> float:return l.point(n).distance_to(foe.pos)
+	var evaluate:=func(n: Vector3i) -> float:return 0.0 if Contact.touches_position(foe,l.point(n),l.height(n),l.surface_id(n)) else INF
+	var route:=LayeredCombatRoute.search_goal(grid,start,rank,evaluate,false,10.0,60,true)
+	var r:=BotTacticalRoute.prefix(grid,start,route.get("path",[]),2.0,rank,evaluate)
+	var exact:=LayeredReach.search(grid,start,2.0)
+	check(r.cost.size()<exact.cost.size())
+	for n: Vector3i in r.cost:
+		check(exact.can_reach(n))
+		check(float(r.cost[n])<=2.001)
+		var path:=r.path_to(n)
+		var paid:=0.0
+		for i in range(1,path.size()):
+			check(not grid.stops(path[i-1]))
+			var step:=grid.walk_edge_cost(path[i-1],path[i])
+			check(is_finite(step))
+			paid+=step
+		check(is_equal_approx(paid,float(r.cost[n])))
+	check_eq(f.pos,Vector2(2,5))

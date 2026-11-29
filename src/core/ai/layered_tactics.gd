@@ -128,6 +128,10 @@ static func aerial_progress(c: GameController,f: Figure,layout: FloorLayout,reac
 	# Do not interrupt ordinary movement that already reaches the objective.
 	if quarry==null and (walking<=0.8 or initial<=1.5):
 		return false
+	# Do not pay to explore aerial combinations when ordinary walking
+	# already makes near-full progress toward the same strategic objective.
+	if initial-walking>=MoveRules.allowance(f)*0.7:
+		return false
 	var caution:=BotPreference.trait_value(f,"caution")
 	var best_score:=initial-walking+0.65+0.6*caution
 	var best: Variant=null

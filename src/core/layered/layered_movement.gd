@@ -420,7 +420,7 @@ static func fall_interrupts(c: GameController,f: Figure,plan: Dictionary) -> boo
 
 ## Expand only explicit jump/drop choices, never the ordinary move or AI
 ## distance search. Each candidate keeps the full route and one action cost.
-static func extend_aerial(c: GameController,base: Dictionary,shared_grid: LayeredGrid=null) -> Dictionary:
+static func extend_aerial(c: GameController,base: Dictionary,shared_grid: LayeredGrid=null,rank: Callable=Callable(),budget: int=0) -> Dictionary:
 	var out:=base.duplicate()
 	if base.is_empty():
 		return out
@@ -432,16 +432,23 @@ static func extend_aerial(c: GameController,base: Dictionary,shared_grid: Layere
 	var cost: Dictionary={}
 	var prev: Dictionary={}
 	var heap:=MinHeap.new()
-	# All continuable landings seed one weighted flood. Overlapping landing
-	# neighborhoods no longer repeat the same ground-edge searches.
-	for landing: Vector3i in base:
+	# Exact player preview retains all seeds; AI only extends the strongest
+	# two to four landings, with a fixed shared expansion cap.
+	var seeds: Array=base.keys()
+	if rank.is_valid() and budget>0:
+		var scores: Dictionary={}
+		for landing: Vector3i in seeds:
+			scores[landing]=float(rank.call(layout.world(landing)))+0.2*float(base[landing]["cost"])
+		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
+		seeds=seeds.slice(0,budget)
+	for landing: Vector3i in seeds:
 		var plan: Dictionary=base[landing]
 		var paid:=float(plan["cost"])
 		if allowance-paid<MoveGrid.STEP-0.001 or bool(plan.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,plan):
 			continue
 		cost[landing]=paid
 		heap.push(paid,landing)
-	RouteSearch.expand(null,grid,heap,cost,prev,allowance,true,null,true)
+	RouteSearch.expand(null,grid,heap,cost,prev,allowance,true,null,true,0,false,budget*16 if rank.is_valid() and budget>0 else 0)
 	var origin:=layout.node(f.surface_id,f.pos)
 	for n: Vector3i in cost:
 		var total:=float(cost[n])
@@ -548,12 +555,12 @@ static func chain_aerial(c: GameController,base: Dictionary,shared_grid: Layered
 		for landing: Vector3i in seeds:
 			scores[landing]=float(rank.call(layout.world(landing)))+float(base[landing]["cost"])*0.2
 		seeds.sort_custom(func(a: Vector3i,b: Vector3i) -> bool:return scores[a]<scores[b])
-		seeds=seeds.slice(0,budget)
+		seeds=seeds.slice(0,1)
 	for landing: Vector3i in seeds:
 		var first: Dictionary=base[landing]
 		var paid:=float(first["cost"])
 		var remaining:=allowance-paid
-		if remaining<0.501 or bool(first.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,first):
+		if remaining<MoveGrid.STEP+0.001 or bool(first.get("end_activation",false)) or grid.stops(landing) or fall_interrupts(c,f,first):
 			continue
 		var second:=LayeredJump.from_position(c,layout,grid,landing,remaining,true,false,rank,budget)
 		var drops:=LayeredDrop.from_position(c,layout,grid,landing,remaining,true,false,null,false,rank,budget)

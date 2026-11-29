@@ -19,7 +19,7 @@ static func plans(c: GameController,continuation: bool=false,shared_grid: Layere
 	grid.memoize_edges=continuation
 	var allowance:=MoveRules.allowance(f)
 	var direct:=from_position(c,layout,grid,start,allowance,continuation,true,walking,cape,rank,budget)
-	return LayeredMovement.extend_aerial(c,LayeredMovement.chain_aerial(c,direct,grid,rank,budget),grid) if continuation else direct
+	return LayeredMovement.extend_aerial(c,LayeredMovement.chain_aerial(c,direct,grid,rank,budget),grid,rank,budget) if continuation else direct
 
 
 static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGrid,start: Vector3i,allowance: float,approach: bool,allow_long: bool=false,walking: LayeredReach=null,leave_contact: bool=false,rank: Callable=Callable(),budget: int=0) -> Dictionary:
@@ -42,7 +42,7 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 	var initial: Array[String]=[layout.surface_id(start)]
 	_from_ledge(s,f,layout,grid,start,0.0,allowance,PackedVector3Array([layout.world(start)]),initial,out,allow_long)
 	if approach:
-		var reach:=walking if walking!=null and walking.start==start and walking.air_paths.is_empty() else LayeredReach.search(grid,start,allowance,leave_contact)
+		var reach:=walking if walking!=null and walking.start==start and walking.air_paths.is_empty() else LayeredReach.search(grid,start,allowance,leave_contact,budget*24 if rank.is_valid() and budget>0 else 0)
 		var ledges: Array[Vector3i]=[]
 		for ledge: Vector3i in reach.cost:
 			var approach_cost:=float(reach.cost[ledge])
@@ -52,6 +52,8 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 			if support.id=="street" and support.profiles.is_empty() and is_equal_approx(support.level,support.end_level):
 				continue
 			# Most interior points cannot fall; avoid building paths for them.
+			if rank.is_valid() and budget>0 and (posmod(ledge.x-start.x,3)!=0 or posmod(ledge.y-start.y,3)!=0) and ledge.z==start.z:
+				continue
 			if not _near_edge(layout,ledge):
 				continue
 			ledges.append(ledge)

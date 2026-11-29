@@ -21,7 +21,7 @@ static func plans(c: GameController,generate: bool=false,continuation: bool=fals
 	if not grid.open(start):
 		return out
 	var direct:=from_position(c,layout,grid,start,MoveRules.allowance(f),generate,cape,rank,budget)
-	return LayeredMovement.extend_aerial(c,LayeredMovement.chain_aerial(c,direct,grid,rank,budget),grid) if continuation else direct
+	return LayeredMovement.extend_aerial(c,LayeredMovement.chain_aerial(c,direct,grid,rank,budget),grid,rank,budget) if continuation else direct
 
 
 ## Query from a hypothetical landing without changing the live figure.
@@ -33,7 +33,7 @@ static func from_position(c: GameController,layout: FloorLayout,grid: LayeredGri
 		return out
 	var entries: Array=s.board.floor_layout.get("jumps",[]).duplicate()
 	if generate:
-		var generated:=_generated(c,layout,grid,start,allowance)
+		var generated:=_generated(c,layout,grid,start,allowance,rank,budget)
 		if rank.is_valid() and budget>0 and generated.size()>budget*2:
 			# Authored crossings always remain candidates. Generated ones are
 			# ranked before their expensive continuous run-up and arc checks.
@@ -158,7 +158,7 @@ static func _continuous_support(c: GameController,layout: FloorLayout,from: Vect
 
 ## Only interruptions in support generate jump candidates. The ray search
 ## remains bounded by movement allowance and never pairs all map nodes.
-static func _generated(c: GameController,layout: FloorLayout,grid: LayeredGrid,start: Vector3i,allowance: float) -> Array[Dictionary]:
+static func _generated(c: GameController,layout: FloorLayout,grid: LayeredGrid,start: Vector3i,allowance: float,rank: Callable=Callable(),budget: int=0) -> Array[Dictionary]:
 	var out: Array[Dictionary]=[]
 	var f:=c.state.active()
 	var support:=layout.surfaces[start.z]
@@ -175,6 +175,14 @@ static func _generated(c: GameController,layout: FloorLayout,grid: LayeredGrid,s
 	var directions: Array[Vector2i]=[]
 	directions.assign(MoveGrid.NEIGHBORS)
 	directions.append_array(OBLIQUE)
+	if rank.is_valid() and budget>0:
+		var scores: Dictionary={}
+		var origin:=layout.world(start)
+		for d in directions:
+			var heading:=Vector2(d).normalized()*allowance
+			scores[d]=float(rank.call(origin+Vector3(heading.x,0,heading.y)))
+		directions.sort_custom(func(a: Vector2i,b: Vector2i) -> bool:return scores[a]<scores[b])
+		directions=directions.slice(0,budget+2)
 	for direction: Vector2i in directions:
 		var delta:=Vector3i(direction.x,direction.y,0)
 		var step:=Vector2(direction).length()*MoveGrid.STEP
