@@ -22,7 +22,7 @@ static func ensure(model: Node3D, lods: bool = false) -> Node3D:
 		var xf := local_transform(model, mi)
 		for i in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(i)
-			var key := "%d:%d" % [mat.get_instance_id() if mat != null else 0, mi.mesh.surface_get_format(i) & ATTRIBUTES]
+			var key := "%d:%d" % [mat.get_instance_id() if mat != null else 0, _format(mi.mesh, i)]
 			if not groups.has(key):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -78,6 +78,22 @@ static func show_static(merged: Node3D, jointed: Array[MeshInstance3D], still: b
 	for mi in jointed:
 		if is_instance_valid(mi):
 			mi.visible = not still
+
+
+## Attribute layout of a surface; PrimitiveMesh has no surface_get_format().
+static func _format(mesh: Mesh, surface: int) -> int:
+	if mesh is ArrayMesh:
+		return (mesh as ArrayMesh).surface_get_format(surface) & ATTRIBUTES
+	var arrays := mesh.surface_get_arrays(surface)
+	var bits := [Mesh.ARRAY_FORMAT_VERTEX, Mesh.ARRAY_FORMAT_NORMAL, Mesh.ARRAY_FORMAT_TANGENT, Mesh.ARRAY_FORMAT_COLOR,
+		Mesh.ARRAY_FORMAT_TEX_UV, Mesh.ARRAY_FORMAT_TEX_UV2]
+	var format := 0
+	for slot in bits.size():
+		if arrays[slot] != null and not (arrays[slot] as Variant).is_empty():
+			format |= bits[slot]
+	if arrays[Mesh.ARRAY_INDEX] != null and not (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+		format |= Mesh.ARRAY_FORMAT_INDEX
+	return format
 
 
 static func _with_lods(mesh: ArrayMesh) -> ArrayMesh:

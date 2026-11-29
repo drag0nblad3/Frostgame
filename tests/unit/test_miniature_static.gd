@@ -52,3 +52,12 @@ func test_frame_caps_follow_quality() -> void:
 	check_eq(FrameGovernor.idle_fps(), 30)
 	GraphicsQuality._mode = saved
 	check(not FrameGovernor.enabled(), "headless runs stay uncapped")
+
+
+func test_primitive_meshes_merge() -> void:
+	var model := Node3D.new()
+	MiniatureFactory.cylinder(model, Vector3.ZERO, 0.2, 0.2, 0.5, Color.RED)
+	MiniatureFactory.sphere(model, Vector3.UP, Vector3.ONE * 0.3, Color.RED)
+	var merged := MiniatureStatic.ensure(model)
+	check(merged.get_child_count() > 0)
+	model.free()
