@@ -113,6 +113,7 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 					bi.available.append("exit")
 					break
 	if bi.available.has("move"):
+		bi.available.append("move_shortcuts")
 		for token in bi.c.state.treasures:
 			if token.on_ground():
 				bi.available.append("approach_treasure")
