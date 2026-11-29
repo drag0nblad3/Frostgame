@@ -59,7 +59,7 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 		if CombatDisplacement.boots(f) and f.side>=0:
 			first=f
 			other=t
-		if CombatDisplacement.boots(t) and t.side>=0 and (first==null or t.side==c.state.reaction_side):
+		if CombatDisplacement.boots(t) and t.side>=0 and (first==null or c.state.human_controls(t.side)):
 			first=t
 			other=f
 		if first!=null:
@@ -67,7 +67,7 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 			c.state.push_loser=other.id
 			c.state.push_tie=true
 			c.state.push_tie_second=CombatDisplacement.boots(other) and other.side>=0
-			if first.side!=c.state.reaction_side and first!=c.state.active():
+			if not c.state.human_controls(first.side) and first!=c.state.active():
 				c._auto_tie_withdraw()
 
 
