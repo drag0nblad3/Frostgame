@@ -1,1 +1,1 @@
-Android build request: structural collapse and interior camera improvements (PR #37), 2026-11-28T01:04Z
+Android build request: merged experience improvements, performance polish and roster layout guard (PRs #41 and #42), 2026-11-29.
