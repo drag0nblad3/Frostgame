@@ -51,7 +51,7 @@ func test_rival_settlement_keeps_player_dice_and_cannot_repeat() -> void:
 	c.state.winner=0
 	p.data["games"]=1
 	var rng:=c.dice._rng.state
-	var gold:=p.data["gold"]
+	var gold:=int(p.data["gold"])
 	var player_units: Array=p.data["units"].duplicate(true)
 	check(CampaignRivals.settle(p.data,c,CampaignRivals.SCENARIO,db()))
 	check_eq(c.dice._rng.state,rng)
