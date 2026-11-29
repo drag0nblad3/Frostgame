@@ -13,9 +13,9 @@ Preserve standard Frostgrave rules, use the same controllers and floor-aware leg
 - Implemented in pass 2: minimum useful empowerment/resistance selection when success is attainable, without automatic consumption of health or items. More smart prompts still planned.
 
 ## 2 — Readability and pacing
-- Pass 5: player-owned readiness and tactical condition labels at settled action boundaries, toggleable in battle commands. Fixed floor selector synchronization and climbing filter persistence. More camera/floor outlines and free ruler remain planned.
-- Pass 5: Review last action jumps into the existing recorded journal, skipping housekeeping events. Further objective tracker improvements remain planned.
-- Extend current normal/fast/cinematic settings with event-sensitive pacing. Add contextual narration and atmospheric effects within mobile graphics budgets.
+- Pass 5: player-owned readiness and tactical condition labels at settled action boundaries, toggleable in battle commands. Fixed floor selector synchronization and climbing filter persistence. Pass 6: free two-point ruler on flat or layered supports; shows straight, horizontal and signed vertical distance. More camera/floor outlines remain planned.
+- Pass 5: Review last action jumps into the existing recorded journal, skipping housekeeping events. Pass 6: side scores distinguish carried loot from banked loot; well drinkers, tower visitors and disc travellers are tracked in the scenario header.
+- Pass 6: optional Adaptive playback alongside Normal/Fast/Cinematic speeds, speeding ordinary movement and lingering over consequential combat and discoveries. Add contextual narration and atmospheric effects within mobile graphics budgets.
 - Continue expressive non-optimal AI behavior with independent character tendencies rather than fixed personality by soldier type.
 
 ## 3 — Persistent campaigns
