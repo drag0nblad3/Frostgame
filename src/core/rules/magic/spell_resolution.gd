@@ -167,7 +167,7 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 		dmg = ceili(dmg / 2.0)
 	var event := {"id":f.id,"target":t.id,"attack":a,"defence":d,"spell":spell,"origin":from if s.board.floor_layout.is_empty() else (origin if origin is Vector3 else null)}
 	# Only these spell pipelines can safely suspend without skipping subsequent effects.
-	if elemental and spell in ["elemental_bolt","elemental_ball"] and dmg>0 and t.side==s.reaction_side and ActiveGear.ready(t,RedKingElemental.AMULET):
+	if elemental and spell in ["elemental_bolt","elemental_ball"] and dmg>0 and s.human_controls(t.side) and ActiveGear.ready(t,RedKingElemental.AMULET):
 		s.scenario_data["rk_spell_absorption"]={"event":event,"damage":dmg}
 		sa.c.emit("elemental_offer",{"id":t.id,"damage":dmg,"spell":spell})
 		return
