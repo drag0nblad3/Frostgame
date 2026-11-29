@@ -40,7 +40,7 @@ func start(c: GameController) -> void:
 		_controller=null
 		return
 	_running = true
-	_task = WorkerThreadPool.add_task(_play, false, "Frostgame bot")
+	_task = WorkerThreadPool.add_task(_play, true, "Frostgame bot")
 
 
 ## Called from the controller's event signal. True when the event was buffered.

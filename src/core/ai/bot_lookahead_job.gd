@@ -33,7 +33,19 @@ func run() -> void:
 		var route:=LayeredCombatRoute.search_goal(grid,start,callbacks["heuristic"],callbacks["evaluate"],false,100.0,budget,true)
 		if not route.is_empty():
 			routes.append({"key":BotRouteMemo.goal_key(goal),"start":start,"units":budget-int(grid.ai_work["remaining"]),"route":route})
-	result={"figure":figure_id,"budget":budget,"context":context,"routes":routes,"coarse":l.export_coarse_cache()}
+	result={"figure":figure_id,"budget":budget,"context":context,"routes":routes}
+	# For a ranged unit, precompute a complete small walking field and
+	# firing shortlist when possible. Never publish a truncated field as
+	# exact; large searches remain the ordinary live tactic.
+	if f.ranged!=null and f.treasure_id<0 and not f.def.traits.has("flying") and not PlaneWalk.uses_direct(f) and FuryRules.target(s,f)==null and ScenarioColumns.contact(s.board,f.pos,f.elevation)==null:
+		f.moves_taken=0
+		var allowance:=MoveRules.allowance(f)
+		grid.ai_work={}
+		var walk:=LayeredReach.search(grid,start,allowance,false,640)
+		if not walk.truncated:
+			result["walking"]={"start":start,"allowance":allowance,"cost":walk.cost,"prev":walk.prev}
+			result["shot"]={"keys":walk.cost.keys(),"node":LayeredBattleBot._shooting_spot_inner(c,f,l,walk)}
+	result["coarse"]=l.export_coarse_cache()
 	elapsed_ms=float(Time.get_ticks_usec()-started)/1000.0
 	# Do not retain the clone or live catalogue beyond the worker.
 	snapshot={}

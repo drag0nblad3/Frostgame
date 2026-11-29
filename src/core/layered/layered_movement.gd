@@ -30,7 +30,12 @@ static func reach(c: GameController,cape: bool=false,run: bool=false,boost: bool
 	var grid := shared_grid if shared_grid!=null else LayeredGrid.new(layout,f,s.figures)
 	grid.running=run
 	var leave_site:=ScenarioColumns.contact(s.board,f.pos,f.elevation)!=null
-	var result:=LayeredReach.search(grid,start,(6.0 if boost else 3.0) if run else MoveRules.allowance(f),cape or leave_site)
+	var allowance: float=(6.0 if boost else 3.0) if run else MoveRules.allowance(f)
+	var result: LayeredReach=null
+	if not run and not cape and not leave_site and c.recording_command and not c.ai_work.is_empty() and FuryRules.target(s,f)==null and not f.def.traits.has("flying"):
+		result=BotRouteMemo.walking(c,f,grid,start,allowance)
+	if result==null:
+		result=LayeredReach.search(grid,start,allowance,cape or leave_site)
 	if not run and not cape and FuryRules.target(s,f)==null and f.def.traits.has("flying"):
 		var started:=c.ai_begin()
 		LayeredFlight.add(s,f,grid,result,MoveRules.allowance(f))

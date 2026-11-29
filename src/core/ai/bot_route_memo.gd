@@ -56,6 +56,33 @@ static func route(c: GameController,f: Figure,grid: LayeredGrid,start: Vector3i,
 	return LayeredCombatRoute.search_goal(grid,start,heuristic,evaluate,false,100.0,budget,true)
 
 
+## Only complete ordinary ground fields, with exact context and allowance.
+static func walking(c: GameController,f: Figure,grid: LayeredGrid,start: Vector3i,allowance: float) -> LayeredReach:
+	var memo:=c.ai_route_hints
+	if memo.is_empty() or int(memo.get("figure",-1))!=f.id or not memo.has("walking") or grid.running or grid.avoid_lethal or memo["context"]!=context(c):
+		return null
+	var saved: Dictionary=memo["walking"]
+	if saved["start"]!=start or not is_equal_approx(float(saved["allowance"]),allowance):
+		return null
+	var r:=LayeredReach.new()
+	r.start=start
+	r.cost=saved["cost"].duplicate(true)
+	r.prev=saved["prev"].duplicate(true)
+	_count(grid,"speculative_walk_hits",1)
+	return r
+
+
+static func firing(c: GameController,f: Figure,reach: LayeredReach) -> Dictionary:
+	var memo:=c.ai_route_hints
+	if memo.is_empty() or int(memo.get("figure",-1))!=f.id or not memo.has("shot") or not memo.has("walking") or memo["context"]!=context(c):
+		return {}
+	if not reach.air_paths.is_empty() or reach.cost!=memo["walking"]["cost"] or reach.cost.keys()!=memo["shot"]["keys"]:
+		return {}
+	if not c.ai_work.is_empty():
+		c.ai_work["speculative_shot_hits"]=int(c.ai_work.get("speculative_shot_hits",0))+1
+	return {"node":memo["shot"]["node"]}
+
+
 static func _count(grid: LayeredGrid,key: String,amount: int) -> void:
 	if not grid.ai_work.is_empty():
 		grid.ai_work[key]=int(grid.ai_work.get(key,0))+amount

@@ -333,7 +333,8 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 ## Reuse the same range, physical sight and damageability score as flat AI.
 static func _shooting_spot(c: GameController,f: Figure,layout: FloorLayout,reach: LayeredReach) -> Variant:
 	var started:=c.ai_begin()
-	var result: Variant=_shooting_spot_inner(c,f,layout,reach)
+	var cached:=BotRouteMemo.firing(c,f,reach)
+	var result: Variant=cached["node"] if not cached.is_empty() else _shooting_spot_inner(c,f,layout,reach)
 	c.ai_end("firing_positions",started)
 	return result
 
