@@ -76,7 +76,7 @@ func deployment() -> Dictionary:
 	# Two deployment ranks prevent extra prepared figures from exceeding the table.
 	for i in units.size():
 		units[i]["at"] = [4.5 + 3.0 * (i % 10), 3.0 + 1.5 * floori(i / 10.0)]
-	return {"campaign_roster":true,"name": data["name"], "wounded_rules":bool(data.get("wounded_rules",false)), "school": data["school"], "spells": data["spells"].duplicate(true), "figures": units, "telescope": not locked and BaseResources.owns(data, "celestial_telescope"), "red_king_artefact_recovered": bool(data.get("red_king_artefact_recovered",false)), "red_king_secret_hrut": RedKingMindRewards.secret_selected(data)}
+	return {"campaign_roster":true,"pd_catacomb_map":bool(data.get("pd_catacomb_map",false)),"name": data["name"], "wounded_rules":bool(data.get("wounded_rules",false)), "school": data["school"], "spells": data["spells"].duplicate(true), "figures": units, "telescope": not locked and BaseResources.owns(data, "celestial_telescope"), "red_king_artefact_recovered": bool(data.get("red_king_artefact_recovered",false)), "red_king_secret_hrut": RedKingMindRewards.secret_selected(data)}
 
 
 static func _prepared_caster_present(units: Array,id: int) -> bool:
@@ -245,6 +245,10 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		xp=TheWarrens.xp(c,side)
 	if HuntingGround.active(c.state):
 		xp=HuntingGround.xp(c,side)
+	if Doorway.active(c.state):
+		xp=Doorway.xp(c,side)
+	if FireAndAsh.active(c.state):
+		xp=FireAndAsh.xp(c,side)
 	if RedKingVeil.active(c.state):
 		xp=RedKingVeil.xp(c,side)
 	if RedKingHerded.active(c.state):
@@ -435,6 +439,9 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				var gold := roll + (100 if roll >= 17 else 0)
 				data["gold"] = int(data["gold"]) + gold
 				report.append("Treasury: +%d gc." % gold)
+	if Doorway.active(c.state) and c.state.scenario_data.get("pd_catacomb_map",false):
+		data["pd_catacomb_map"]=true
+		report.append("Partial catacomb map discovered.")
 	data["last_report"] = report
 	CampaignChronicle.record(data,c,side,chronicle_before)
 	CampaignDiscoveries.record_battle(data,c,side)

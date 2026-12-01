@@ -224,5 +224,42 @@
       "poison"
     ],
     "verify": false
+  },
+  "pd_magmite": {
+    "name": "Magmite",
+    "role": "creature",
+    "move": 5,
+    "fight": 3,
+    "shoot": 0,
+    "armour": 13,
+    "will": 4,
+    "health": 6,
+    "cost": 0,
+    "weapons": [
+      "two_handed"
+    ],
+    "traits": [
+      "demon"
+    ],
+    "verify": false
+  },
+  "pd_hellcrow": {
+    "name": "Hellcrow",
+    "role": "creature",
+    "move": 8,
+    "fight": 2,
+    "shoot": 0,
+    "armour": 10,
+    "will": 4,
+    "health": 6,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "demon",
+      "flying"
+    ],
+    "verify": false
   }
 }

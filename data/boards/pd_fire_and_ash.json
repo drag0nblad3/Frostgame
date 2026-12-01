@@ -1,0 +1,99 @@
+{
+  "id": "pd_fire_and_ash",
+  "name": "Fire and Ash",
+  "size": [
+    30,
+    30
+  ],
+  "boundaries": [
+    {
+      "id": "pd_door_0",
+      "a": [
+        15,
+        6
+      ],
+      "b": [
+        15,
+        9
+      ],
+      "movement": true,
+      "sight": true,
+      "stop": true
+    },
+    {
+      "id": "pd_door_1",
+      "a": [
+        21,
+        15
+      ],
+      "b": [
+        24,
+        15
+      ],
+      "movement": true,
+      "sight": true,
+      "stop": true
+    },
+    {
+      "id": "pd_door_2",
+      "a": [
+        15,
+        21
+      ],
+      "b": [
+        15,
+        24
+      ],
+      "movement": true,
+      "sight": true,
+      "stop": true
+    }
+  ],
+  "pieces": [
+    {
+      "kind": "hut_wall",
+      "rect": [
+        14.8,
+        0,
+        0.4,
+        6
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        14.8,
+        9,
+        0.4,
+        12
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        14.8,
+        24,
+        0.4,
+        6
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        0,
+        14.8,
+        21,
+        0.4
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        24,
+        14.8,
+        6,
+        0.4
+      ]
+    }
+  ]
+}

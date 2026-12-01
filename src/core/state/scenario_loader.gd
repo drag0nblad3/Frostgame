@@ -181,6 +181,10 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	ReaversCrypt.setup(s)
 	TheWarrens.setup(s)
 	HuntingGround.setup(s)
+	Doorway.setup(s)
+	FireAndAsh.setup(s)
+	if FireAndAsh.active(s) and not warbands.is_empty():
+		s.scenario_data["pd_catacomb_map"]=bool(warbands[0].get("pd_catacomb_map",false))
 	return s
 
 

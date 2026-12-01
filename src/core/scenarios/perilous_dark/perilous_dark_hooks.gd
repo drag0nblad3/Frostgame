@@ -27,6 +27,14 @@ static func install() -> void:
 	RuleHooks.add("treasure_no_slowdown",HuntingGround.no_slowdown)
 	RuleHooks.add("shoot_modifier",HuntingGround.shoot_modifier)
 	RuleHooks.add("scenario_command",ExpeditionRooms.command)
+	RuleHooks.add("scenario_command",ExpeditionClues.command)
+	RuleHooks.add("scenario_command",FireAndAsh.command)
+	RuleHooks.add("turn_start",Doorway.start_turn)
+	RuleHooks.add("turn_start",FireAndAsh.start_turn)
+	RuleHooks.add("turn_end_resume",Doorway.end_turn)
+	RuleHooks.add("turn_end_resume",FireAndAsh.end_turn)
+	RuleHooks.add("treasure_no_slowdown",Doorway.no_slowdown)
+	RuleHooks.add("treasure_no_slowdown",FireAndAsh.no_slowdown)
 
 
 static func active(s: GameState) -> bool:
@@ -83,7 +91,7 @@ static func victory(c: GameController,standing: Array[int]) -> Variant:
 		return crypt
 	if not standing.is_empty():
 		return {}
-	if not WrithingFumes.active(c.state) and not IshersWeaponShop.active(c.state) and not TheWarrens.active(c.state) and not HuntingGround.active(c.state):
+	if not WrithingFumes.active(c.state) and not IshersWeaponShop.active(c.state) and not TheWarrens.active(c.state) and not HuntingGround.active(c.state) and not Doorway.active(c.state) and not FireAndAsh.active(c.state):
 		return {"winner":-1}
 	# Extraction, not mere survival on the board, secures loot.
 	for token in c.state.treasures:

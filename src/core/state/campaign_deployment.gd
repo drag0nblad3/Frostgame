@@ -28,7 +28,9 @@ static func zone(s: GameState,side: int,at: Vector2) -> bool:
 			return at.length()<=6.0
 		if s.scenario_special==HuntingGround.ID:
 			return at.y<=1.5
-		if s.scenario_special in [ReaversCrypt.ID,TheWarrens.ID]:
+		if s.scenario_special==FireAndAsh.ID:
+			return at.distance_to(Vector2(0,7.5))<=3.0
+		if s.scenario_special in [ReaversCrypt.ID,TheWarrens.ID,Doorway.ID]:
 			return at.distance_to(Vector2(s.board.size.x*0.5,0))<=3.0
 	if RedKingRingworld.active(s):
 		return at.distance_to(Vector2(8 if side==0 else 22,18))<=4.0

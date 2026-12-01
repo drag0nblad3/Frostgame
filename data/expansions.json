@@ -198,7 +198,9 @@
           "pd_dog_days",
           "pd_reavers_crypt",
           "pd_warrens",
-          "pd_hunting_ground"
+          "pd_hunting_ground",
+          "pd_doorway",
+          "pd_fire_and_ash"
         ],
         "boards": [
           "pd_writhing_fumes",
@@ -206,7 +208,9 @@
           "pd_dog_days",
           "pd_reavers_crypt",
           "pd_warrens",
-          "pd_hunting_ground"
+          "pd_hunting_ground",
+          "pd_doorway",
+          "pd_fire_and_ash"
         ],
         "figures": [
           "pd_small_vapour_snake",
@@ -219,7 +223,9 @@
           "pd_chronohound",
           "pd_reaver_wight",
           "pd_manaworm",
-          "pd_matriarch"
+          "pd_matriarch",
+          "pd_hellcrow",
+          "pd_magmite"
         ]
       },
       "catalogs": {
@@ -255,6 +261,16 @@
           "Hunting Ground",
           "Cross open snowfields between ruined buildings and extract with treasure.",
           "Heavy snow limits sight and shooting. Ground may collapse at the end of a turn, isolating a figure in a spider-infested chamber."
+        ],
+        "pd_doorway": [
+          "The Doorway",
+          "Find the four gemstones hidden among eight clue markers.",
+          "Investigate each marker once. Werewolves and wolves arrive every turn. Unlock the portal or retreat through another edge."
+        ],
+        "pd_fire_and_ash": [
+          "Fire and Ash",
+          "Explore four sealed chambers and discover the hidden stairway.",
+          "Force locked doors with friendly support, or find keys. Delays trigger the next room's penalty."
         ]
       }
     },

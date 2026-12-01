@@ -260,6 +260,21 @@ func _play(e: GameEvent) -> void:
 		"treasure_moved":
 			var token: MeshInstance3D = treasure_views[d["treasure"]]
 			token.position = TableSpace.to_world(d["at"], 0.25 + float(d.get("height",state.board.height_at(d["at"]))))
+		"expedition_clue":
+			if treasure_views.has(d["treasure"]):
+				var marker: MeshInstance3D=treasure_views[d["treasure"]]
+				marker.visible=bool(d["loot"])
+				if d["loot"]:
+					for child in marker.get_children():
+						marker.remove_child(child)
+						child.queue_free()
+					var chest:=BoxMesh.new()
+					chest.size=Vector3(0.6,0.5,0.45)
+					marker.mesh=chest
+					marker.material_override=BoardView._mat(Color(1.0,0.73,0.15),0.3)
+					TerrainDressing.chest(marker)
+			if views.has(d["id"]):
+				_float_text(_view(d["id"]),str(d["result"]),Color("e5d1a0"))
 		"expedition_new_treasure":
 			_build_treasure(state.treasure(int(d["treasure"])))
 		"expedition_treasure_reveal":
