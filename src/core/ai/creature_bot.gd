@@ -87,7 +87,10 @@ static func play(c: GameController, f: Figure) -> void:
 		if not c.can_move():
 			return
 		var r := c.reach()
-		var node: Variant = null
+		var node: Variant = PerilousTactics.flat_contact(c.state,f,r) if PerilousTactics.active(f) else null
+		if node!=null:
+			c.move_from_fresh_flat_reach(node,r)
+			continue
 		if target != null:
 			node = BotTargets.advance_node(c.state, f, r, target)
 		elif RedKingSquatter.active(c.state) and f.def.id=="blood_marked_berserker":

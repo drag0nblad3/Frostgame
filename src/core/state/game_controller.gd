@@ -172,6 +172,9 @@ func finish_movement(f: Figure,engaged: bool,arrived: bool=true) -> void:
 	elif not f.in_play():
 		return
 	CreatureSenses.reveal_contacts(self,f)
+	PerilousCreatureTraits.after_move(self,f,engaged)
+	if not f.in_play():
+		return
 	_magic.illusions.after_move(f)
 	GearActions.gutter_after_move(self,f,engaged)
 

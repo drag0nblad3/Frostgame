@@ -24,7 +24,7 @@ static func install() -> void:
 
 
 static func active(s: GameState) -> bool:
-	return s.side_count()==1 and s.content_profile.rule("pd_solo") and bool(s.scenario_data.get("pd_solo",false))
+	return s!=null and s.side_count()==1 and s.content_profile.rule("pd_solo") and bool(s.scenario_data.get("pd_solo",false))
 
 
 static func phase_sequence(s: GameState) -> Variant:

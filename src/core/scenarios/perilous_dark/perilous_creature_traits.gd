@@ -35,3 +35,11 @@ static func activation(c: GameController,f: Figure) -> void:
 	for enemy in Contact.enemies_of(c.state.figures,f):
 		if enemy.spell_effects.has("pd_flaming") and f.in_play():
 			c._hurt(f,2,enemy)
+
+
+static func after_move(c: GameController,f: Figure,was_engaged: bool) -> void:
+	if was_engaged or not f.in_play() or not f.spell_effects.has("pd_flaming"):
+		return
+	for enemy in Contact.enemies_of(c.state.figures,f):
+		if enemy.in_play():
+			c._hurt(enemy,2,f)

@@ -113,7 +113,8 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	# Choose an objective before generating a dense movement field. A
 	# bounded planned route contains actual legal fine edges and can be
 	# declared immediately inside the deterministic bot command.
-	if BotTacticalRoute.try_move(c,f,grid):
+	var solo_creature:=PerilousTactics.active(f)
+	if not solo_creature and BotTacticalRoute.try_move(c,f,grid):
 		c.ai_end("directed_tactical",started)
 		return true
 	started=c.ai_begin()
@@ -121,6 +122,13 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	c.ai_end("local_reach",started)
 	if reach.cost.is_empty():
 		return false
+	if solo_creature:
+		var contact: Variant=PerilousTactics.floor_contact(c.state,f,layout,reach)
+		if contact!=null:
+			return c.move_from_fresh_reach(contact,reach)
+		# Retain directed long-range planning if no legal single-move attack.
+		if BotTacticalRoute.try_move(c,f,grid):
+			return true
 	var extracting:=f.treasure_id>=0 or (f.side>=0 and RedKingInvestigations.active(c.state) and not RedKingInvestigations.has_objectives(c.state)) or (f.side==0 and RedKingVeil.active(c.state)) or (f.side>=0 and RedKingHerded.active(c.state) and f.pos.y-float(c.state.scenario_data.get("herd_veil",0.0))<8.0)
 	var center_escape:=f.side>=0 and RealityCracks.id(c.state)==12
 	var safe_route:=RedKingVeil.active(c.state) or RedKingHerded.active(c.state)
