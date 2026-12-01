@@ -17,7 +17,7 @@ static func fight(c: GameController, target_id: int) -> bool:
 static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dictionary) -> void:
 	res["id"] = f.id
 	res["target"] = t.id
-	res["a_weapon"]=f.melee.id if f.melee!=null else "unarmed"
+	res["a_weapon"]="horned_helmet" if PerilousAttackGear.helmet(f) else (f.melee.id if f.melee!=null else "unarmed")
 	res["b_weapon"]=t.melee.id if t.melee!=null else "unarmed"
 	c.emit("fight", res)
 	c._magic.illusions.reveal(f)
@@ -27,6 +27,7 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 	if RedKingMadMan.is_ryce(t):
 		if int(res["b_dmg"])>0:
 			RedKingMadMan.knock_out(c,t,f)
+		f.used_gear.erase(PerilousAttackGear.HEADBUTT)
 		return
 	var a_gear := RedKingGear.before_fight(c.state.figures,f,t)
 	var b_gear := RedKingGear.before_fight(c.state.figures,t,f)
@@ -45,6 +46,7 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 	PlanarLurker.after_fight(c,f,int(res["a_roll"]))
 	PlanarLurker.after_fight(c,t,int(res["b_roll"]))
 	PerilousCreatureTraits.magma_weapon_damage(c,f,t,a_weapon,b_weapon,actual)
+	f.used_gear.erase(PerilousAttackGear.HEADBUTT)
 	if int(res.get("b_hammer",0))>0:
 		WeaponEnchantment.remove(f,a_weapon.id,WeaponEnchantment.HAMMER)
 	if int(res.get("a_hammer",0))>0:
@@ -117,6 +119,7 @@ static func finish_fate_shot(c: GameController, f: Figure, t: Figure, res: Dicti
 	var old_health:=t.health
 	c._weapon_damage(t,RedKingElemental.weapon_damage(c,f,t,int(res["dmg"]),int(res["s_roll"]),true,int(res.get("elemental_choices",{}).get(t.id,-1)),int(res.get("hammer",0))),f,f.ranged)
 	PerilousCreatureTraits.after_shot(c,f,t,int(res["s_roll"]),old_health)
+	f.used_gear.erase(PerilousAttackGear.BLOOD)
 	if f.spell_effects.get("potion_fairy_dust", "") == f.ranged.id:
 		f.spell_effects.erase("potion_fairy_dust")
 	if f.ranged != null:

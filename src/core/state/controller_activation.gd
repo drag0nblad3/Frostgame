@@ -13,6 +13,7 @@ static func activate(c: GameController, id: int) -> bool:
 	var time_walk := f.spell_effects.has("time_walk") and f.walk_phases.has(c.state.phase)
 	var fast := c.state.is_fast(f)
 	if not c.state.group.in_progress() or c.state.group.movement_pass():
+		PerilousAttackGear.reset(f)
 		RedKingInvestigations.before_activation(c,f)
 	if not c.state.group.in_progress() or c.state.group.movement_pass():
 		c._magic.on_activate(f)

@@ -9,7 +9,7 @@ static func pending(c: GameController) -> Dictionary:
 
 static func options(f: Figure) -> Array[WeaponDef]:
 	var out: Array[WeaponDef]=[]
-	if f==null:
+	if f==null or PerilousAttackGear.helmet(f):
 		return out
 	for w in f.def.weapons:
 		if w.melee and not f.destroyed_weapons.has(w.id) and not out.has(w):

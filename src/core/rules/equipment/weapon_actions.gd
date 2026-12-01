@@ -63,6 +63,10 @@ func destroy(t: Figure, id: String) -> void:
 static func magic_attack(f: Figure, w: WeaponDef) -> bool:
 	if ScenarioNull.muted(f):
 		return false
+	if w==f.melee and PerilousAttackGear.helmet(f):
+		return true
+	if w.id=="crossbow" and PerilousAttackGear.blood(f):
+		return true
 	if f.used_gear.get("pd_lurker_mundane_weapons",false) and w.id in MagicEquipment.WEAPONS:
 		return false
 	# Core pp.97,121: a magical bow does not make ordinary ammunition magical.

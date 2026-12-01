@@ -359,6 +359,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				outcome = "close call; carried items lost"
 			report.append("%s #%d: rolled %d, %s." % [f.label(), f.campaign_id + 1, raw, outcome])
 			break
+	PerilousWerewolf.upkeep(data,report)
 	LinkedExpeditions.record(data,c,side,report)
 	EnchantmentRewards.capture(data, c, side)
 	var secrets := int(data.get("revealed_secrets", 0))
@@ -586,6 +587,8 @@ func learn_grimoire(index: int, db: FigureDb) -> bool:
 
 
 func recruitment_cost(id: String, db: FigureDb) -> int:
+	if id==PerilousWerewolf.ID:
+		return PerilousWerewolf.COST
 	if id == "foulhorn":
 		return 200
 	if id == "apprentice":
@@ -600,6 +603,8 @@ func can_hire(id: String, db: FigureDb) -> bool:
 	if not CampaignSuccession.living_wizard(data) or not db.available(id) or not ContentProfile.from_campaign(data).allows("figures",id) or int(data["gold"]) < recruitment_cost(id, db):
 		return false
 	var d := db.get_def(id)
+	if id==PerilousWerewolf.ID:
+		return PerilousWerewolf.can_hire(data,db)
 	if id=="foulhorn":
 		var book := false
 		for item: Dictionary in data["loot"]:
@@ -626,7 +631,7 @@ func hire(id: String, db: FigureDb) -> bool:
 	if not can_hire(id, db):
 		return false
 	data["gold"] = int(data["gold"]) - recruitment_cost(id, db)
-	data["units"].append({"type": id, "id": data["units"].size(), "miss": 0, "injuries": 0, "dead": false,"permanent_summon":id=="foulhorn"})
+	data["units"].append({"type": id, "id": data["units"].size(), "miss": 0, "injuries": 0, "dead": false,"permanent_summon":id in ["foulhorn",PerilousWerewolf.ID],"pd_hired_werewolf":id==PerilousWerewolf.ID})
 	return true
 
 

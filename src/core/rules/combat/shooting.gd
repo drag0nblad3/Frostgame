@@ -106,7 +106,7 @@ static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int
 	var mod := defence_modifier(board,shooter,target,wraith) if cached_defence==null else int(cached_defence)
 	var null_target := ScenarioNull.muted(target)
 	var magic_shoot := 0 if null_target else (1 if ammo else MagicEquipment.bonus(shooter, "shoot", shooter.ranged.id))
-	var magic_damage := 0 if null_target or ammo else MagicEquipment.bonus(shooter, "damage", shooter.ranged.id)
+	var magic_damage := 0 if null_target or ammo else MagicEquipment.bonus(shooter, "damage", shooter.ranged.id)+(1 if PerilousAttackGear.blood(shooter) else 0)
 	var magical := not null_target and (ammo or WeaponActions.magic_attack(shooter,shooter.ranged))
 	var st := sr + RuleHooks.total("shoot_modifier", [shooter]) + mini(shooter.effective_shoot() + magic_shoot - (0 if null_target else storm_penalty) + (1 if not null_target and not ammo and WeaponEnchantment.active(shooter,shooter.ranged) else 0) + (3 if HolyLantern.glow(target) else 0), 10) + shooter.roll_penalty()
 	var tt := tr + mini(target.effective_fight() + Melee.secret_hrut_bonus(target,shooter) + mod, 10) + target.roll_penalty() + target.shooting_defence_penalty()

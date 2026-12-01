@@ -85,12 +85,12 @@
     "buy": 0,
     "sell": 150,
     "valuation": 300,
-    "live": false,
+    "live": true,
     "bonus": {
       "will": -1
     },
     "expansion": "perilous_dark",
-    "help": "Charging helmet attack with +2 Fight and increased losing damage. Effect pending."
+    "help": "−1 Will. After entering combat this activation, choose a magical helmet attack for +2 Fight, ignoring weapon modifiers. Incoming damage increases by 2."
   },
   "gear_pd_dancing_blade": {
     "name": "Dancing Blade",
@@ -112,10 +112,10 @@
     "buy": 0,
     "sell": 150,
     "valuation": 300,
-    "live": false,
+    "live": true,
     "bonus": {},
     "expansion": "perilous_dark",
-    "help": "Optional self-damage empowers a magical crossbow attack. Effect pending."
+    "help": "Choose a blood-powered shot to lose 2 Health and add 1 damage to a magical crossbow attack. Requires at least 3 Health."
   },
   "gear_pd_persistence": {
     "name": "Potion of Persistence",
@@ -215,10 +215,10 @@
     "buy": 0,
     "sell": 75,
     "valuation": 150,
-    "live": false,
+    "live": true,
     "bonus": {},
     "expansion": "perilous_dark",
-    "help": "Single-use creation of a Wall adjacent to its bearer. Effect pending."
+    "help": "Single-use action: choose a legal adjacent wall orientation. Creates a Wall using the existing spell geometry."
   },
   "gear_pd_staff_ring": {
     "name": "Magic Staff Ring",
@@ -237,11 +237,11 @@
     "buy": 0,
     "sell": 250,
     "valuation": 500,
-    "live": false,
+    "live": true,
     "bonus": {},
     "expansion": "perilous_dark",
     "vault_only": true,
-    "help": "Allows hiring and maintaining a werewolf soldier. Effect pending."
+    "help": "Permits hiring one werewolf for 200 gc, using a soldier slot. Pay 20 gc upkeep each game; if payment fails the werewolf leaves."
   },
   "gear_pd_reaver_sword": {
     "name": "Reaver’s Sword",
