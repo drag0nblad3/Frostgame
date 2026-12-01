@@ -17,6 +17,9 @@ func test_trail_reuses_location_history() -> void:
 	check_eq(CampaignExpeditions.next(d,profile),"pd_ishers_weapon_shop")
 	d["location_visits"]["pd_ishers_weapon_shop"]["wins"]=1
 	d["location_visits"]["pd_dog_days"]={"wins":1,"visits":1}
+	check_eq(CampaignExpeditions.next(d,profile),"pd_reavers_crypt")
+	for id in profile.packs["perilous_dark"]["content"]["scenarios"]:
+		d["location_visits"][id]={"wins":1,"visits":1}
 	check_eq(CampaignExpeditions.next(d,profile),"")
 	check_eq(CampaignExpeditions.summary(d,profile).size(),11)
 

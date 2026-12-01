@@ -26,6 +26,8 @@ static func _finish_one(sa: SpellActions, health: int) -> bool:
 	sa.c._hurt(f, hp + int(result["failure_damage"]) + (2 if p.get("cordial", false) else 0), f, false)
 	sa.c.emit("cast_result", {"id": f.id, "spell": id, "target": t.id, "success": result["success"], "roll": result["roll"], "spent": hp, "power": power, "tn": p["tn"], "failure_damage": result["failure_damage"], "scroll": p.get("scroll", false)})
 	TheWarrens.cast(sa.c,bool(result["success"]))
+	if result["success"]:
+		PerilousCreatureTraits.spell_reaction(sa.c,f)
 	if id == "summon_demon" and int(p["raw"]) == 1 and not p.get("scroll", false):
 		sa.summons.miscast_demon(f)
 		return true
@@ -156,7 +158,7 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 		mod -= 2
 	var ar := sa.c.dice.d20()
 	var dr := sa.c.dice.d20()
-	var a := ar - (2 if RealityCracks.low_gravity(f) else 0) + mini(power + (3 if HolyLantern.glow(t) else 0), 10) + f.roll_penalty()
+	var a := ar + HuntingGround.shoot_modifier(f) - (2 if RealityCracks.low_gravity(f) else 0) + mini(power + (3 if HolyLantern.glow(t) else 0), 10) + f.roll_penalty()
 	var d := dr + mini(t.effective_fight() + Melee.secret_hrut_bonus(t,f) + mod, 10) + t.roll_penalty() + t.shooting_defence_penalty()
 	var won := a > d
 	if s.critical_hits:

@@ -40,16 +40,17 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 	RedKingGear.after_fight(c,f,t,a_gear,int(res["a_roll"]),int(res["b_dmg"]),int(actual["b_dmg"]),int(res["winner"]))
 	RedKingGear.after_fight(c,t,f,b_gear,int(res["b_roll"]),int(res["a_dmg"]),int(actual["a_dmg"]),int(res["winner"]))
 	CreatureEffects.after_fight(c,f,t,actual,a_weapon,b_weapon)
+	PerilousCreatureTraits.after_fight(c,f,t,actual)
 	if int(res.get("b_hammer",0))>0:
 		WeaponEnchantment.remove(f,a_weapon.id,WeaponEnchantment.HAMMER)
 	if int(res.get("a_hammer",0))>0:
 		WeaponEnchantment.remove(t,b_weapon.id,WeaponEnchantment.HAMMER)
 	if f.in_play() and t.in_play() and Contact.figures_touch(f,t) and int(res["winner"]) >= 0:
 		var winner := c.state.figure(res["winner"])
-		if not RedKingTethers.pylon(f) and not RedKingTethers.pylon(t) and (winner.side >= 0 or RedKingHill.is_herald(c.state,winner) or (RedKingRingworld.active(c.state) and RedKingRingworld.key_master(winner))):
+		if not RedKingTethers.pylon(f) and not RedKingTethers.pylon(t) and (winner.side >= 0 or (ReaversCrypt.active(c.state) and winner.def.id==ReaversCrypt.RAT) or RedKingHill.is_herald(c.state,winner) or (RedKingRingworld.active(c.state) and RedKingRingworld.key_master(winner))):
 			c.state.push_winner = winner.id
 			c.state.push_loser = t.id if winner == f else f.id
-			if RedKingHill.is_herald(c.state,winner) or RedKingRingworld.key_master(winner):
+			if (ReaversCrypt.active(c.state) and winner.def.id==ReaversCrypt.RAT) or RedKingHill.is_herald(c.state,winner) or RedKingRingworld.key_master(winner):
 				# Automatic creature pushes must use the same geometry-aware
 				# controller dispatch as player pushes.
 				c.resolve_push(false)

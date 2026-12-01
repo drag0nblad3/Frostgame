@@ -326,6 +326,13 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 			var roll := raw + (1 if f.def.role=="wizard" and not f.used_gear.get(DeathMask.EVER,false) else 0)
 			if f.def.role=="wizard" and ActiveGear.has(f,"gear_rk_ring_of_destiny"):
 				roll=RedKingGear.destiny_survival(roll)
+			if roll <= (2 if caster else 4) and f.used_gear.get("pd_matriarch_survival",false):
+				var prior:=roll
+				raw=dice.d20()
+				roll=raw+(1 if f.def.role=="wizard" and not f.used_gear.get(DeathMask.EVER,false) else 0)
+				if f.def.role=="wizard" and ActiveGear.has(f,"gear_rk_ring_of_destiny"):
+					roll=RedKingGear.destiny_survival(roll)
+				report.append("Matriarch prey: survival reroll %d → %d."%[prior,roll])
 			var outcome := "recovered"
 			if roll <= (2 if caster else 4):
 				unit["dead"] = true

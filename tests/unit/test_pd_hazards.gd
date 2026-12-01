@@ -40,3 +40,31 @@ func test_warrens_quarters_and_spell_counter() -> void:
 	check_eq(s.scenario_data["pd_casts_this_turn"],1)
 	check(TheWarrens.exit_allowed(s,Vector2(15,0.5)))
 	check(not TheWarrens.exit_allowed(s,Vector2(0.5,15)))
+
+
+func test_wight_half_mundane_and_spell_immunity() -> void:
+	var c:=_game(ReaversCrypt.ID)
+	var wight: Figure=null
+	for f in c.state.figures:
+		if f.def.id==ReaversCrypt.WIGHT:
+			wight=f
+			break
+	check(wight!=null)
+	if wight==null:
+		return
+	check_eq(PerilousCreatureTraits.mundane_damage(wight,false,9),4)
+	check_eq(PerilousCreatureTraits.mundane_damage(wight,true,9),9)
+	check(PerilousCreatureTraits.immune_spell(wight,"control_undead"))
+	check(not PerilousCreatureTraits.immune_spell(wight,"elemental_bolt"))
+
+
+func test_worm_dispel_preserves_potions() -> void:
+	var c:=_game(TheWarrens.ID)
+	var f:=c.state.figure(1)
+	f.spell_effects["strength"]=true
+	f.spell_effects["potion_speed"]=true
+	f.elemental_shield=3
+	PerilousCreatureTraits.dispel(c,f)
+	check(not f.spell_effects.has("strength"))
+	check(f.spell_effects.has("potion_speed"))
+	check_eq(f.elemental_shield,0)

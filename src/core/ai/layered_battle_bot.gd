@@ -41,6 +41,8 @@ static func _perform_creature(c: GameController,f: Figure) -> void:
 			return
 		if _act(c,f):
 			return
+		if ReaversCrypt.active(c.state) and f.def.id==ReaversCrypt.RAT:
+			return
 		var quarry:=PackRules.pursuit(c.state,f)
 		if quarry==null:
 			quarry=CreatureBot.closest(c,f)

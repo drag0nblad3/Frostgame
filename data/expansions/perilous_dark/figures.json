@@ -198,7 +198,8 @@
     "traits": [
       "animal",
       "expert_climber",
-      "true_sight"
+      "true_sight",
+      "levitate"
     ],
     "verify": false
   },

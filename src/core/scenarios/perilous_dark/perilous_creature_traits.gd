@@ -2,7 +2,7 @@ class_name PerilousCreatureTraits
 extends RefCounted
 ## Traits are isolated by their optional creature definitions.
 const MISSILES:=["bow","crossbow","javelin","bone_dart","explosive_rune","grenade"]
-const FIRE:=["elemental_ball","elemental_bolt","scattershot","explosive_cocktail"]
+const FIRE:=["elemental_ball","elemental_bolt","scatter_shot","explosive_cocktail"]
 
 
 static func missile_damage(target: Figure,source: String,damage: int) -> int:
@@ -43,3 +43,87 @@ static func after_move(c: GameController,f: Figure,was_engaged: bool) -> void:
 	for enemy in Contact.enemies_of(c.state.figures,f):
 		if enemy.in_play():
 			c._hurt(enemy,2,f)
+
+
+static func mundane_damage(target: Figure,magical: bool,damage: int) -> int:
+	return floori(float(damage)*0.5) if target.def.id==ReaversCrypt.WIGHT and not magical else damage
+
+
+static func immune_spell(f: Figure,id: String) -> bool:
+	return f.def.id==ReaversCrypt.WIGHT and id in ["mind_control","control_undead","bones_of_the_earth","petrify","reveal_death","steal_health"]
+
+
+static func support_reduction(f: Figure) -> int:
+	return 1 if f.def.id==HuntingGround.MATRIARCH else 0
+
+
+static func after_fight(c: GameController,a: Figure,b: Figure,res: Dictionary) -> void:
+	for pair: Array in [[a,b,int(res["b_dmg"])],[b,a,int(res["a_dmg"])]]:
+		var attacker: Figure=pair[0]
+		var victim: Figure=pair[1]
+		var dealt:=int(pair[2])
+		if attacker.def.id==TheWarrens.WORM and int(res["winner"])==attacker.id and victim.in_play():
+			dispel(c,victim)
+		if victim.def.id==HuntingGround.MATRIARCH and dealt>0:
+			for other in Contact.enemies_of(c.state.figures,victim):
+				if other.immune_to_poison() or other.poisoned:
+					continue
+				var raw:=c.dice.d20()
+				var ok:=StatRoll.succeeds(raw,other.effective_will()+other.roll_penalty(),14)
+				c.emit("creature_test",{"id":other.id,"source":victim.id,"trait":"poisonous_ichor","roll":raw,"success":ok})
+				if not ok:
+					c.poison(other)
+		if attacker.def.id==HuntingGround.MATRIARCH and victim.out_of_action and dealt>0:
+			victim.used_gear["pd_matriarch_survival"]=true
+
+
+static func dispel(c: GameController,f: Figure) -> void:
+	for id: String in f.spell_effects.keys():
+		if not c.state.spell_catalog.has(id):
+			continue
+		if id in ["enchant_weapon","elemental_hammer"]:
+			for weapon in WeaponEnchantment.ids(f,id):
+				c._magic.counter.apply({"kind":"weapon_enchantment","target":f.id,"spell":id,"weapon":weapon})
+		else:
+			c._magic.counter.apply({"kind":"effect","target":f.id,"spell":id})
+	if f.elemental_shield>0:
+		c._magic.counter.apply({"kind":"shield","target":f.id,"spell":"elemental_shield"})
+	if f.controller_id>=0:
+		c._magic.counter.apply({"kind":"control","target":f.id,"spell":f.control_spell})
+	c.emit("creature_test",{"id":f.id,"trait":"dispelling_attack","success":true})
+
+
+## A cast reaction uses exact local reach, not an extra activation. The
+## figure retains its action and movement counters.
+static func spell_reaction(c: GameController,caster: Figure) -> void:
+	if not TheWarrens.active(c.state) or not caster.in_play():
+		return
+	var s:=c.state
+	for f in s.figures.duplicate():
+		if f.def.id!=TheWarrens.WORM or not f.in_play() or f.ring_side!=caster.ring_side or Contact.in_combat(s.figures,f):
+			continue
+		if s.board.floor_layout.is_empty():
+			var reach:=MovePlanner.reach(MoveGrid.new(s.board,f,s.figures),f.pos,3.0)
+			var node: Variant=null
+			var best:=f.pos.distance_squared_to(caster.pos)
+			for n: Vector2i in reach.cost:
+				var at:=MoveGrid.to_pos(n)
+				var score:=at.distance_squared_to(caster.pos)
+				if score<best-0.001:
+					best=score
+					node=n
+			if node!=null:
+				c._magic.terrain.travel(f,reach.path_to(node),float(reach.cost[node]))
+		else:
+			var layout:=s.board.floor_geometry()
+			var reach:=LayeredReach.search(LayeredGrid.new(layout,f,s.figures),layout.node(f.surface_id,f.pos),3.0)
+			var node: Variant=null
+			var target:=Vector3(caster.pos.x,caster.elevation,caster.pos.y)
+			var best:=Vector3(f.pos.x,f.elevation,f.pos.y).distance_squared_to(target)
+			for n: Vector3i in reach.cost:
+				var score:=layout.world(n).distance_squared_to(target)
+				if score<best-0.001:
+					best=score
+					node=n
+			if node!=null:
+				ForcedRelocation.apply_floor(c,f,node)

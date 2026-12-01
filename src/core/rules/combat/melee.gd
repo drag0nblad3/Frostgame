@@ -16,7 +16,7 @@ static func support(figures: Array[Figure], f: Figure, enemy: Figure) -> int:
 		if not Contact.figures_touch(o, enemy):
 			continue
 		if Contact.enemies_of(figures, o).size() == 1:
-			bonus += maxi(0,SUPPORT-MagicEquipment.bonus(enemy,"support_reduction"))
+			bonus += maxi(0,SUPPORT-MagicEquipment.bonus(enemy,"support_reduction")-PerilousCreatureTraits.support_reduction(enemy))
 	return bonus
 
 
@@ -82,6 +82,7 @@ static func _damage_parts(total: int, winner: Figure, loser: Figure, natural: in
 		return Vector2i(0,hammer)
 	if dmg > 0 and natural != 1:
 		dmg += RuleHooks.total("melee_damage_bonus", [winner, loser])
+	dmg=PerilousCreatureTraits.mundane_damage(loser,WeaponActions.magic_attack(winner,winner.melee),dmg)
 	return Vector2i(dmg,hammer)
 
 

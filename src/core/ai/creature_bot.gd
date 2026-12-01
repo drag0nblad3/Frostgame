@@ -4,6 +4,13 @@ extends RefCounted
 ## member and finally random movement. A pack uses its leader's pursuit.
 
 static func weakest(s: GameState, f: Figure,avoid_mask: bool=true) -> Figure:
+	if f.def.id==ReaversCrypt.WIGHT:
+		var caster: Figure=null
+		for enemy in Contact.enemies_of(s.figures,f):
+			if enemy.def.role in ["wizard","apprentice"] and (caster==null or enemy.health<caster.health or (enemy.health==caster.health and enemy.id<caster.id)):
+				caster=enemy
+		if caster!=null:
+			return caster
 	var target: Figure = null
 	var alternative: Figure=null
 	for enemy in Contact.enemies_of(s.figures, f):

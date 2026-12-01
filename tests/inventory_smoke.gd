@@ -25,7 +25,7 @@ func _process(_delta: float) -> bool:
 	CampaignInventory.buy(scene._campaign.data, "gear_hand_weapon_damage")
 	scene._open_campaign()
 	var hq: CampaignPanel=scene._campaign_dialog
-	if hq._sections.size()!=6 or not hq._sections[0].visible or hq._sections[2].visible or hq.begin.get_parent()!=hq._sections[0]:
+	if hq._sections.size()!=CampaignPanel.SECTIONS.size() or hq._sections.size()<8 or not hq._sections[0].visible or hq._sections[2].visible or hq.begin.get_parent()!=hq._sections[0]:
 		printerr("Campaign section navigation missing")
 		quit(1)
 		return true

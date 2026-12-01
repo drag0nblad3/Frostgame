@@ -127,6 +127,7 @@ static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int
 	if target.def.traits.has("pd_vapour") and shooter.ranged.id in PerilousCreatureTraits.MISSILES:
 		dmg=PerilousCreatureTraits.missile_damage(target,shooter.ranged.id,dmg+hammer)
 		hammer=0
+	dmg=PerilousCreatureTraits.mundane_damage(target,magical,dmg)
 	return {"s_roll": sr, "t_roll": tr, "s_total": st, "t_total": tt, "mod": mod, "dmg": dmg+hammer,"hammer":hammer}
 
 

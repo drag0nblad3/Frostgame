@@ -11,6 +11,8 @@ static func can_cast(sa: SpellActions, id: String, target_id: int,ammo: bool=fal
 	var t := s.figure(target_id)
 	if not sa.c.can_act() or f == null or t == null or f.ring_side!=t.ring_side or not t.in_play() or RedKingMadMan.is_ryce(t) or ScenarioNull.muted(t) or t.def.traits.has("antithetical_magic"):
 		return false
+	if PerilousCreatureTraits.immune_spell(t,id):
+		return false
 	if t.def.id==DogDays.HOUND and id in ["control_animal","mind_control","monstrous_form","reveal_death","slow","transpose"]:
 		return false
 	if f.def.role not in ["wizard", "apprentice"] or Contact.in_combat(s.figures, f):
