@@ -465,6 +465,10 @@ func refresh(in_battle: bool) -> void:
 			var status := "Complete" if d.get("red_king_history",[]).has(id) else ("Next" if id==RedKingCampaign.next_id(d) else ("Skipped" if int(chapter["number"])<=int(d.get("red_king_stage",0)) else "Ahead"))
 			history_lines.append("%02d · %s — %s"%[chapter["number"],chapter["title"],status])
 		history_lines.append("")
+	var expedition_trail:=CampaignExpeditions.summary(d,db.content_profile)
+	if not expedition_trail.is_empty():
+		history_lines.append_array(expedition_trail)
+		history_lines.append("")
 	history_lines.append("Latest report")
 	for line: String in d["last_report"]:
 		history_lines.append(line)
