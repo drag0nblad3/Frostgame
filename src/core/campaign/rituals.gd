@@ -1,7 +1,7 @@
 class_name Rituals
 extends RefCounted
 ## Campaign-only spell attempts keyed by battle number, caster and spell.
-const BEFORE := ["brew_potion", "familiar", "animal_companion", "animate_construct", "raise_zombie", "awareness", "illusionary_soldier", "reveal_secret", "summon_demon"]
+const BEFORE := ["heal", "brew_potion", "familiar", "animal_companion", "animate_construct", "raise_zombie", "awareness", "illusionary_soldier", "reveal_secret", "summon_demon"]
 const AFTER := ["absorb_knowledge", "write_scroll", "miraculous_cure", "embed_enchantment"]
 const ANIMALS := ["bear", "ice_toad", "snow_leopard", "wolf"]
 const CONSTRUCTS := ["small_construct", "medium_construct", "large_construct"]
@@ -12,6 +12,10 @@ static func choices(d: Dictionary,caster: int,id: String,shield: bool=false) -> 
 	if d.is_empty() or caster < 0 or caster >= d["units"].size() or (not shield and not d["spells"].has(id)) or not ContentProfile.from_campaign(d).allows("spells",id):
 		return out
 	var u: Dictionary = d["units"][caster]
+	if LinkedExpeditions.active(d) and (LinkedExpeditions.attempted(d,caster) or shield or not LinkedExpeditions.present(d,caster)):
+		return out
+	if id=="heal" and not LinkedExpeditions.active(d):
+		return out
 	if shield and (u["type"]!="wizard" or id=="summon_demon" or ScrollShield.ritual_index(d,id)<0):
 		return out
 	if u["dead"] or u.get("dismissed", false) or u.get("ragged_absent",false) or InjuryRules.blind(u) or int(u["miss"]) > 0 or u["type"] not in ["wizard", "apprentice"]:
@@ -26,6 +30,8 @@ static func choices(d: Dictionary,caster: int,id: String,shield: bool=false) -> 
 		return out
 	var wizard: bool = u["type"] == "wizard"
 	match id:
+		"heal":
+			out.assign(LinkedExpeditions.heal_choices(d))
 		"absorb_knowledge":
 			if wizard and not u.get("last_knocked_out", false):
 				out.append("")
@@ -133,6 +139,8 @@ static func attempt(d: Dictionary, caster: int, id: String, option: String, dice
 	if not success:
 		return true
 	match id:
+		"heal":
+			LinkedExpeditions.heal(d,option)
 		"familiar":
 			u["familiar"] = true
 		"awareness":

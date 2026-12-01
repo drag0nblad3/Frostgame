@@ -38,6 +38,8 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	for side in warbands.size():
 		var wb: Dictionary = warbands[side]
 		s.side_names.append(wb.get("name", "Warband %d" % (side + 1)))
+		if s.scenario_data.get("pd_solo",false):
+			s.scenario_data["pd_level_%d"%side]=int(wb.get("pd_level",0))
 		var schools: Dictionary = JsonFile.read("res://data/schools.json")
 		var school := str(wb.get("school", wb.get("name", ""))).to_lower()
 		if schools.has(school):
@@ -52,6 +54,8 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 			if RedKingMind.active(s) and (side!=0 or entry["type"]!="wizard"):
 				continue
 			var at: Array = [0.5,0.5] if RedKingMind.active(s) else entry["at"]
+			if s.scenario_data.get("pd_solo",false) and s.scenario_special in [DungeonExpedition.VAULTS,DungeonExpedition.DEEP] and wb.get("campaign_roster",false):
+				at=[31.5+float(deploy_index%2),26.5+floori(deploy_index/2.0)]
 			if s.scenario_special == "underground_library":
 				var position := Vector2(15.0 + float(deploy_index % 5) * 1.5, 1.5 + floori(deploy_index / 5.0) * 1.5)
 				if side == 1:
@@ -78,7 +82,7 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 				var snapped:=MoveGrid.to_pos(MovePlanner.node_at(Vector2(at[0],at[1])))
 				at=[snapped.x,snapped.y]
 			deploy_index += 1
-			if wb.get("campaign_roster",false) and (s.scenario_special.begins_with("red_king_") or not s.board.floor_layout.is_empty()) and not RedKingMind.active(s):
+			if wb.get("campaign_roster",false) and (s.scenario_special.begins_with("red_king_") or s.scenario_data.get("pd_solo",false) or not s.board.floor_layout.is_empty()) and not RedKingMind.active(s):
 				var repaired: Variant=CampaignDeployment.find(s,Vector2(at[0],at[1]),side,d)
 				if repaired==null:
 					s.scenario_data["deployment_error"]="No legal starting position for "+str(entry["type"])+". Reduce the deployed roster."

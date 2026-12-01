@@ -306,7 +306,7 @@ func refresh(in_battle: bool) -> void:
 	story_veil.visible=story_start.visible
 	story_strict_pursuit.visible=story_start.visible
 	begin.visible = not d.is_empty()
-	_scenario.visible=not d.is_empty() and not in_battle and not RedKingCampaign.active(d)
+	_scenario.visible=not d.is_empty() and not in_battle and not RedKingCampaign.active(d) and not LinkedExpeditions.active(d)
 	var stage := RedKingCampaign.next_stage(d)
 	_refresh_briefing()
 	_refresh_city_map()
@@ -331,6 +331,8 @@ func refresh(in_battle: bool) -> void:
 	continue_skirmishes.visible=bool(d.get("red_king_reconcile_pending",false)) and not in_battle
 	continue_skirmishes.disabled=not BaseResources.fits(d,db)
 	begin.text=("Play "+str(stage.get("title","")) if not stage.is_empty() else "Story concluded") if RedKingCampaign.active(d) else "Play next campaign skirmish"
+	if LinkedExpeditions.active(d):
+		begin.text="Descend to "+LinkedExpeditions.next_id(d).trim_prefix("pd_").replace("_"," ").capitalize()
 	spells.visible = not d.is_empty() and not in_battle
 	improve.visible = spells.visible
 	_spell_detail.visible=spells.visible
@@ -398,6 +400,8 @@ func refresh(in_battle: bool) -> void:
 			lines.append("Finale: "+("Red King defeated." if d.get("red_king_completed",false) else "The invasion was not stopped."))
 		if RedKingCampaign.economy_locked(d) and not RaggedWarbands.active(d):
 			lines.append("Pursued by the Red King: no purchases, hiring or base benefits until after this encounter.")
+	if LinkedExpeditions.active(d):
+		lines.append("UNDERGROUND · Limited recovery; no trading, recruitment or base benefits. One spell attempt per caster.")
 	if RaggedWarbands.active(d):
 		lines.append("RAGGED WARBANDS · %d/10 ready. No hiring, purchases or base benefits. Finish summoning rituals, roll replacements, then assign equipment."%mini(10,RaggedWarbands.ready_count(d)))
 		if RaggedWarbands.ready_count(d)>10:
@@ -650,7 +654,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_city_map=CampaignCityMap.new()
 	_sections[6].add_child(_city_map)
 	_city_map.destination_selected.connect(func(id: String) -> void:
-		if not _nav.visible or RedKingCampaign.active(campaign.data):
+		if not _nav.visible or RedKingCampaign.active(campaign.data) or LinkedExpeditions.active(campaign.data):
 			return
 		select_scenario(id)
 		scenario_selected.emit(id)
@@ -836,6 +840,6 @@ func _refresh_briefing() -> void:
 	if _briefing==null:
 		return
 	var d := campaign.data
-	var id := RedKingCampaign.next_id(d) if RedKingCampaign.active(d) else str(_scenario.get_selected_metadata())
+	var id := RedKingCampaign.next_id(d) if RedKingCampaign.active(d) else (LinkedExpeditions.next_id(d) if LinkedExpeditions.active(d) else str(_scenario.get_selected_metadata()))
 	_briefing.visible=not d.is_empty() and not id.is_empty()
 	_briefing.text=ScenarioBriefing.description(id) if _briefing.visible else ""

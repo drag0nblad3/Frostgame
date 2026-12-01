@@ -25,7 +25,7 @@ func deployment() -> Dictionary:
 	var locked := RedKingCampaign.economy_locked(data)
 	var reserve := -1 if ragged else BaseResources.reserve_id(RedKingCampaign.capacity_context(data), FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,ContentProfile.from_campaign(data)))
 	for unit: Dictionary in data["units"]:
-		if unit["dead"] or unit.get("dismissed", false) or (ragged and not ragged_ids.has(int(unit["id"]))) or int(unit["miss"]) > 0 or InjuryRules.blind(unit) or int(unit["id"]) == reserve:
+		if unit["dead"] or unit.get("dismissed", false) or (ragged and not ragged_ids.has(int(unit["id"]))) or int(unit["miss"]) > 0 or InjuryRules.blind(unit) or int(unit["id"]) == reserve or not LinkedExpeditions.present(data,int(unit["id"])):
 			continue
 		var entry := {"type": unit["type"], "personal_name":CampaignIdentity.name_of(unit),"appearance":CampaignAppearance.variant(unit),"survived_knockouts":int(unit.get("career",{}).get("knocked_out",0)), "campaign_id": unit["id"], "at": [4.5 + 3.0 * units.size(), 3.0]}
 		entry["standing_order"]=CampaignOrders.normalize(str(unit.get("standing_order","manual")))
@@ -35,7 +35,7 @@ func deployment() -> Dictionary:
 			entry["stat_bonus"] = {"will": 1}
 		var bonuses := InjuryRules.bonuses(unit, entry.get("stat_bonus", {}))
 		entry["injury_types"] = unit.get("injury_types", {}).duplicate(true)
-		entry["starting_loss"] = InjuryRules.starting_loss(unit)
+		entry["starting_loss"] = LinkedExpeditions.loss(data,int(unit["id"]),InjuryRules.starting_loss(unit))
 		entry["campaign_base"] = "" if locked else data.get("base", "")
 		entry["familiar"] = unit.get("familiar", false)
 		entry["awareness"] = unit.get("awareness", false)
@@ -76,7 +76,7 @@ func deployment() -> Dictionary:
 	# Two deployment ranks prevent extra prepared figures from exceeding the table.
 	for i in units.size():
 		units[i]["at"] = [4.5 + 3.0 * (i % 10), 3.0 + 1.5 * floori(i / 10.0)]
-	return {"campaign_roster":true,"pd_catacomb_map":bool(data.get("pd_catacomb_map",false)),"name": data["name"], "wounded_rules":bool(data.get("wounded_rules",false)), "school": data["school"], "spells": data["spells"].duplicate(true), "figures": units, "telescope": not locked and BaseResources.owns(data, "celestial_telescope"), "red_king_artefact_recovered": bool(data.get("red_king_artefact_recovered",false)), "red_king_secret_hrut": RedKingMindRewards.secret_selected(data)}
+	return {"campaign_roster":true,"pd_level":int(data.get("level",0)),"pd_catacomb_map":bool(data.get("pd_catacomb_map",false)),"name": data["name"], "wounded_rules":bool(data.get("wounded_rules",false)), "school": data["school"], "spells": data["spells"].duplicate(true), "figures": units, "telescope": not locked and BaseResources.owns(data, "celestial_telescope"), "red_king_artefact_recovered": bool(data.get("red_king_artefact_recovered",false)), "red_king_secret_hrut": RedKingMindRewards.secret_selected(data)}
 
 
 static func _prepared_caster_present(units: Array,id: int) -> bool:
@@ -155,6 +155,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		data.erase("red_king_use_secret_hrut")
 	if plant_target>=0 and not RedKingCampaignGear.plant_choices(data,c,side).has(plant_target):
 		return false
+	LinkedExpeditions.start_settlement(data,c.state,side)
 	CampaignInventory.settle(data, c, side)
 	for item: Dictionary in data["loot"]:
 		if item.get("gear","")==RedKingCampaignGear.POTION_STAFF:
@@ -358,6 +359,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				outcome = "close call; carried items lost"
 			report.append("%s #%d: rolled %d, %s." % [f.label(), f.campaign_id + 1, raw, outcome])
 			break
+	LinkedExpeditions.record(data,c,side,report)
 	EnchantmentRewards.capture(data, c, side)
 	var secrets := int(data.get("revealed_secrets", 0))
 	data["revealed_secrets"] = 0
