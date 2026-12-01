@@ -1,0 +1,83 @@
+{
+  "id": "pd_hunting_ground",
+  "name": "Hunting Ground",
+  "size": [
+    30,
+    30
+  ],
+  "shared_climbing": true,
+  "pieces": [
+    {
+      "kind": "ruin",
+      "rect": [
+        5,
+        10,
+        4,
+        5
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        21,
+        17,
+        4,
+        5
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        9,
+        10,
+        0.5,
+        4
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        20.5,
+        18,
+        0.5,
+        4
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        3,
+        23,
+        2,
+        2
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        26,
+        5,
+        2,
+        2
+      ]
+    },
+    {
+      "kind": "rubble",
+      "rect": [
+        13,
+        6,
+        2,
+        1
+      ]
+    },
+    {
+      "kind": "rubble",
+      "rect": [
+        15,
+        24,
+        2,
+        1
+      ]
+    }
+  ]
+}

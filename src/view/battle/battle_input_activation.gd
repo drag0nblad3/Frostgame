@@ -50,6 +50,7 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 		bi.available.append("ring_switch")
 	if RedKingRingworld.can_escape(bi.c,f):
 		bi.available.append("ring_escape")
+	bi.available.append_array(ExpeditionRooms.choices(bi.c))
 	for id in DogDays.reachable(bi.c):
 		bi.available.append("pd_smash_crystal_"+str(id))
 	if ExpeditionGate.can_open(bi.c):

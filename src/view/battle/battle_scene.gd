@@ -744,6 +744,8 @@ func _follow_active_floor() -> void:
 		_floor_actor_surface=""
 		return
 	var next:=FloorViewFilter.follow_active(_visible_floor,_floor_actor,_floor_actor_surface,f.id,f.surface_id)
+	if ExpeditionRooms.in_room(f) and (_floor_actor!=f.id or _floor_actor_surface!=f.surface_id):
+		next=f.surface_id
 	_floor_actor=f.id
 	_floor_actor_surface=f.surface_id
 	if next!=_visible_floor:

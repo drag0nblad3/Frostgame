@@ -114,7 +114,7 @@ static func break_ice(c: GameController) -> bool:
 
 
 static func exit_distance(s: GameState, at: Vector2) -> float:
-	if TheWarrens.active(s):
+	if TheWarrens.active(s) or HuntingGround.active(s):
 		return minf(at.y,s.board.size.y-at.y)
 	if ExpeditionGate.configured(s):
 		return at.distance_to(ExpeditionGate.anchor(s))
@@ -130,7 +130,7 @@ static func exit_distance(s: GameState, at: Vector2) -> float:
 static func exit_allowed(s: GameState, at: Vector2,side: int=-1) -> bool:
 	if DogDays.active(s):
 		return false
-	if TheWarrens.active(s):
+	if TheWarrens.active(s) or HuntingGround.active(s):
 		return TheWarrens.exit_allowed(s,at)
 	var gate: Variant=ExpeditionGate.exit_allowed(s,at)
 	if gate!=null:

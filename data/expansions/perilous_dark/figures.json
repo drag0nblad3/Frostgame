@@ -201,5 +201,27 @@
       "true_sight"
     ],
     "verify": false
+  },
+  "pd_matriarch": {
+    "name": "Matriarch",
+    "role": "creature",
+    "move": 6,
+    "fight": 3,
+    "shoot": 0,
+    "armour": 12,
+    "will": 6,
+    "health": 16,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "animal",
+      "large",
+      "expert_climber",
+      "levitate",
+      "poison"
+    ],
+    "verify": false
   }
 }

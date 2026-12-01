@@ -26,7 +26,7 @@ static func check_figures(board: Board,from: Figure,to: Figure) -> Result:
 ## The caller supplies the true height; no mutation or highest-floor lookup.
 static func check_from_world(board: Board,from: Figure,at: Vector3,to: Figure) -> Result:
 	var result := Result.new()
-	if from.ring_side!=to.ring_side:
+	if from.ring_side!=to.ring_side or HuntingGround.sight_limited(from,at,to):
 		result.clear=false
 		return result
 	if board.floor_layout.is_empty():
