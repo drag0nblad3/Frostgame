@@ -33,7 +33,7 @@ static func isolated(f: Figure) -> bool:
 
 
 static func barbarian_bonus(f: Figure,stat: String,weapon: String) -> int:
-	if stat not in ["armour","will","damage"] or not equipped(f,BLADE) or (stat=="damage" and weapon!="two_handed") or not isolated(f):
+	if stat not in ["armour","will","damage"] or not ActiveGear.has(f,BLADE) or not equipped(f,BLADE) or (stat=="damage" and weapon!="two_handed") or not isolated(f):
 		return 0
 	return 2 if stat=="will" else 1
 
@@ -47,7 +47,7 @@ static func bane_damage(f: Figure,t: Figure,damage: int) -> int:
 
 static func reaver_move(f: Figure,speed: int) -> int:
 	# Mail-equipped 2e profiles: the sword cannot increase Move above 7.
-	if equipped(f,"gear_pd_reaver_sword") and f.def.id in ["knight","templar","marksman"]:
+	if f.def.id in ["knight","templar","marksman"] and ActiveGear.has(f,"gear_pd_reaver_sword") and equipped(f,"gear_pd_reaver_sword"):
 		return speed+1 if speed<7 else speed
 	return speed
 

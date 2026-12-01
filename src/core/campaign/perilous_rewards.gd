@@ -105,7 +105,24 @@ static func recharge(d: Dictionary,dice: Dice,report: Array[String]) -> void:
 		break
 
 
+static func refill_choices(d: Dictionary,index: int) -> Array[int]:
+	var out: Array[int]=[]
+	var loot: Array=d.get("loot",[])
+	if index<0 or index>=loot.size() or RaggedWarbands.active(d):
+		return out
+	var sword: Dictionary=loot[index]
+	if sword.get("gear","")!="gear_pd_wounding_healing" or sword.get("healing_loaded",true) or sword.get("ragged_sealed",false):
+		return out
+	for i in loot.size():
+		var vial: Dictionary=loot[i]
+		if vial.get("potion","")=="healing" and not vial.get("ragged_sealed",false):
+			out.append(i)
+	return out
+
+
 static func refill_sword(d: Dictionary,index: int,potion: int) -> bool:
+	if not refill_choices(d,index).has(potion):
+		return false
 	if index<0 or potion<0 or index>=d["loot"].size() or potion>=d["loot"].size() or index==potion:
 		return false
 	var sword: Dictionary=d["loot"][index]

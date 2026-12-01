@@ -8,7 +8,8 @@
     "live": true,
     "bonus": {},
     "expansion": "perilous_dark",
-    "vault_only": true
+    "vault_only": true,
+    "help": "Keep an orb or Mindstone in the vault between outings. A roll of 11–20 restores one charge (maximum eight); a 1 destroys it. Currently the first eligible vault orb is selected."
   },
   "gear_pd_bane_hand": {
     "name": "Bane Weapon (hand weapon)",
@@ -18,7 +19,8 @@
     "valuation": 500,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Magic hand weapon. Doubles damage against its rolled creature type."
   },
   "gear_pd_bane_two_handed": {
     "name": "Bane Weapon (two-handed)",
@@ -28,7 +30,8 @@
     "valuation": 500,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Magic two-handed weapon. Doubles damage against its rolled creature type."
   },
   "gear_pd_rat_flute": {
     "name": "Rat Flute",
@@ -38,7 +41,8 @@
     "valuation": 350,
     "live": false,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Affects visible giant rats with Will tests. Effect pending."
   },
   "gear_pd_wounding_healing": {
     "name": "Sword of Wounding and Healing",
@@ -50,7 +54,8 @@
     "bonus": {
       "damage": 1
     },
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Magic hand weapon, +1 damage. One action restores up to 2 Health; refill the dose in the vault using one healing potion."
   },
   "gear_pd_serpent_circlet": {
     "name": "Circlet of the Serpent",
@@ -60,7 +65,8 @@
     "valuation": 250,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Each poison application triggers a Will test against 14; success prevents the poison."
   },
   "gear_pd_glitter_gloves": {
     "name": "Glitter Gloves",
@@ -70,7 +76,8 @@
     "valuation": 300,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Spend an action to apply Glow to a target within four inches."
   },
   "gear_pd_horned_helmet": {
     "name": "Horned Helmet",
@@ -82,7 +89,8 @@
     "bonus": {
       "will": -1
     },
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Charging helmet attack with +2 Fight and increased losing damage. Effect pending."
   },
   "gear_pd_dancing_blade": {
     "name": "Dancing Blade",
@@ -95,7 +103,8 @@
       "fight": 1,
       "support_reduction": 1
     },
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Magic hand weapon, +1 Fight. Reduces opposing support bonuses."
   },
   "gear_pd_vampiric_crossbow": {
     "name": "Vampiric Crossbow",
@@ -105,7 +114,8 @@
     "valuation": 300,
     "live": false,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Optional self-damage empowers a magical crossbow attack. Effect pending."
   },
   "gear_pd_persistence": {
     "name": "Potion of Persistence",
@@ -115,7 +125,8 @@
     "valuation": 350,
     "live": false,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Allows a defeated figure to act temporarily. Effect pending."
   },
   "gear_pd_mindstone": {
     "name": "Mindstone (4)",
@@ -126,7 +137,8 @@
     "live": true,
     "bonus": {},
     "expansion": "perilous_dark",
-    "caster_only": true
+    "caster_only": true,
+    "help": "Four permanent charges for Soothsayer spells and resistance to them. Rechargeable by Orb Plinth."
   },
   "gear_pd_manaworm_teeth": {
     "name": "Ground Manaworm Teeth",
@@ -136,7 +148,8 @@
     "valuation": 300,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Single-use action removes active spells on the bearer."
   },
   "gear_pd_spellcatcher": {
     "name": "Spellcatcher Glove",
@@ -146,7 +159,8 @@
     "valuation": 400,
     "live": false,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Will test to intercept magical shooting attacks. Effect pending."
   },
   "gear_pd_whitestar": {
     "name": "Whitestar Diamond",
@@ -156,7 +170,8 @@
     "valuation": 250,
     "live": false,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Single-use automatic Will test success. Effect pending."
   },
   "gear_pd_command_ring": {
     "name": "Ring of Command",
@@ -167,7 +182,8 @@
     "live": false,
     "bonus": {},
     "expansion": "perilous_dark",
-    "caster_only": true
+    "caster_only": true,
+    "help": "Once-per-game extended soldier activation. Effect pending."
   },
   "gear_pd_nimblewalk": {
     "name": "Nimblewalk Boots",
@@ -177,7 +193,8 @@
     "valuation": 200,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Adds +4 to targeted Move tests; not ordinary movement distance."
   },
   "gear_pd_barbarian_blade": {
     "name": "Barbarian’s Blade",
@@ -189,7 +206,8 @@
     "bonus": {
       "fight": 1
     },
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Magic two-handed weapon, +1 Fight. While no ally is within eight inches: +1 Armour, +2 Will, +1 damage."
   },
   "gear_pd_tyco_block": {
     "name": "Tyco’s Magic Block",
@@ -199,7 +217,8 @@
     "valuation": 150,
     "live": false,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Single-use creation of a Wall adjacent to its bearer. Effect pending."
   },
   "gear_pd_staff_ring": {
     "name": "Magic Staff Ring",
@@ -209,7 +228,8 @@
     "valuation": 300,
     "live": true,
     "bonus": {},
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Magical staff attachment; does not add a separate item slot."
   },
   "gear_pd_werewolf_book": {
     "name": "Book of the Werewolf",
@@ -220,7 +240,8 @@
     "live": false,
     "bonus": {},
     "expansion": "perilous_dark",
-    "vault_only": true
+    "vault_only": true,
+    "help": "Allows hiring and maintaining a werewolf soldier. Effect pending."
   },
   "gear_pd_reaver_sword": {
     "name": "Reaver’s Sword",
@@ -232,6 +253,7 @@
     "bonus": {
       "damage": 2
     },
-    "expansion": "perilous_dark"
+    "expansion": "perilous_dark",
+    "help": "Unique magic hand weapon, +2 damage. Mail-wearing profiles gain +1 Move, capped at seven."
   }
 }
