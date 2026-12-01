@@ -47,6 +47,13 @@ static func closest(c: GameController, f: Figure, shot: bool = false) -> Figure:
 			continue
 		if shot and not c.can_shoot(t.id):
 			continue
+		if f.def.id==PlanarLurker.ID and not shot and target!=null:
+			var caster:=normal and t.def.role in ["wizard","apprentice"]
+			var prior:=target.def.role in ["wizard","apprentice"] and LineOfSight.check_figures(c.state.board,f,target).clear
+			if caster!=prior:
+				if caster:
+					target=t
+				continue
 		if target == null or Shooting.distance(f, t) < Shooting.distance(f, target):
 			target = t
 	return target

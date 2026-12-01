@@ -46,7 +46,7 @@ static func after_move(c: GameController,f: Figure,was_engaged: bool) -> void:
 
 
 static func mundane_damage(target: Figure,magical: bool,damage: int) -> int:
-	return floori(float(damage)*0.5) if target.def.id==ReaversCrypt.WIGHT and not magical else damage
+	return floori(float(damage)*0.5) if target.def.id==ReaversCrypt.WIGHT and not magical else PlanarLurker.magic_damage(target,magical,damage)
 
 
 static func immune_spell(f: Figure,id: String) -> bool:

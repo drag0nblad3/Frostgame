@@ -26,6 +26,7 @@ static func _finish_one(sa: SpellActions, health: int) -> bool:
 	sa.c._hurt(f, hp + int(result["failure_damage"]) + (2 if p.get("cordial", false) else 0), f, false)
 	sa.c.emit("cast_result", {"id": f.id, "spell": id, "target": t.id, "success": result["success"], "roll": result["roll"], "spent": hp, "power": power, "tn": p["tn"], "failure_damage": result["failure_damage"], "scroll": p.get("scroll", false)})
 	TheWarrens.cast(sa.c,bool(result["success"]))
+	PlanarLurker.cast(sa.c,bool(result["success"]))
 	if result["success"]:
 		PerilousCreatureTraits.spell_reaction(sa.c,f)
 	if id == "summon_demon" and int(p["raw"]) == 1 and not p.get("scroll", false):
@@ -168,7 +169,7 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 		dmg = 0
 	if elemental and MagicEquipment.bonus(t, "absorb") > 0:
 		dmg = ceili(dmg / 2.0)
-	var event := {"id":f.id,"target":t.id,"attack":a,"defence":d,"spell":spell,"origin":from if s.board.floor_layout.is_empty() else (origin if origin is Vector3 else null)}
+	var event := {"id":f.id,"target":t.id,"attack":a,"defence":d,"spell":spell,"magical":magical,"origin":from if s.board.floor_layout.is_empty() else (origin if origin is Vector3 else null)}
 	# Only these spell pipelines can safely suspend without skipping subsequent effects.
 	if elemental and spell in ["elemental_bolt","elemental_ball"] and dmg>0 and s.human_controls(t.side) and ActiveGear.ready(t,RedKingElemental.AMULET):
 		s.scenario_data["rk_spell_absorption"]={"event":event,"damage":dmg}
@@ -181,11 +182,15 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 
 static func _apply_shot(sa: SpellActions, f: Figure,t: Figure,dmg: int,event: Dictionary) -> void:
 	dmg=PerilousCreatureTraits.missile_damage(t,str(event.get("spell","")),dmg)
+	var magical:=bool(event.get("magical",true))
+	dmg=PlanarLurker.magic_damage(t,magical,dmg)
+	var alive:=t.in_play()
 	event["dmg"]=dmg
 	sa.c.emit("spell_shot",event)
 	var old_health := t.health
 	sa.c._hurt(t,dmg,f)
 	PerilousCreatureTraits.after_spell_shot(sa.c,t,str(event.get("spell","")),old_health)
+	PlanarLurker.after_damage(sa.c,t,magical,alive)
 	if t.health<old_health:
 		RedKingHill.balance(sa.c,t)
 
@@ -225,7 +230,9 @@ static func _direct_attack(sa: SpellActions, f: Figure,t: Figure,power: int,spel
 	var d := sa.c.dice.d20() + t.effective_fight() + t.roll_penalty()
 	sa.c.emit("magic_impact",{"id":t.id,"spell":spell,"hit":a>d})
 	if a > d:
-		sa.c._hurt(t, maxi(0, a - t.effective_armour()), f, false)
+		var alive:=t.in_play()
+		sa.c._hurt(t,PlanarLurker.magic_damage(t,true,maxi(0,a-t.effective_armour())),f,false)
+		PlanarLurker.after_damage(sa.c,t,true,alive)
 
 
 static func _resisted_status(sa: SpellActions, success: bool, t: Figure, id: String, roll: int) -> void:

@@ -42,6 +42,8 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 	RedKingGear.after_fight(c,t,f,b_gear,int(res["b_roll"]),int(res["a_dmg"]),int(actual["a_dmg"]),int(res["winner"]))
 	CreatureEffects.after_fight(c,f,t,actual,a_weapon,b_weapon)
 	PerilousCreatureTraits.after_fight(c,f,t,actual)
+	PlanarLurker.after_fight(c,f,int(res["a_roll"]))
+	PlanarLurker.after_fight(c,t,int(res["b_roll"]))
 	PerilousCreatureTraits.magma_weapon_damage(c,f,t,a_weapon,b_weapon,actual)
 	if int(res.get("b_hammer",0))>0:
 		WeaponEnchantment.remove(f,a_weapon.id,WeaponEnchantment.HAMMER)
@@ -211,7 +213,10 @@ static func fight_hand(c: GameController, id: int) -> bool:
 
 static func _weapon_damage(c: GameController, t: Figure, dmg: int, f: Figure, w: WeaponDef) -> void:
 	var old := t.health
+	var magical:=WeaponActions.magic_attack(f,w)
+	var alive:=t.in_play()
 	c._hurt(t, dmg, f)
+	PlanarLurker.after_damage(c,t,magical,alive)
 	if t.health<old:
 		RedKingHill.balance(c,t)
 	if t.health < old and f.poison_weapon == w.id:

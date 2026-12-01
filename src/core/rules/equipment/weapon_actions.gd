@@ -13,7 +13,7 @@ func _init(controller: GameController) -> void:
 
 
 static func magical(t: Figure, w: WeaponDef) -> bool:
-	if MagicEquipment.suppressed(t):
+	if MagicEquipment.suppressed(t) or t.used_gear.get("pd_lurker_mundane_weapons",false):
 		return false
 	if not w.is_ranged() and t.spell_effects.get("potion_fairy_dust", "") == w.id:
 		return true
@@ -62,6 +62,8 @@ func destroy(t: Figure, id: String) -> void:
 
 static func magic_attack(f: Figure, w: WeaponDef) -> bool:
 	if ScenarioNull.muted(f):
+		return false
+	if f.used_gear.get("pd_lurker_mundane_weapons",false) and w.id in MagicEquipment.WEAPONS:
 		return false
 	# Core pp.97,121: a magical bow does not make ordinary ammunition magical.
 	# Innate creature attacks and explicit magic-ammunition resolution are separate.

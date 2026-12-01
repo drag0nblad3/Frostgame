@@ -61,7 +61,10 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 			s.storm_penalty = mini(5, s.storm_penalty + 1)
 		"blinding_light", "petrify":
 			var bonus := 8 if id == "petrify" and t.def.traits.has("large") else 0
-			sa.resistance.attempt(t, int(result["roll"]), sa._resisted_status.bind(t, id, int(result["roll"])), bonus)
+			if t.def.id==PlanarLurker.ID:
+				PlanarLurker.resist(sa,f,t,id,int(result["roll"]))
+			else:
+				sa.resistance.attempt(t, int(result["roll"]), sa._resisted_status.bind(t, id, int(result["roll"])), bonus)
 			return true
 		"banish":
 			for other in s.figures:
@@ -107,10 +110,16 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 			if not StatRoll.succeeds(raw, t.effective_will() + t.roll_penalty() + MagicEquipment.bonus(t,"resistance"), result["roll"]):
 				sa.c._hurt(t, t.health if t.effective_will() <= 2 else maxi(0, int(result["roll"]) - total) * 3, f, false)
 		"strike_dead":
-			sa.resistance.attempt(t, int(result["roll"]), sa._resisted_death.bind(f, t), 0, true)
+			if t.def.id==PlanarLurker.ID:
+				PlanarLurker.resist(sa,f,t,id,int(result["roll"]))
+			else:
+				sa.resistance.attempt(t, int(result["roll"]), sa._resisted_death.bind(f, t), 0, true)
 			return true
 		"steal_health":
-			sa.resistance.attempt(t, int(result["roll"]), sa._resisted_steal.bind(f, t))
+			if t.def.id==PlanarLurker.ID:
+				PlanarLurker.resist(sa,f,t,id,int(result["roll"]))
+			else:
+				sa.resistance.attempt(t, int(result["roll"]), sa._resisted_steal.bind(f, t))
 			return true
 		_:
 			t.spell_effects[id] = true

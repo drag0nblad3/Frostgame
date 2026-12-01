@@ -301,5 +301,24 @@
     "traits": [
       "pd_gnoll"
     ]
+  },
+  "pd_planar_lurker": {
+    "name": "Planar Lurker",
+    "role": "creature",
+    "move": 6,
+    "fight": 2,
+    "shoot": 0,
+    "armour": 10,
+    "will": 6,
+    "health": 25,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "ethereal",
+      "levitate"
+    ],
+    "verify": false
   }
 }
