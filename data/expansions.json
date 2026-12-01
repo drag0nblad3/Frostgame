@@ -194,11 +194,13 @@
         ],
         "scenarios": [
           "pd_writhing_fumes",
-          "pd_ishers_weapon_shop"
+          "pd_ishers_weapon_shop",
+          "pd_dog_days"
         ],
         "boards": [
           "pd_writhing_fumes",
-          "pd_ishers_weapon_shop"
+          "pd_ishers_weapon_shop",
+          "pd_dog_days"
         ],
         "figures": [
           "pd_small_vapour_snake",
@@ -207,7 +209,8 @@
           "pd_gnoll_thug",
           "pd_gnoll_archer",
           "pd_gnoll_knight",
-          "pd_borock"
+          "pd_borock",
+          "pd_chronohound"
         ]
       },
       "catalogs": {
@@ -223,6 +226,11 @@
           "Isher’s Weapon Shop",
           "Get two members to the locks on either side of the enchanted cabinet while gnolls converge.",
           "At the start of a turn, two unengaged figures at the separate locks reveal the treasure. Return through the entry doorway. Borock arrives by the end of turn five."
+        ],
+        "pd_dog_days": [
+          "The Dog Days",
+          "Smash the four time crystals and destroy the chronohounds they sustain.",
+          "Fight the crystals in melee, or use Telekinesis to bring them closer. Chronohounds return at the end of each turn until every crystal is shattered."
         ]
       }
     },

@@ -139,5 +139,26 @@
       "immune_mind_control"
     ],
     "verify": false
+  },
+  "pd_chronohound": {
+    "name": "Chronohound",
+    "role": "creature",
+    "move": 8,
+    "fight": 3,
+    "shoot": 0,
+    "armour": 10,
+    "will": 8,
+    "health": 10,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "animal",
+      "immune_mind_control",
+      "immune_poison",
+      "never_wounded"
+    ],
+    "verify": false
   }
 }

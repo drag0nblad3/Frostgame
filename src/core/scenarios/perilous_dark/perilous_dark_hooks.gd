@@ -18,6 +18,9 @@ static func install() -> void:
 	RuleHooks.add("turn_end_resume",IshersWeaponShop.end_turn)
 	RuleHooks.add("treasure_no_slowdown",IshersWeaponShop.no_slowdown)
 	RuleHooks.add("melee_damage_bonus",IshersWeaponShop.savagery)
+	RuleHooks.add("scenario_command",DogDays.command)
+	RuleHooks.add("turn_end_resume",DogDays.end_turn)
+	RuleHooks.add("treasure_guarded",DogDays.crystal)
 
 
 static func active(s: GameState) -> bool:
@@ -66,6 +69,9 @@ static func figure_upkeep(c: GameController,f: Figure) -> void:
 static func victory(c: GameController,standing: Array[int]) -> Variant:
 	if not active(c.state):
 		return null
+	var dog: Variant=DogDays.victory(c,standing)
+	if dog!=null:
+		return dog
 	if not standing.is_empty():
 		return {}
 	if not WrithingFumes.active(c.state) and not IshersWeaponShop.active(c.state):

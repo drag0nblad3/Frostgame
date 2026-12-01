@@ -261,5 +261,9 @@
   "combat_weapon_two_handed": "Use two-handed weapon",
   "combat_weapon_natural": "Use natural weapon",
   "combat_weapon_unarmed": "Fight unarmed",
-  "expedition_open_gate": "Force door"
+  "expedition_open_gate": "Force door",
+  "pd_smash_crystal_0": "Smash crystal 1",
+  "pd_smash_crystal_1": "Smash crystal 2",
+  "pd_smash_crystal_2": "Smash crystal 3",
+  "pd_smash_crystal_3": "Smash crystal 4"
 }

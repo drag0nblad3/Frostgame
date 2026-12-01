@@ -126,6 +126,8 @@ static func exit_distance(s: GameState, at: Vector2) -> float:
 
 
 static func exit_allowed(s: GameState, at: Vector2,side: int=-1) -> bool:
+	if DogDays.active(s):
+		return false
 	var gate: Variant=ExpeditionGate.exit_allowed(s,at)
 	if gate!=null:
 		return bool(gate)

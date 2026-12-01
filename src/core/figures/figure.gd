@@ -131,7 +131,7 @@ func effective_will() -> int:
 
 
 func wounded() -> bool:
-	if battle_ref == null or is_undead() or def.traits.has("construct") or health <= 0 or health >= def.health:
+	if battle_ref == null or is_undead() or def.traits.has("construct") or def.traits.has("never_wounded") or health <= 0 or health >= def.health:
 		return false
 	var s: GameState = battle_ref.get_ref()
 	return s != null and s.wounded_rules and health <= (2 if MagicEquipment.bonus(self,"vigour")>0 else 4)

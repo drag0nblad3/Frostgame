@@ -177,6 +177,7 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 				s.scenario_data["reduced_hunters_%d"%side]=true
 	WrithingFumes.setup(s)
 	IshersWeaponShop.setup(s)
+	DogDays.setup(s)
 	return s
 
 

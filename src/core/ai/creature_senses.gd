@@ -4,6 +4,8 @@ extends RefCounted
 static func detects(observer: Figure,target: Figure) -> bool:
 	if not observer.in_play() or not target.in_play():
 		return false
+	if observer.def.id==DogDays.HOUND and target.side>=0 and not target.spell_effects.has("plane_walk"):
+		return true
 	var distance := Shooting.distance(observer,target)
 	if observer.def.traits.has("sense_magic") and target.def.role in ["wizard","apprentice"] and distance<=12.0:
 		return true
@@ -11,11 +13,13 @@ static func detects(observer: Figure,target: Figure) -> bool:
 
 
 static func may_contact(observer: Figure,target: Figure) -> bool:
+	if observer.def.id==DogDays.HOUND:
+		return target.spell_effects.has("invisibility") and detects(observer,target)
 	return observer.def.traits.has("sense_magic") and target.def.role in ["wizard","apprentice"] and target.spell_effects.has("invisibility") and not target.spell_effects.has("plane_walk") and detects(observer,target)
 
 
 static func reveal_contacts(c: GameController,f: Figure) -> void:
-	if not f.in_play() or not f.def.traits.has("sense_magic"):
+	if not f.in_play() or (not f.def.traits.has("sense_magic") and f.def.id!=DogDays.HOUND):
 		return
 	for target in Contact.enemies_of(c.state.figures,f):
 		if may_contact(f,target):

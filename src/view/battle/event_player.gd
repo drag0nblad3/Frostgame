@@ -479,7 +479,12 @@ func build_treasures() -> void:
 		marker.mesh = box
 		marker.material_override = BoardView._mat(Color(0.42, 0.83, 1.0) if token.frozen else Color(1.0, 0.73, 0.15), 0.3)
 		add_child(marker)
-		if token.investigation:
+		if DogDays.crystal(state,token):
+			var gem:=PrismMesh.new()
+			gem.size=Vector3(0.55,0.9,0.55)
+			marker.mesh=gem
+			marker.material_override=BoardView._mat(Color(0.38,0.85,1.0),0.3)
+		elif token.investigation:
 			_build_stand(marker)
 		elif RedKingMadMan.rescue(state,token):
 			_build_rescue(marker)
