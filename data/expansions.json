@@ -233,6 +233,30 @@
           "pd_ash_statue",
           "pd_gnoll_man_at_arms",
           "pd_planar_lurker"
+        ],
+        "magic_equipment": [
+          "gear_pd_orb_plinth",
+          "gear_pd_bane_hand",
+          "gear_pd_bane_two_handed",
+          "gear_pd_rat_flute",
+          "gear_pd_wounding_healing",
+          "gear_pd_serpent_circlet",
+          "gear_pd_glitter_gloves",
+          "gear_pd_horned_helmet",
+          "gear_pd_dancing_blade",
+          "gear_pd_vampiric_crossbow",
+          "gear_pd_persistence",
+          "gear_pd_mindstone",
+          "gear_pd_manaworm_teeth",
+          "gear_pd_spellcatcher",
+          "gear_pd_whitestar",
+          "gear_pd_command_ring",
+          "gear_pd_nimblewalk",
+          "gear_pd_barbarian_blade",
+          "gear_pd_tyco_block",
+          "gear_pd_staff_ring",
+          "gear_pd_werewolf_book",
+          "gear_pd_reaver_sword"
         ]
       },
       "catalogs": {

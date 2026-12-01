@@ -45,7 +45,7 @@ static func collapse(c: GameController,f: Figure,roll: int) -> void:
 		ExpeditionHazards.attack(c,f,0,"ground_collapse")
 	elif roll<=11:
 		var raw:=c.dice.d20()
-		var success:=StatRoll.succeeds(raw,f.effective_move()+f.roll_penalty(),18)
+		var success:=StatRoll.succeeds(raw,f.effective_move()+f.roll_penalty()+PerilousGear.move_test_bonus(f),18)
 		c.emit("expedition_sinkhole_test",{"id":f.id,"roll":raw,"success":success})
 		if not success:
 			f.petrified_skip=true

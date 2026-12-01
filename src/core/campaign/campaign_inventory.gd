@@ -9,6 +9,7 @@ static func catalog() -> Dictionary:
 	var result: Dictionary = JsonFile.read("res://data/potions.json")
 	result.merge(JsonFile.read("res://data/magic_equipment.json"))
 	result.merge(RedKingRewards.catalog())
+	result.merge(PerilousRewards.catalog())
 	var spells: Dictionary = JsonFile.read("res://data/spells.json")
 	for id: String in spells:
 		result["scroll_" + id] = {"name": "Scroll: " + str(spells[id]["name"]), "buy": 250, "sell": 30, "live": spells[id]["kind"] not in ["unimplemented", "ritual"]}
@@ -115,13 +116,15 @@ static func assign_item(d: Dictionary, index: int, owner: int, db: FigureDb) -> 
 		return false
 	var used := 0
 	var info: Dictionary = catalog()[item_id(item)]
-	if info.get("expansion","")=="red_king" and (not info["live"] or not item.get("unlocked",true)):
+	if info.get("expansion","") in ["red_king","perilous_dark"] and (not info["live"] or not item.get("unlocked",true)):
 		return false
 	if item_id(item)==CompanionMantle.ITEM and (unit["type"] not in ["wizard","apprentice"] or not CompanionMantle.ANIMALS.has(item.get("mantle_animal",""))):
 		return false
 	if item_id(item)==CircletDefence.ITEM and not CircletDefence.SPELLS.has(item.get("casting_spell","")):
 		return false
 	if info.get("apprentice_only",false) and (unit["type"]!="apprentice" or str(item.get("casting_spell","")).is_empty()):
+		return false
+	if info.get("caster_only",false) and unit["type"] not in ["wizard","apprentice"]:
 		return false
 	if info.get("vault_only",false):
 		return false
@@ -238,8 +241,12 @@ static func loadout(d: Dictionary, owner: int) -> Array:
 			var gear := {"gear": item["gear"], "gear_info": catalog()[item["gear"]].duplicate(true), "campaign_item": true}
 			if item["gear"] in ["gear_staff_casting","gear_rk_golden_incunabula",CircletDefence.ITEM]:
 				gear["casting_spell"] = item.get("casting_spell", "")
-			if item["gear"] == PowerPool.ORB:
+			if item["gear"] in [PowerPool.ORB,PerilousRewards.MINDSTONE]:
 				gear["power_left"] = PowerPool.remaining(item)
+			if item.has("bane_target"):
+				gear["bane_target"]=item["bane_target"]
+			if item["gear"]==PerilousGear.SWORD:
+				gear["healing_loaded"]=bool(item.get("healing_loaded",true))
 			if item["gear"]==RedKingMaterials.FANGS:
 				gear["uses"]=RedKingMaterials.amount(item)
 			if item["gear"]==ScrollShield.ITEM and int(item.get("shield_game",-1))==int(d["games"]):
@@ -265,6 +272,8 @@ static func settle(d: Dictionary, c: GameController, side: int) -> void:
 		var remaining := {}
 		var enchanted := {}
 		var orb_left := -1
+		var mind_left:=-1
+		var sword_loaded:=true
 		var fangs_left := 0
 		var bottle_left := 0
 		var shield: Dictionary={}
@@ -275,6 +284,10 @@ static func settle(d: Dictionary, c: GameController, side: int) -> void:
 					shield=item
 				if id == PowerPool.ORB:
 					orb_left = PowerPool.remaining(item)
+				if id==PerilousRewards.MINDSTONE:
+					mind_left=PowerPool.remaining(item)
+				if id==PerilousGear.SWORD:
+					sword_loaded=bool(item.get("healing_loaded",true))
 				if id==RedKingMaterials.FANGS:
 					fangs_left=RedKingMaterials.amount(item)
 				if id==RedKingCampaignGear.GOLDEN_BOTTLE:
@@ -287,7 +300,7 @@ static func settle(d: Dictionary, c: GameController, side: int) -> void:
 			if not is_item(item) or int(item.get("owner", -1)) != f.campaign_id:
 				continue
 			var id := item_id(item)
-			if int(remaining.get(id, 0)) <= 0 or (id == PowerPool.ORB and orb_left == 0):
+			if int(remaining.get(id, 0)) <= 0 or (id == PowerPool.ORB and orb_left == 0 and not PerilousRewards.owns_plinth(d)):
 				d["loot"].remove_at(i)
 			else:
 				remaining[id] = int(remaining[id]) - 1
@@ -298,6 +311,10 @@ static func settle(d: Dictionary, c: GameController, side: int) -> void:
 						enchanted[id]=int(enchanted[id])-1
 				if id == PowerPool.ORB:
 					item["power_left"] = orb_left
+				if id==PerilousRewards.MINDSTONE:
+					item["power_left"]=mind_left
+				if id==PerilousGear.SWORD:
+					item["healing_loaded"]=sword_loaded
 				if id==RedKingMaterials.FANGS:
 					item["uses"]=fangs_left
 				if id==ScrollShield.ITEM and not shield.is_empty():

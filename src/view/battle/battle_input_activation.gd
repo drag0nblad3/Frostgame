@@ -55,6 +55,7 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 	bi.available.append_array(FireAndAsh.choices(bi.c))
 	bi.available.append_array(DungeonExpedition.choices(bi.c))
 	bi.available.append_array(ExpeditionPotions.choices(bi.c))
+	bi.available.append_array(PerilousGear.choices(bi.c))
 	for id in DogDays.reachable(bi.c):
 		bi.available.append("pd_smash_crystal_"+str(id))
 	if ExpeditionGate.can_open(bi.c):

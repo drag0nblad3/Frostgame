@@ -365,6 +365,11 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 	data["revealed_secrets"] = 0
 	data["pending_treasure"] = []
 	data["red_king_exchange_used"]=false
+	data["pd_reward_used"]=[]
+	PerilousRewards.recharge(data,dice,report)
+	if ReaversCrypt.active(c.state) and c.state.winner==side:
+		data["loot"].append({"kind":"gear","gear":"gear_pd_reaver_sword","owner":-1})
+		report.append("Recovered the Reaver’s Sword.")
 	# Central treasure gets its own optional reroll, not a Reveal Secret choice.
 	var recovered: Array[TreasureToken] = []
 	for token in c.state.treasures:
@@ -393,7 +398,12 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				report.append("Library central treasure: extra scroll.")
 			else:
 				raw = ScenarioObjectives.library_roll(raw, dice)
-		if RedKingRewards.eligible(c.state):
+		if PerilousDarkHooks.active(c.state):
+			var second:=dice.d20() if secrets>0 and not token.central else 0
+			data["pending_treasure"].append({"token":token.id,"first":raw,"second":second,"central":token.central,"pd_exchange":true,"pd_scenario":c.state.scenario_special})
+			if second>0:
+				secrets-=1
+		elif RedKingRewards.eligible(c.state):
 			var second := dice.d20() if secrets>0 and not token.central else 0
 			var special := (RedKingFire.active(c.state) and token.central) or RedKingRingworld.active(c.state)
 			data["pending_treasure"].append({"token":token.id,"first":raw,"second":second,"central":token.central,"rk_exchange":not special,"rk_artefact":special})

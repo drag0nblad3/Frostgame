@@ -84,6 +84,7 @@ static func _damage_parts(total: int, winner: Figure, loser: Figure, natural: in
 		dmg += RuleHooks.total("melee_damage_bonus", [winner, loser])
 	if dmg>0 and winner.def.id==FireAndAsh.HELLCROW:
 		dmg+=4
+	dmg=PerilousGear.bane_damage(winner,loser,dmg)
 	dmg=PerilousCreatureTraits.mundane_damage(loser,WeaponActions.magic_attack(winner,winner.melee),dmg)
 	return Vector2i(dmg,hammer)
 

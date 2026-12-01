@@ -183,6 +183,8 @@ static func _hurt(c: GameController, f: Figure, dmg: int, by: Figure, combat: bo
 static func poison(c: GameController, f: Figure) -> void:
 	if not f.in_play() or f.immune_to_poison() or f.poisoned:
 		return
+	if PerilousGear.prevent_poison(c,f):
+		return
 	f.poisoned = true
 	if c.state.active() == f:
 		f.actions_left = mini(f.actions_left, 0 if f.acted or f.moves_taken > 0 else 1)

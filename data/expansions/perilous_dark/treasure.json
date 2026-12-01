@@ -1,0 +1,237 @@
+{
+  "gear_pd_orb_plinth": {
+    "name": "Orb Plinth",
+    "type": "vault",
+    "buy": 0,
+    "sell": 250,
+    "valuation": 500,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark",
+    "vault_only": true
+  },
+  "gear_pd_bane_hand": {
+    "name": "Bane Weapon (hand weapon)",
+    "type": "hand_weapon",
+    "buy": 0,
+    "sell": 250,
+    "valuation": 500,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_bane_two_handed": {
+    "name": "Bane Weapon (two-handed)",
+    "type": "two_handed",
+    "buy": 0,
+    "sell": 250,
+    "valuation": 500,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_rat_flute": {
+    "name": "Rat Flute",
+    "type": "instrument",
+    "buy": 0,
+    "sell": 175,
+    "valuation": 350,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_wounding_healing": {
+    "name": "Sword of Wounding and Healing",
+    "type": "hand_weapon",
+    "buy": 0,
+    "sell": 200,
+    "valuation": 400,
+    "live": true,
+    "bonus": {
+      "damage": 1
+    },
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_serpent_circlet": {
+    "name": "Circlet of the Serpent",
+    "type": "circlet",
+    "buy": 0,
+    "sell": 125,
+    "valuation": 250,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_glitter_gloves": {
+    "name": "Glitter Gloves",
+    "type": "gloves",
+    "buy": 0,
+    "sell": 150,
+    "valuation": 300,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_horned_helmet": {
+    "name": "Horned Helmet",
+    "type": "helmet",
+    "buy": 0,
+    "sell": 150,
+    "valuation": 300,
+    "live": false,
+    "bonus": {
+      "will": -1
+    },
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_dancing_blade": {
+    "name": "Dancing Blade",
+    "type": "hand_weapon",
+    "buy": 0,
+    "sell": 250,
+    "valuation": 500,
+    "live": true,
+    "bonus": {
+      "fight": 1,
+      "support_reduction": 1
+    },
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_vampiric_crossbow": {
+    "name": "Vampiric Crossbow",
+    "type": "crossbow",
+    "buy": 0,
+    "sell": 150,
+    "valuation": 300,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_persistence": {
+    "name": "Potion of Persistence",
+    "type": "potion",
+    "buy": 0,
+    "sell": 175,
+    "valuation": 350,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_mindstone": {
+    "name": "Mindstone (4)",
+    "type": "orb",
+    "buy": 0,
+    "sell": 125,
+    "valuation": 250,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark",
+    "caster_only": true
+  },
+  "gear_pd_manaworm_teeth": {
+    "name": "Ground Manaworm Teeth",
+    "type": "consumable",
+    "buy": 0,
+    "sell": 150,
+    "valuation": 300,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_spellcatcher": {
+    "name": "Spellcatcher Glove",
+    "type": "gloves",
+    "buy": 0,
+    "sell": 200,
+    "valuation": 400,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_whitestar": {
+    "name": "Whitestar Diamond",
+    "type": "gem",
+    "buy": 0,
+    "sell": 125,
+    "valuation": 250,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_command_ring": {
+    "name": "Ring of Command",
+    "type": "ring",
+    "buy": 0,
+    "sell": 200,
+    "valuation": 400,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark",
+    "caster_only": true
+  },
+  "gear_pd_nimblewalk": {
+    "name": "Nimblewalk Boots",
+    "type": "boots",
+    "buy": 0,
+    "sell": 100,
+    "valuation": 200,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_barbarian_blade": {
+    "name": "Barbarian’s Blade",
+    "type": "two_handed",
+    "buy": 0,
+    "sell": 200,
+    "valuation": 400,
+    "live": true,
+    "bonus": {
+      "fight": 1
+    },
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_tyco_block": {
+    "name": "Tyco’s Magic Block",
+    "type": "consumable",
+    "buy": 0,
+    "sell": 75,
+    "valuation": 150,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_staff_ring": {
+    "name": "Magic Staff Ring",
+    "type": "staff",
+    "buy": 0,
+    "sell": 150,
+    "valuation": 300,
+    "live": true,
+    "bonus": {},
+    "expansion": "perilous_dark"
+  },
+  "gear_pd_werewolf_book": {
+    "name": "Book of the Werewolf",
+    "type": "vault",
+    "buy": 0,
+    "sell": 250,
+    "valuation": 500,
+    "live": false,
+    "bonus": {},
+    "expansion": "perilous_dark",
+    "vault_only": true
+  },
+  "gear_pd_reaver_sword": {
+    "name": "Reaver’s Sword",
+    "type": "hand_weapon",
+    "buy": 0,
+    "sell": 250,
+    "valuation": 500,
+    "live": true,
+    "bonus": {
+      "damage": 2
+    },
+    "expansion": "perilous_dark"
+  }
+}

@@ -86,6 +86,8 @@ var treasure_choice: Label
 var keep_treasure: Button
 var alternate_treasure: Button
 var exchange_treasure: Button
+var _pd_rewards: OptionButton
+var _pd_exchange: Button
 var treasure_dice := Dice.new(0)
 
 
@@ -133,6 +135,11 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 			changed())
 	exchange_treasure=_command(col,"Exchange treasure",func() -> void:
 		if RedKingRewards.exchange(campaign.data,treasure_dice):
+			changed())
+	_pd_rewards=OptionButton.new()
+	col.add_child(_pd_rewards)
+	_pd_exchange=_command(col,"Exchange for selected reward",func() -> void:
+		if _pd_rewards.selected>=0 and PerilousRewards.exchange(campaign.data,str(_pd_rewards.get_selected_metadata()),treasure_dice):
 			changed())
 	spells = OptionButton.new()
 	spells.add_theme_constant_override("icon_max_width",28)
@@ -347,6 +354,8 @@ func refresh(in_battle: bool) -> void:
 	keep_treasure.visible = deciding
 	alternate_treasure.visible = deciding
 	exchange_treasure.visible=false
+	_pd_rewards.hide()
+	_pd_exchange.hide()
 	if deciding:
 		var entry: Dictionary = pending[0]
 		treasure_choice.text = "%d reward choices remaining\nTreasure %d: %s" % [pending.size(), int(entry["token"]) + 1, CampaignProgress.treasure_label(int(entry["first"]))]
@@ -362,6 +371,15 @@ func refresh(in_battle: bool) -> void:
 			alternate_treasure.text = "Choose: " + CampaignProgress.treasure_label(int(entry["second"]))
 		else:
 			alternate_treasure.visible=false
+		var pd_choices:=PerilousRewards.choices(d,entry)
+		if not pd_choices.is_empty():
+			_pd_rewards.clear()
+			var gear_catalog:=CampaignInventory.catalog()
+			for id in pd_choices:
+				_pd_rewards.add_item("Random Perilous Dark treasure" if id=="random" else str(gear_catalog[id]["name"]))
+				_pd_rewards.set_item_metadata(_pd_rewards.item_count-1,id)
+			_pd_rewards.show()
+			_pd_exchange.show()
 		var exchange := RedKingRewards.offer(d,entry)
 		exchange_treasure.visible=not exchange.is_empty()
 		exchange_treasure.text="Exchange for artefact" if exchange=="artefact" else "Exchange for Red King treasure"
@@ -634,7 +652,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_identity_preview.hide()
 	_identity_save.text="Save name and appearance"
 	_sections[5].add_child(_history_summary)
-	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
+	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_pd_rewards,_pd_exchange,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
 	_sections[0].move_child(summary,0)
 	_sections[0].move_child(_scenario,1)
 	_sections[0].move_child(_briefing,2)

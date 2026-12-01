@@ -43,7 +43,7 @@ static func bonus(f: Figure, stat: String, weapon: String = "") -> int:
 			if weapon == "" and type != f.melee.id and (f.ranged == null or type != f.ranged.id):
 				continue
 		total += int(info["bonus"].get(stat, 0))
-	return total
+	return total+PerilousGear.barbarian_bonus(f,stat,weapon)
 
 
 ## Anti-magic creatures temporarily suppress carried magical items in melee.
