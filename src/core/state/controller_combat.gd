@@ -30,6 +30,7 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 		return
 	var a_gear := RedKingGear.before_fight(c.state.figures,f,t)
 	var b_gear := RedKingGear.before_fight(c.state.figures,t,f)
+	PerilousCreatureTraits.before_fight_damage(c,f,t,res)
 	var before_a := f.health
 	var before_b := t.health
 	c._weapon_damage(t,RedKingElemental.weapon_damage(c,f,t,int(res["b_dmg"]),int(res["a_roll"]),false,int(res.get("elemental_choices",{}).get(t.id,-1)),int(res.get("b_hammer",0))),f,a_weapon)
@@ -41,6 +42,7 @@ static func finish_fate_fight(c: GameController, f: Figure, t: Figure, res: Dict
 	RedKingGear.after_fight(c,t,f,b_gear,int(res["b_roll"]),int(res["a_dmg"]),int(actual["a_dmg"]),int(res["winner"]))
 	CreatureEffects.after_fight(c,f,t,actual,a_weapon,b_weapon)
 	PerilousCreatureTraits.after_fight(c,f,t,actual)
+	PerilousCreatureTraits.magma_weapon_damage(c,f,t,a_weapon,b_weapon,actual)
 	if int(res.get("b_hammer",0))>0:
 		WeaponEnchantment.remove(f,a_weapon.id,WeaponEnchantment.HAMMER)
 	if int(res.get("a_hammer",0))>0:

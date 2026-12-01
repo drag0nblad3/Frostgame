@@ -127,3 +127,19 @@ static func spell_reaction(c: GameController,caster: Figure) -> void:
 					node=n
 			if node!=null:
 				ForcedRelocation.apply_floor(c,f,node)
+
+
+static func before_fight_damage(c: GameController,a: Figure,b: Figure,res: Dictionary) -> void:
+	if b.def.id==FireAndAsh.MAGMITE and int(res["a_roll"])<=5:
+		c.emit("creature_test",{"id":a.id,"source":b.id,"trait":"lava_splash","roll":res["a_roll"],"success":false})
+		c._hurt(a,2,b,false)
+	if a.def.id==FireAndAsh.MAGMITE and int(res["b_roll"])<=5:
+		c.emit("creature_test",{"id":b.id,"source":a.id,"trait":"lava_splash","roll":res["b_roll"],"success":false})
+		c._hurt(b,2,a,false)
+
+
+static func magma_weapon_damage(c: GameController,a: Figure,b: Figure,aw: WeaponDef,bw: WeaponDef,res: Dictionary) -> void:
+	if b.def.id==FireAndAsh.MAGMITE and int(res["b_dmg"])>0 and a.in_play() and aw.id not in ["natural","unarmed"] and not WeaponActions.magic_attack(a,aw) and c.dice.d20()<=6:
+		WeaponActions.new(c).destroy(a,aw.id)
+	if a.def.id==FireAndAsh.MAGMITE and int(res["a_dmg"])>0 and b.in_play() and bw.id not in ["natural","unarmed"] and not WeaponActions.magic_attack(b,bw) and c.dice.d20()<=6:
+		WeaponActions.new(c).destroy(b,bw.id)

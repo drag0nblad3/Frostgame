@@ -239,18 +239,19 @@
       "two_handed"
     ],
     "traits": [
-      "demon"
+      "demon",
+      "elemental_resistance_5"
     ],
     "verify": false
   },
   "pd_hellcrow": {
     "name": "Hellcrow",
     "role": "creature",
-    "move": 8,
-    "fight": 2,
+    "move": 6,
+    "fight": 1,
     "shoot": 0,
     "armour": 10,
-    "will": 4,
+    "will": 3,
     "health": 6,
     "cost": 0,
     "weapons": [
@@ -259,6 +260,25 @@
     "traits": [
       "demon",
       "flying"
+    ],
+    "verify": false
+  },
+  "pd_ash_statue": {
+    "name": "Flame Statue",
+    "role": "creature",
+    "move": 0,
+    "fight": 0,
+    "shoot": 0,
+    "armour": 16,
+    "will": 0,
+    "health": 1,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "construct",
+      "pd_ash_statue"
     ],
     "verify": false
   }

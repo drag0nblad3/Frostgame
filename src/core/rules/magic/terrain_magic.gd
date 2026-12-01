@@ -347,6 +347,14 @@ func travel(f: Figure, path: PackedVector2Array, cost: float) -> bool:
 	var orb_contact := false
 	for i in range(1, path.size()):
 		var at := path[i]
+		if FireAndAsh.active(c.state):
+			f.pos=at
+			f.elevation=c.state.board.height_at(at)
+			FireAndAsh.travel_contact(c,f,path[i-1],at)
+			if not f.in_play():
+				chunk.append(at)
+				c.emit("move",{"id":f.id,"path":chunk,"cost":cost})
+				return false
 		if BoardTopology.is_transfer(c.state.board,path[i-1],at):
 			if chunk.size()>1:
 				c.emit("move",{"id":f.id,"path":chunk,"cost":cost})

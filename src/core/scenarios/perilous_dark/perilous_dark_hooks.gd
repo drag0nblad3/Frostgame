@@ -48,6 +48,8 @@ static func phase_sequence(s: GameState) -> Variant:
 
 
 static func creature_phase_excluded(s: GameState,f: Figure) -> bool:
+	if FireAndAsh.active(s) and f.def.id==FireAndAsh.STATUE:
+		return true
 	if not active(s) or int(s.scenario_data.get("phase_cursor",0))!=1:
 		return false
 	var early: Array=s.scenario_data.get("pd_early_creatures",[])
@@ -98,7 +100,7 @@ static func victory(c: GameController,standing: Array[int]) -> Variant:
 		if token.unresolved():
 			c._loot.lose(token)
 	for f in c.state.figures:
-		if f.original_side==0 and f.exited:
+		if f.original_side==0 and f.exited and (not Doorway.active(c.state) or Doorway.through_portal(c.state,f.pos)):
 			return {"winner":0}
 	return {"winner":-1}
 

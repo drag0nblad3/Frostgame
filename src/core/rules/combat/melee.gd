@@ -24,7 +24,7 @@ static func fight_mod(figures: Array[Figure], f: Figure, enemy: Figure, charging
 	if RuleHooks.any("objective_figure", [f]):
 		return 0
 	var net := clampi(support(figures, f, enemy) - support(figures, enemy, f), 0, 6)
-	return mini(f.effective_fight() + Swimming.fight_penalty(f) + secret_hrut_bonus(f,enemy) + f.melee.fight_mod + MagicEquipment.bonus(f, "fight", f.melee.id) + net + (2 if charging and f.has_horns() else 0) + (1 if WeaponEnchantment.active(f,f.melee) else 0), 10)
+	return mini(f.effective_fight() + Swimming.fight_penalty(f) + secret_hrut_bonus(f,enemy) + f.melee.fight_mod + MagicEquipment.bonus(f, "fight", f.melee.id) + net + (2 if charging and (f.has_horns() or f.def.id==FireAndAsh.HELLCROW) else 0) + (1 if WeaponEnchantment.active(f,f.melee) else 0), 10)
 
 
 ## Rolls the fight. Returns {a_roll, b_roll, a_total, b_total, a_dmg, b_dmg}:
@@ -82,6 +82,8 @@ static func _damage_parts(total: int, winner: Figure, loser: Figure, natural: in
 		return Vector2i(0,hammer)
 	if dmg > 0 and natural != 1:
 		dmg += RuleHooks.total("melee_damage_bonus", [winner, loser])
+	if dmg>0 and winner.def.id==FireAndAsh.HELLCROW:
+		dmg+=4
 	dmg=PerilousCreatureTraits.mundane_damage(loser,WeaponActions.magic_attack(winner,winner.melee),dmg)
 	return Vector2i(dmg,hammer)
 

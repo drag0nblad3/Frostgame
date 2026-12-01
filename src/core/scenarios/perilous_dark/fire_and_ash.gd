@@ -6,6 +6,7 @@ const ID:="pd_fire_and_ash"
 const POINTS:=[1,1,1,1,2,2,2,2,3,3]
 const HELLCROW:="pd_hellcrow"
 const MAGMITE:="pd_magmite"
+const STATUE:="pd_ash_statue"
 
 
 static func active(s: GameState) -> bool:
@@ -57,7 +58,7 @@ static func reveal(c: GameController,index: int,penalty: bool) -> void:
 	s.scenario_data["pd_ash_rooms"]=list
 	var at:=center(index)
 	var corners_at:=corners(index)
-	var entry:=Vector2(7.5,0) if index==0 else door(index-1)
+	var entry:=Vector2(0,7.5) if index==0 else door(index-1)
 	corners_at.sort_custom(func(a: Vector2,b: Vector2)->bool:return a.distance_squared_to(entry)>b.distance_squared_to(entry))
 	c.emit("expedition_room_revealed",{"room":index,"card":card,"penalty":penalty})
 	if card==5:
@@ -65,7 +66,10 @@ static func reveal(c: GameController,index: int,penalty: bool) -> void:
 		spawn(c,"major_demon",at+Vector2(0,1.5))
 		spawn(c,"minor_demon",at+Vector2(-1.5,0))
 		spawn(c,"minor_demon",at+Vector2(1.5,0))
-		# Statue combat/attacks are a separate objective-figure integration.
+		room["statues"]=[]
+		for point in corners_at:
+			var statue:=ExpeditionSpawn.near(c,STATUE,point,1.5)
+			room["statues"].append(statue.id if statue!=null else -1)
 		return
 	for i in 2:
 		ExpeditionClues.create(c,corners_at[i])
@@ -223,6 +227,16 @@ static func end_turn(c: GameController) -> void:
 			ExpeditionHazards.attack(c,members[c.dice.pick(members.size())],2,"ash_wind")
 		elif int(room["card"])==4 and not members.is_empty() and c.dice.d20()>=11:
 			spawn(c,MAGMITE,center(i)+(members[0].pos-center(i)).normalized()*3.5)
+		elif int(room["card"])==5 and not members.is_empty() and not room.get("statues",[]).is_empty():
+			var statue:=s.figure(int(room["statues"][c.dice.pick(room["statues"].size())]))
+			if statue==null or not statue.in_play():
+				continue
+			var target: Figure=null
+			for f in members:
+				if f.in_play() and Shooting.distance(statue,f)<=10.0 and LineOfSight.check_figures(s.board,statue,f).clear and (target==null or Shooting.distance(statue,f)<Shooting.distance(statue,target)):
+					target=f
+			if target!=null:
+				ExpeditionHazards.attack(c,target,4 if room["penalty"] else 3,"flame_statue")
 
 
 static func no_slowdown(f: Figure) -> bool:
@@ -236,3 +250,30 @@ static func xp(c: GameController,side: int) -> int:
 		if f.original_side==side and f.campaign_id>=0 and f.exited:
 			result+=20
 	return mini(300,result+PerilousDarkHooks.casting_xp(c,side))
+
+
+static func smoke_blocks(f: Figure,a: Vector3,b: Vector3) -> bool:
+	if f.battle_ref==null:
+		return false
+	var s:=f.battle_ref.get_ref() as GameState
+	if not active(s):
+		return false
+	var index:=room_index(Vector2(a.x,a.z))
+	var list:=rooms(s)
+	return index<list.size() and int(list[index]["card"])==5 and a.distance_to(b)>10.0
+
+
+## Check each hazard only on entry, not on every quarter-inch path step.
+static func travel_contact(c: GameController,f: Figure,a: Vector2,b: Vector2) -> void:
+	if not active(c.state) or f.side<0 or not f.in_play() or f.is_demon():
+		return
+	var list:=rooms(c.state)
+	for i in list.size():
+		var room: Dictionary=list[i]
+		if int(room["card"])==2:
+			for flame: Vector2 in room["flames"]:
+				var radius:=1.0+Figure.BASE_RADIUS
+				if a.distance_to(flame)>radius and Geometry2D.get_closest_point_to_segment(flame,a,b).distance_to(flame)<=radius:
+					c._hurt(f,2,f,false)
+		elif int(room["card"])==4 and a.distance_to(center(i))>3.0 and Geometry2D.get_closest_point_to_segment(center(i),a,b).distance_to(center(i))<=3.0:
+			ExpeditionHazards.attack(c,f,10,"lava")

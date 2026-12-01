@@ -6,6 +6,8 @@ static func detects(observer: Figure,target: Figure) -> bool:
 		return false
 	if observer.def.id==DogDays.HOUND and target.side>=0 and not target.spell_effects.has("plane_walk"):
 		return true
+	if observer.def.id==FireAndAsh.HELLCROW and observer.ring_side==target.ring_side and not target.spell_effects.has("plane_walk"):
+		return true
 	var distance := Shooting.distance(observer,target)
 	if observer.battle_ref!=null:
 		var s:=observer.battle_ref.get_ref() as GameState
