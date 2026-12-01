@@ -60,7 +60,7 @@ static func possible_from_world(board: Board,figures: Array[Figure],shooter: Fig
 ## Legal hypothetical shot and its raw sight result in one query. The
 ## result is decision-local; actual attacks still validate independently.
 static func candidate_sight(board: Board,figures: Array[Figure],shooter: Figure,at: Vector3,target: Figure) -> LineOfSight.Result:
-	if shooter.ring_side!=target.ring_side or shooter.ranged==null or not target.in_play() or not IllusionRules.visible_to(figures,shooter,target) or Contact.in_combat(figures,target):
+	if shooter.ring_side!=target.ring_side or shooter.ranged==null or shooter.used_gear.get("pd_empty_quiver",false) or not target.in_play() or not IllusionRules.visible_to(figures,shooter,target) or Contact.in_combat(figures,target):
 		return null
 	if shooter.ranged.id in ["bow","crossbow"] and Swimming.depth(board,Vector2(at.x,at.z),at.y)==2:
 		return null

@@ -19,6 +19,7 @@ func test_authored_encounter_and_locked_door() -> void:
 	check_eq(s.treasures.size(),2)
 	check(WrithingFumes.active(s))
 	check(not ScenarioObjectives.exit_allowed(s,Vector2(29.5,29.5),0))
+	check(s.board.can_stand(Vector2(29.5,29.5),Figure.BASE_RADIUS),"exit must not be filled by gate terrain")
 	var f:=s.figure(1)
 	f.pos=Vector2(28.5,28.5)
 	f.elevation=s.board.height_at(f.pos)
@@ -67,6 +68,8 @@ func test_creature_traits_and_rewards() -> void:
 	check_eq(PerilousCreatureTraits.missile_damage(snake,"bone_dart",8),1)
 	check_eq(PerilousCreatureTraits.missile_damage(snake,"elemental_bolt",8),8)
 	check_eq(PerilousCreatureTraits.shot_bonus(ballista),2)
+	PerilousCreatureTraits.after_shot(c,ballista,snake,1,snake.health)
+	check(ballista.used_gear.get("pd_empty_quiver",false))
 	check(snake.def.traits.has("immune_mind_control"))
 	var prior:=snake.health
 	snake.health-=1
