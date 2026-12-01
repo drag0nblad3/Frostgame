@@ -28,7 +28,7 @@ static func placement(c: GameController,index: int) -> Dictionary:
 		if not c._magic.terrain.can_place_floor(f,"wall",n,rotated):
 			return {}
 		surface=f.surface_id
-	var rect:=TerrainMagic.footprint("wall",at,rotated)
+	var rect:=c._magic.terrain.footprint("wall",at,rotated)
 	if absf(f.pos.distance_to(f.pos.clamp(rect.position,rect.end))-Figure.BASE_RADIUS)>0.02:
 		return {}
 	return {"at":at,"rotated":rotated,"surface":surface}
