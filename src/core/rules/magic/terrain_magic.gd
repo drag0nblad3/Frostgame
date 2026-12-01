@@ -252,6 +252,11 @@ func expire() -> void:
 	for p in s.board.pieces.duplicate():
 		if p.cast_turn < 0:
 			continue
+		var threshold: Variant=RuleHooks.first("spell_expiry_threshold",[s,p.kind.id.trim_prefix("spell_")])
+		if threshold!=null:
+			if c.dice.d20()<=int(threshold):
+				remove(p)
+			continue
 		if p.kind.id == "spell_bridge":
 			if c.dice.d20() <= (1 if p.extended_bridge else 2):
 				remove(p)

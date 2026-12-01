@@ -54,6 +54,7 @@ static func on_end_turn(sa: SpellActions) -> void:
 		LayeredBridge.expire(sa.c)
 	sa.terrain.expire()
 	for f in sa.c.state.figures:
+		RuleHooks.run("figure_spell_upkeep",[sa.c,f])
 		if f.spell_effects.erase("plane_walk"):
 			sa.c.emit("spell_expired", {"id": f.id, "spell": "plane_walk"})
 		sa._resist_effect(f, "curse")

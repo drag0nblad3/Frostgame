@@ -179,6 +179,46 @@
           "Switch between inside and outside using a movement action. Short edges wrap; escape through contact with a living Key-Master. Destroy all four to save Frostgrave, but anyone remaining is permanently lost."
         ]
       }
+    },
+    "perilous_dark": {
+      "name": "Perilous Dark",
+      "description": "Solo expeditions, creature pressure and dungeon exploration. Under development.",
+      "status": "development",
+      "requires": [],
+      "content": {
+        "rules": [
+          "pd_solo"
+        ],
+        "campaigns": [
+          "perilous_dark"
+        ]
+      }
+    },
+    "maze_of_malcor": {
+      "name": "The Maze of Malcor",
+      "description": "Explore the Collegium and discover the lost Pentangle spells. Under development.",
+      "status": "development",
+      "requires": [],
+      "content": {
+        "campaigns": [
+          "maze_of_malcor"
+        ]
+      }
+    },
+    "frostgrave_folio": {
+      "name": "The Frostgrave Folio",
+      "description": "Five mini-campaigns, captains, alchemy and new arcane rewards. Under development.",
+      "status": "development",
+      "requires": [],
+      "content": {
+        "campaigns": [
+          "hunt_for_the_golem",
+          "sellsword",
+          "dark_alchemy",
+          "arcane_locations",
+          "ravages_of_time"
+        ]
+      }
     }
   },
   "_note": "Core Frostgrave 2e is always enabled. Development packs are visible but cannot be enabled until ready."

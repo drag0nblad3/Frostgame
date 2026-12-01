@@ -26,6 +26,11 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	s.forced_combat = d.get("forced_combat", false)
 	s.creature_db = figures
 	s.content_profile=figures.content_profile
+	if s.content_profile.rule("pd_solo") and bool(d.get("pd_solo",false)):
+		s.scenario_data["pd_solo"]=true
+		s.scenario_data["pd_early_creatures"]=d.get("pd_early_creatures",[]).duplicate()
+		if d.has("turn_limit"):
+			s.scenario_data["turn_limit"]=int(d["turn_limit"])
 	s.spell_catalog = s.content_profile.filter("spells",JsonFile.read("res://data/spells.json"))
 	var next_id := 1
 	var warbands: Array = d.get("warbands", [])
