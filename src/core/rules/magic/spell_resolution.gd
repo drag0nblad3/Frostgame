@@ -177,10 +177,12 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 
 
 static func _apply_shot(sa: SpellActions, f: Figure,t: Figure,dmg: int,event: Dictionary) -> void:
+	dmg=PerilousCreatureTraits.missile_damage(t,str(event.get("spell","")),dmg)
 	event["dmg"]=dmg
 	sa.c.emit("spell_shot",event)
 	var old_health := t.health
 	sa.c._hurt(t,dmg,f)
+	PerilousCreatureTraits.after_spell_shot(sa.c,t,str(event.get("spell","")),old_health)
 	if t.health<old_health:
 		RedKingHill.balance(sa.c,t)
 

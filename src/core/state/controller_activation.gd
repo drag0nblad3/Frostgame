@@ -37,6 +37,7 @@ static func activate(c: GameController, id: int) -> bool:
 	RedKingSquatter.record_contact(c)
 	if not c.state.group.in_progress() or c.state.group.movement_pass():
 		CreatureEffects.activation(c,f)
+		PerilousCreatureTraits.activation(c,f)
 		RedKingSinkhole.activation(c,f)
 	HolyLantern.flee(c,f)
 	Swimming.activate(c,f)

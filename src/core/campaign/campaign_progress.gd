@@ -233,6 +233,8 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 			if f.original_side==side and not f.out_of_action:
 				scenario_xp+=5
 	xp = maxi(0, mini(xp_cap, xp + treasure_xp + mini(kills * 5, 50) + scenario_xp) + int(data.get("dreams_xp", 0)))
+	if WrithingFumes.active(c.state):
+		xp=WrithingFumes.xp(c,side)
 	if RedKingVeil.active(c.state):
 		xp=RedKingVeil.xp(c,side)
 	if RedKingHerded.active(c.state):

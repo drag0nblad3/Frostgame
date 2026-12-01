@@ -109,7 +109,9 @@ static func finish_fate_shot(c: GameController, f: Figure, t: Figure, res: Dicti
 	res["target"] = t.id
 	res["weapon"]=f.ranged.id if f.ranged!=null else "bow"
 	c.emit("shoot", res)
+	var old_health:=t.health
 	c._weapon_damage(t,RedKingElemental.weapon_damage(c,f,t,int(res["dmg"]),int(res["s_roll"]),true,int(res.get("elemental_choices",{}).get(t.id,-1)),int(res.get("hammer",0))),f,f.ranged)
+	PerilousCreatureTraits.after_shot(c,f,t,int(res["s_roll"]),old_health)
 	if f.spell_effects.get("potion_fairy_dust", "") == f.ranged.id:
 		f.spell_effects.erase("potion_fairy_dust")
 	if f.ranged != null:

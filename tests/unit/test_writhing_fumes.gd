@@ -56,3 +56,26 @@ func test_spawn_respects_occupied_marker_and_save_scope() -> void:
 	check_eq(MoveRules.allowance(carrier),float(carrier.effective_move()))
 	s.scenario_data.erase("pd_solo")
 	check_eq(MoveRules.allowance(carrier),float(carrier.effective_move())*0.5)
+
+
+func test_creature_traits_and_rewards() -> void:
+	var c:=_scenario([])
+	var s:=c.state
+	var snake:=s.side_figures(-1)[0]
+	var ballista:=s.side_figures(-1)[5]
+	check_eq(PerilousCreatureTraits.missile_damage(snake,"bow",8),1)
+	check_eq(PerilousCreatureTraits.missile_damage(snake,"bone_dart",8),1)
+	check_eq(PerilousCreatureTraits.missile_damage(snake,"elemental_bolt",8),8)
+	check_eq(PerilousCreatureTraits.shot_bonus(ballista),2)
+	check(snake.def.traits.has("immune_mind_control"))
+	var prior:=snake.health
+	snake.health-=1
+	PerilousCreatureTraits.after_spell_shot(c,snake,"elemental_bolt",prior)
+	check(snake.spell_effects.has("pd_flaming"))
+	var wizard:=s.figure(1)
+	wizard.campaign_id=0
+	wizard.exited=true
+	c._loot.secure(s.treasures[0],0)
+	c.emit("expedition_gate_test",{"id":wizard.id,"side":0,"success":true})
+	c.emit("out_of_action",{"id":ballista.id,"by":wizard.id})
+	check_eq(WrithingFumes.xp(c,0),65)

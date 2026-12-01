@@ -20,3 +20,10 @@ Source editions supplied by the project owner: Perilous Dark (2019), The Maze of
 
 ## Verification
 Unit fixtures exercise the solo phase sequence, content isolation, Will, expiration and locked packs. Real scenarios, art, reward integration, campaign selection, playtesting and mobile verification remain outstanding. No pack is advertised playable in this batch.
+
+## Batch 2 — Writhing Fumes development encounter
+- Reusable gate tests and legal spawn placement. Door coordinates, contact/exit radius and ruin layout are digital geometry choices. Thirty-inch table, five X-pattern markers (diagonal positions snapped to grid), two starting treasures, five large snakes and two Ballista II. Solo reinforcement table uses one d20 each completed turn and no pickup encounters. The roll groups include the cooperative-only 21–25 results for future use; coop remains disabled.
+- Gate validation, replayed UI command, exit check, assisted Fight roll, no carrying slowdown, correct completion and unresolved loot loss; no generic last-band victory.
+- Ballista's +2 missile damage, ammo exhaustion, knockback using existing forced relocation; vapour snake missile cap, mind-control immunity, ignition on specified spell shots and flaming contact at enemy activation. Entry-contact fire, all alternative direct-damage routes, exact knockback obstruction behavior, full bespoke creature art and spell suppression tests remain to be verified/completed. Caster-seeking and multi-contact avoidance remain unfinished.
+- Campaign XP override uses the normal settlement path; escaped campaign members count, not temporary summons. Core 2e XP cap retained. Actual campaign roster deployment and selection need integration before unlocking the pack.
+- Batch 1 CI passed 842 unit tests, movement comparison and scenario simulations; roster smoke continues to fail on existing main. Batch 2 test fixtures are new and not yet executed.

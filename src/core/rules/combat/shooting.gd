@@ -20,6 +20,8 @@ static func blocked_reason(board: Board, figures: Array[Figure], shooter: Figure
 		return "blinded"
 	if shooter.ranged == null:
 		return "no missile weapon"
+	if shooter.used_gear.get("pd_empty_quiver",false):
+		return "out of ammunition"
 	if Swimming.prevents_bow(shooter):
 		return "cannot fire bow or crossbow in deep water"
 	if shooter.ranged.needs_reload and not shooter.loaded:
@@ -111,7 +113,7 @@ static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int
 	var dmg := 0
 	var hammer:=0
 	if (not critical_hits and st > tt) or (critical_hits and tr != 20 and (sr == 20 or st > tt)):
-		dmg = Damage.amount(st, shooter.ranged.damage_mod + magic_damage, target.effective_armour() + MagicEquipment.bonus(target, "arrow_armour"), sr, critical_hits and not target.def.traits.has("immune_critical"))
+		dmg = Damage.amount(st, shooter.ranged.damage_mod + magic_damage + PerilousCreatureTraits.shot_bonus(shooter), target.effective_armour() + MagicEquipment.bonus(target, "arrow_armour"), sr, critical_hits and not target.def.traits.has("immune_critical"))
 		if dmg>0 and not null_target and not target.def.traits.has("antithetical_magic") and WeaponEnchantment.active(shooter,shooter.ranged,WeaponEnchantment.HAMMER):
 			hammer=5
 	if (target.spell_effects.has("potion_invulnerability") or target.def.traits.has("immune_normal")) and not magical:
@@ -122,6 +124,9 @@ static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int
 		dmg=0
 	if target.def.traits.has("missile_resistant") and shooter.ranged.id in ["bow","crossbow","javelin"] and not magical:
 		dmg=mini(dmg,2)
+	if target.def.traits.has("pd_vapour") and shooter.ranged.id in PerilousCreatureTraits.MISSILES:
+		dmg=PerilousCreatureTraits.missile_damage(target,shooter.ranged.id,dmg+hammer)
+		hammer=0
 	return {"s_roll": sr, "t_roll": tr, "s_total": st, "t_total": tt, "mod": mod, "dmg": dmg+hammer,"hammer":hammer}
 
 

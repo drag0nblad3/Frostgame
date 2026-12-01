@@ -13,7 +13,9 @@
       "natural"
     ],
     "traits": [
-      "pd_vapour"
+      "pd_vapour",
+      "immune_mind_control",
+      "mind_lock"
     ],
     "verify": false
   },
@@ -31,7 +33,9 @@
       "natural"
     ],
     "traits": [
-      "pd_vapour"
+      "pd_vapour",
+      "immune_mind_control",
+      "mind_lock"
     ],
     "verify": false
   },

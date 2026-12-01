@@ -63,3 +63,34 @@ static func idle_heading(s: GameState,f: Figure) -> Variant:
 	if f.def.id in [SMALL,LARGE] and s.turn>=3:
 		return offset.normalized()
 	return null
+
+
+## Normal casting XP, plus scenario-specific objectives instead of standard
+## participation, generic creature and treasure awards (PD p. 23).
+static func xp(c: GameController,side: int) -> int:
+	var result:=20*c.state.secured_count(side)
+	var opened:=false
+	var defeated: Dictionary={}
+	for f in c.state.figures:
+		if f.original_side==side and f.campaign_id>=0 and f.exited:
+			result+=20
+	for event in c.history:
+		var e:=event.data
+		match event.type:
+			"expedition_gate_test":
+				if not opened and int(e["side"])==side and bool(e["success"]):
+					opened=true
+					result+=10
+			"out_of_action":
+				var f:=c.state.figure(int(e["id"]))
+				if f!=null and f.def.id==BALLISTA and not defeated.has(f.id):
+					defeated[f.id]=true
+					result+=15
+			"cast_result":
+				var f:=c.state.figure(int(e["id"]))
+				if f!=null and f.original_side==side and not e.get("scroll",false):
+					if e["success"] and int(e.get("tn",7))>6:
+						result+=10
+					elif not e["success"] and int(e.get("failure_damage",0))>0:
+						result+=5
+	return mini(300,result)
