@@ -99,13 +99,13 @@ static func spell_reaction(c: GameController,caster: Figure) -> void:
 	if not TheWarrens.active(c.state) or not caster.in_play():
 		return
 	var s:=c.state
-	for f in s.figures.duplicate():
+	for f: Figure in s.figures.duplicate():
 		if f.def.id!=TheWarrens.WORM or not f.in_play() or f.ring_side!=caster.ring_side or Contact.in_combat(s.figures,f):
 			continue
 		if s.board.floor_layout.is_empty():
 			var reach:=MovePlanner.reach(MoveGrid.new(s.board,f,s.figures),f.pos,3.0)
 			var node: Variant=null
-			var best:=f.pos.distance_squared_to(caster.pos)
+			var best: float=f.pos.distance_squared_to(caster.pos)
 			for n: Vector2i in reach.cost:
 				var at:=MoveGrid.to_pos(n)
 				var score:=at.distance_squared_to(caster.pos)
