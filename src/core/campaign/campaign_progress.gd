@@ -249,6 +249,8 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		xp=Doorway.xp(c,side)
 	if FireAndAsh.active(c.state):
 		xp=FireAndAsh.xp(c,side)
+	if DungeonExpedition.active(c.state):
+		xp=DungeonExpedition.xp(c,side)
 	if RedKingVeil.active(c.state):
 		xp=RedKingVeil.xp(c,side)
 	if RedKingHerded.active(c.state):

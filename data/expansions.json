@@ -200,7 +200,9 @@
           "pd_warrens",
           "pd_hunting_ground",
           "pd_doorway",
-          "pd_fire_and_ash"
+          "pd_fire_and_ash",
+          "pd_vaults",
+          "pd_dungeons_deep"
         ],
         "boards": [
           "pd_writhing_fumes",
@@ -210,7 +212,9 @@
           "pd_warrens",
           "pd_hunting_ground",
           "pd_doorway",
-          "pd_fire_and_ash"
+          "pd_fire_and_ash",
+          "pd_vaults",
+          "pd_dungeons_deep"
         ],
         "figures": [
           "pd_small_vapour_snake",
@@ -226,7 +230,8 @@
           "pd_matriarch",
           "pd_hellcrow",
           "pd_magmite",
-          "pd_ash_statue"
+          "pd_ash_statue",
+          "pd_gnoll_man_at_arms"
         ]
       },
       "catalogs": {
@@ -272,6 +277,16 @@
           "Fire and Ash",
           "Explore four sealed chambers and discover the hidden stairway.",
           "Force locked doors with friendly support, or find keys. Delays trigger the next room's penalty."
+        ],
+        "pd_vaults": [
+          "The Vaults",
+          "Explore locked branching passages to find the treasure hoard and stairway.",
+          "Opening a door reveals a new dungeon card. Reinforcements arrive every second turn. Only the stairway permits extraction."
+        ],
+        "pd_dungeons_deep": [
+          "Dungeons Deep",
+          "Explore an unpredictable dungeon and find the Gateway Home.",
+          "Each door reveals a room, encounter and possible discovery. Search for secret doors if all paths end. The gateway can appear only after six rooms."
         ]
       }
     },

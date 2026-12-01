@@ -183,6 +183,7 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	HuntingGround.setup(s)
 	Doorway.setup(s)
 	FireAndAsh.setup(s)
+	DungeonExpedition.setup(s)
 	if FireAndAsh.active(s) and not warbands.is_empty():
 		s.scenario_data["pd_catacomb_map"]=bool(warbands[0].get("pd_catacomb_map",false))
 	return s

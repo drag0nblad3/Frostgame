@@ -78,6 +78,8 @@ static func play(c: GameController, f: Figure) -> void:
 		var target := PackRules.pursuit(c.state, f)
 		if target == null:
 			target = closest(c, f)
+		if target==null:
+			target=DungeonExpedition.pursuit(c.state,f)
 		PackRules.remember(c.state, f, target)
 		if f.def.traits.has("elemental_blast") and c.can_act() and not f.spell_effects.has("blinding_light"):
 			var shot := _blast_target(c,f)

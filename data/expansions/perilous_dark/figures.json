@@ -281,5 +281,25 @@
       "pd_ash_statue"
     ],
     "verify": false
+  },
+  "pd_gnoll_man_at_arms": {
+    "name": "Gnoll Man-at-Arms",
+    "role": "creature",
+    "move": 6,
+    "fight": 3,
+    "shoot": 0,
+    "armour": 12,
+    "will": 1,
+    "health": 12,
+    "cost": 0,
+    "weapons": [
+      "hand_weapon"
+    ],
+    "verify": false,
+    "specialist": false,
+    "shield": true,
+    "traits": [
+      "pd_gnoll"
+    ]
   }
 }

@@ -44,7 +44,7 @@ static func action(bi: BattleInput, key: String) -> bool:
 		return BattleScenarioAction.execute(bi.c,"ring_switch")
 	if key=="ring_escape":
 		return BattleScenarioAction.execute(bi.c,"ring_escape")
-	if key.begins_with("pd_clue_") or key in ["pd_open_room","pd_exit_stair"]:
+	if key.begins_with("pd_clue_") or key.begins_with("pd_dungeon_") or key in ["pd_open_room","pd_exit_stair"]:
 		return BattleScenarioAction.execute(bi.c,key)
 	if key=="pd_climb_hole" or key.begins_with("pd_enter_hole_"):
 		return BattleScenarioAction.execute(bi.c,key)

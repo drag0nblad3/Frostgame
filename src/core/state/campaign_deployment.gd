@@ -28,6 +28,8 @@ static func zone(s: GameState,side: int,at: Vector2) -> bool:
 			return at.length()<=6.0
 		if s.scenario_special==HuntingGround.ID:
 			return at.y<=1.5
+		if s.scenario_special in [DungeonExpedition.VAULTS,DungeonExpedition.DEEP]:
+			return Rect2(31.5,26.5,1.001,5.001).has_point(at)
 		if s.scenario_special==FireAndAsh.ID:
 			return at.distance_to(Vector2(0,7.5))<=3.0
 		if s.scenario_special in [ReaversCrypt.ID,TheWarrens.ID,Doorway.ID]:
