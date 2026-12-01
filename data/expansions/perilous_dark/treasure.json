@@ -179,11 +179,11 @@
     "buy": 0,
     "sell": 200,
     "valuation": 400,
-    "live": false,
+    "live": true,
     "bonus": {},
     "expansion": "perilous_dark",
     "caster_only": true,
-    "help": "Once-per-game extended soldier activation. Effect pending."
+    "help": "Once per game, before activating in the wizard/apprentice phase, select one unactivated soldier within 12 inches instead of the normal early soldiers."
   },
   "gear_pd_nimblewalk": {
     "name": "Nimblewalk Boots",

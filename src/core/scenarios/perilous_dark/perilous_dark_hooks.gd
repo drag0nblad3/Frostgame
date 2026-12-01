@@ -34,6 +34,7 @@ static func install() -> void:
 	RuleHooks.add("scenario_command",PerilousGear.command)
 	RuleHooks.add("scenario_command",PerilousAttackGear.command)
 	RuleHooks.add("scenario_command",TycoBlock.command)
+	RuleHooks.add("scenario_command",CommandRing.command)
 	RuleHooks.add("turn_start",DungeonExpedition.start_turn)
 	RuleHooks.add("turn_end_resume",DungeonExpedition.end_turn)
 	RuleHooks.add("turn_end_resume",PlanarLurker.end_turn)

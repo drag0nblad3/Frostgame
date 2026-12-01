@@ -6,6 +6,7 @@ extends RefCounted
 ## Continues BattleInputMenu.refresh with the active figure.
 static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 	if f == null:
+		bi.available.append_array(CommandRing.choices(bi.c))
 		if bi.c.can_begin_group():
 			bi.available.append("group")
 		if BattleAction.legal(bi.c,"pass_phase"):

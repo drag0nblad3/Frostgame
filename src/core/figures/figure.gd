@@ -166,7 +166,7 @@ func treasure_encumbered() -> bool:
 
 
 func early_limit() -> int:
-	return maxi(1, 3 - int(injury_types.get("smashed_jaw", 0)))
+	return 1 if CommandRing.active(self) else maxi(1,3-int(injury_types.get("smashed_jaw",0)))
 
 
 func shooting_defence_penalty() -> int:

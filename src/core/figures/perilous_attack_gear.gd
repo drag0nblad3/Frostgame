@@ -82,6 +82,8 @@ static func authorized(c: GameController,f: Figure,t: Figure) -> void:
 	c._hurt(f,2,f,false)
 	if not f.in_play():
 		return
+	# Wounding from the cost cannot revoke the shot already declared.
+	f.actions_left=maxi(1,f.actions_left)
 	f.used_gear[BLOOD]=true
 	c.emit("gear_used",{"id":f.id,"gear":CROSSBOW,"target":t.id})
 	ControllerCombat._shoot_authorized(c,f,t)
