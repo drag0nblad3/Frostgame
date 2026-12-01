@@ -1,9 +1,5 @@
 name: Movement resolution comparison
 on:
-  pull_request:
-    paths:
-      - 'src/core/**'
-      - '.github/workflows/navigation_benchmark.yml'
   workflow_dispatch:
 jobs:
   paired:

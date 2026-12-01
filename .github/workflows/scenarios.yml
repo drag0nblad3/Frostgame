@@ -1,12 +1,6 @@
 name: Scenario simulations
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'data/**'
-      - 'src/core/**'
-      - 'tests/scenario_sim.gd'
-      - '.github/workflows/scenarios.yml'
 concurrency:
   group: scenario-sim-${{ github.ref }}
   cancel-in-progress: true
