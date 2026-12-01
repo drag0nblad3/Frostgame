@@ -178,6 +178,8 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	WrithingFumes.setup(s)
 	IshersWeaponShop.setup(s)
 	DogDays.setup(s)
+	ReaversCrypt.setup(s)
+	TheWarrens.setup(s)
 	return s
 
 

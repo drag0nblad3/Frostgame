@@ -7,6 +7,14 @@ static func detects(observer: Figure,target: Figure) -> bool:
 	if observer.def.id==DogDays.HOUND and target.side>=0 and not target.spell_effects.has("plane_walk"):
 		return true
 	var distance := Shooting.distance(observer,target)
+	if observer.battle_ref!=null:
+		var s:=observer.battle_ref.get_ref() as GameState
+		if ReaversCrypt.active(s) and observer.def.id==ReaversCrypt.WIGHT and target.side>=0:
+			return true
+		if TheWarrens.active(s) and observer.def.id=="white_gorilla" and distance<=16.0:
+			return true
+	if observer.def.id==TheWarrens.WORM and target.def.role in ["wizard","apprentice"]:
+		return true
 	if observer.def.traits.has("sense_magic") and target.def.role in ["wizard","apprentice"] and distance<=12.0:
 		return true
 	return observer.def.traits.has("keen_senses") and distance<=6.0

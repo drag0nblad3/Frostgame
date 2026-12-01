@@ -195,6 +195,10 @@ func resume_end_turn() -> void:
 	if RuleHooks.any("victory_after_turn",[s]) and _check_victory():
 		return
 	RuleHooks.run("turn_end_resume",[_c])
+	if not s.pending_resistance.is_empty():
+		return
+	if PerilousDarkHooks.active(s) and _check_victory():
+		return
 	_c._encounters.on_end_turn()
 	start_turn()
 

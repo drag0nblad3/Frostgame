@@ -48,6 +48,8 @@ func answer(spend: int) -> bool:
 	continuation = Callable()
 	c.state.pending_resistance = {}
 	_resolve(p, spend, done)
+	if ReaversCrypt.active(c.state) and int(c.state.scenario_data.get("pd_crypt_trap_turn",-1))==c.state.turn and c.state.active_id<0 and c.state.pending_resistance.is_empty():
+		c._flow.resume_end_turn()
 	return true
 
 

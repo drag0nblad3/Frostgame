@@ -1,0 +1,141 @@
+{
+  "id": "pd_reavers_crypt",
+  "name": "The Reavers' Crypt",
+  "board": "pd_reavers_crypt",
+  "special": "pd_reavers_crypt",
+  "pd_solo": true,
+  "random_encounters": false,
+  "central_treasure": -1,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            15,
+            0.5
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            14,
+            1
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            16,
+            1
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            13.5,
+            2
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            16.5,
+            2
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            15,
+            2
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16,
+        "telekinesis": 12
+      }
+    }
+  ],
+  "creatures": [
+    {
+      "type": "giant_rat",
+      "at": [
+        3,
+        25.5
+      ]
+    },
+    {
+      "type": "giant_rat",
+      "at": [
+        9,
+        25.5
+      ]
+    },
+    {
+      "type": "giant_rat",
+      "at": [
+        12,
+        27.5
+      ]
+    },
+    {
+      "type": "giant_rat",
+      "at": [
+        18,
+        27.5
+      ]
+    },
+    {
+      "type": "giant_rat",
+      "at": [
+        21,
+        25.5
+      ]
+    },
+    {
+      "type": "giant_rat",
+      "at": [
+        27,
+        25.5
+      ]
+    },
+    {
+      "type": "pd_reaver_wight",
+      "at": [
+        6,
+        23
+      ]
+    },
+    {
+      "type": "pd_reaver_wight",
+      "at": [
+        24,
+        23
+      ]
+    },
+    {
+      "type": "pd_reaver_wight",
+      "at": [
+        1.5,
+        1.5
+      ]
+    },
+    {
+      "type": "pd_reaver_wight",
+      "at": [
+        28.5,
+        1.5
+      ]
+    }
+  ],
+  "treasures": []
+}

@@ -1,0 +1,157 @@
+{
+  "id": "pd_warrens",
+  "name": "The Warrens",
+  "board": "pd_warrens",
+  "special": "pd_warrens",
+  "pd_solo": true,
+  "random_encounters": false,
+  "central_treasure": -1,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            15,
+            0.5
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            14,
+            1
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            16,
+            1
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            13.5,
+            2
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            16.5,
+            2
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            15,
+            2
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16,
+        "telekinesis": 12
+      }
+    }
+  ],
+  "creatures": [
+    {
+      "type": "white_gorilla",
+      "at": [
+        15,
+        29
+      ]
+    },
+    {
+      "type": "white_gorilla",
+      "at": [
+        7.5,
+        22.5
+      ]
+    },
+    {
+      "type": "white_gorilla",
+      "at": [
+        22.5,
+        22.5
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        2.25,
+        1
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        29,
+        1
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        27.75,
+        1
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        1,
+        29
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        2.25,
+        29
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        29,
+        29
+      ]
+    },
+    {
+      "type": "pd_manaworm",
+      "at": [
+        27.75,
+        29
+      ]
+    }
+  ],
+  "treasures": [
+    [
+      0.5,
+      15
+    ],
+    [
+      29.5,
+      15
+    ]
+  ]
+}

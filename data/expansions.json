@@ -195,12 +195,16 @@
         "scenarios": [
           "pd_writhing_fumes",
           "pd_ishers_weapon_shop",
-          "pd_dog_days"
+          "pd_dog_days",
+          "pd_reavers_crypt",
+          "pd_warrens"
         ],
         "boards": [
           "pd_writhing_fumes",
           "pd_ishers_weapon_shop",
-          "pd_dog_days"
+          "pd_dog_days",
+          "pd_reavers_crypt",
+          "pd_warrens"
         ],
         "figures": [
           "pd_small_vapour_snake",
@@ -210,7 +214,9 @@
           "pd_gnoll_archer",
           "pd_gnoll_knight",
           "pd_borock",
-          "pd_chronohound"
+          "pd_chronohound",
+          "pd_reaver_wight",
+          "pd_manaworm"
         ]
       },
       "catalogs": {
@@ -231,6 +237,16 @@
           "The Dog Days",
           "Smash the four time crystals and destroy the chronohounds they sustain.",
           "Fight the crystals in melee, or use Telekinesis to bring them closer. Chronohounds return at the end of each turn until every crystal is shattered."
+        ],
+        "pd_reavers_crypt": [
+          "The Reavers' Crypt",
+          "Destroy all six giant rats desecrating the tombs.",
+          "Four Reaver wights return every turn until the rats are dead. The only exit is the entrance; a random trap strikes each turn."
+        ],
+        "pd_warrens": [
+          "The Warrens",
+          "Cross a crowded district and retrieve its two treasures.",
+          "One quarter suffers falling debris each turn. Successful casting attracts additional manaworms. Only the starting and opposite edges permit departure."
         ]
       }
     },

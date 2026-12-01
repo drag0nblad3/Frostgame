@@ -21,6 +21,8 @@ static func install() -> void:
 	RuleHooks.add("scenario_command",DogDays.command)
 	RuleHooks.add("turn_end_resume",DogDays.end_turn)
 	RuleHooks.add("treasure_guarded",DogDays.crystal)
+	RuleHooks.add("turn_end_resume",ReaversCrypt.end_turn)
+	RuleHooks.add("turn_end_resume",TheWarrens.end_turn)
 
 
 static func active(s: GameState) -> bool:
@@ -72,9 +74,12 @@ static func victory(c: GameController,standing: Array[int]) -> Variant:
 	var dog: Variant=DogDays.victory(c,standing)
 	if dog!=null:
 		return dog
+	var crypt: Variant=ReaversCrypt.victory(c,standing)
+	if crypt!=null:
+		return crypt
 	if not standing.is_empty():
 		return {}
-	if not WrithingFumes.active(c.state) and not IshersWeaponShop.active(c.state):
+	if not WrithingFumes.active(c.state) and not IshersWeaponShop.active(c.state) and not TheWarrens.active(c.state):
 		return {"winner":-1}
 	# Extraction, not mere survival on the board, secures loot.
 	for token in c.state.treasures:

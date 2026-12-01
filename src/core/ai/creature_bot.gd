@@ -66,6 +66,8 @@ static func play(c: GameController, f: Figure) -> void:
 				PackRules.remember(c.state, f, enemy)
 				c.fight(enemy.id)
 			return
+		if ReaversCrypt.active(c.state) and f.def.id==ReaversCrypt.RAT:
+			return
 		var target := PackRules.pursuit(c.state, f)
 		if target == null:
 			target = closest(c, f)

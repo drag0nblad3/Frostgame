@@ -25,6 +25,7 @@ static func _finish_one(sa: SpellActions, health: int) -> bool:
 		result["failure_damage"]=mini(int(result["failure_damage"]),1)
 	sa.c._hurt(f, hp + int(result["failure_damage"]) + (2 if p.get("cordial", false) else 0), f, false)
 	sa.c.emit("cast_result", {"id": f.id, "spell": id, "target": t.id, "success": result["success"], "roll": result["roll"], "spent": hp, "power": power, "tn": p["tn"], "failure_damage": result["failure_damage"], "scroll": p.get("scroll", false)})
+	TheWarrens.cast(sa.c,bool(result["success"]))
 	if id == "summon_demon" and int(p["raw"]) == 1 and not p.get("scroll", false):
 		sa.summons.miscast_demon(f)
 		return true
