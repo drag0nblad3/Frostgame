@@ -112,7 +112,7 @@ func _roll_initiative(use: bool) -> void:
 			bonuses[f.side] = mini(4, int(bonuses.get(f.side, 0)) + 2)
 	for side: int in s.telescope_ready.keys():
 		var spend:=bool(s.scenario_data.get("hotseat_telescope_choices",{}).get(side,false)) if s.local_hotseat else (side != s.reaction_side or use)
-		if _can_telescope(side) and spend:
+		if not RuleHooks.any("no_initiative_roll",[s]) and _can_telescope(side) and spend:
 			bonuses[side] = int(bonuses.get(side, 0)) + 5
 			s.telescope_ready.erase(side)
 			_c.emit("telescope_used", {"side": side})
@@ -178,7 +178,10 @@ func _settle() -> void:
 			if CoreScenarioChoice.pending(_c).is_empty():
 				ScenarioGenie.retry_pending(_c)
 		if s.phase != Phase.CREATURE or not s.waiting(-1).is_empty():
-			_c.emit("phase", {"phase": s.phase})
+			var phase_event: Dictionary={"phase":s.phase}
+			if custom!=null:
+				phase_event["phase_cursor"]=i
+			_c.emit("phase",phase_event)
 		if not CoreScenarioChoice.pending(_c).is_empty():
 			return
 

@@ -17,15 +17,19 @@ func _game(rolls: Array=[]) -> GameController:
 func test_solo_interleaving_and_no_initiative_roll() -> void:
 	var c:=_game([17])
 	c.start_game()
-	check_eq(c.dice.queue,[17])
+	check_eq((c.dice as LoadedDice).queue,[17])
 	for id in [1,4,2,5,3]:
-		check_eq(c.activatable()[0].id,id)
+		var eligible:=c.activatable()
+		check(not eligible.is_empty(),"expected a figure for phase cursor")
+		if eligible.is_empty():
+			return
+		check_eq(eligible[0].id,id)
 		check(c.activate(id))
 		c.end_activation()
 	check_eq(c.state.turn,2)
 	check(not c.state.over)
 	check_eq(c.state.phase,Phase.WIZARD)
-	check_eq(c.dice.queue,[17])
+	check_eq((c.dice as LoadedDice).queue,[17])
 
 
 func test_will_and_early_phase_are_scoped() -> void:
