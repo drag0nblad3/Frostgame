@@ -191,6 +191,27 @@
         ],
         "campaigns": [
           "perilous_dark"
+        ],
+        "scenarios": [
+          "pd_writhing_fumes"
+        ],
+        "boards": [
+          "pd_writhing_fumes"
+        ],
+        "figures": [
+          "pd_small_vapour_snake",
+          "pd_large_vapour_snake",
+          "pd_ballista_ii"
+        ]
+      },
+      "catalogs": {
+        "figures": "res://data/expansions/perilous_dark/figures.json"
+      },
+      "briefings": {
+        "pd_writhing_fumes": [
+          "Writhing Fumes",
+          "Cross the refinery and force the jammed exit before reinforcements overwhelm the expedition.",
+          "Only the far corner door allows extraction. Adjacent allies help force it open; new vapour snakes appear each turn. Carrying treasure does not reduce movement."
         ]
       }
     },

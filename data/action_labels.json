@@ -260,5 +260,6 @@
   "combat_weapon_hand_weapon": "Use hand weapon",
   "combat_weapon_two_handed": "Use two-handed weapon",
   "combat_weapon_natural": "Use natural weapon",
-  "combat_weapon_unarmed": "Fight unarmed"
+  "combat_weapon_unarmed": "Fight unarmed",
+  "expedition_open_gate": "Force door"
 }

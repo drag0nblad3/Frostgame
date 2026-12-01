@@ -11,6 +11,9 @@ static func install() -> void:
 	RuleHooks.add("figure_spell_upkeep",figure_upkeep)
 	RuleHooks.add("scenario_victory",victory)
 	RuleHooks.add("turn_limit",turn_limit)
+	RuleHooks.add("scenario_command",ExpeditionGate.command)
+	RuleHooks.add("turn_end_resume",WrithingFumes.end_turn)
+	RuleHooks.add("treasure_no_slowdown",WrithingFumes.no_slowdown)
 
 
 static func active(s: GameState) -> bool:
@@ -59,7 +62,18 @@ static func figure_upkeep(c: GameController,f: Figure) -> void:
 static func victory(c: GameController,standing: Array[int]) -> Variant:
 	if not active(c.state):
 		return null
-	return {"winner":-1} if standing.is_empty() else {}
+	if not standing.is_empty():
+		return {}
+	if not WrithingFumes.active(c.state):
+		return {"winner":-1}
+	# Extraction, not mere survival on the board, secures loot.
+	for token in c.state.treasures:
+		if token.unresolved():
+			c._loot.lose(token)
+	for f in c.state.figures:
+		if f.original_side==0 and f.exited:
+			return {"winner":0}
+	return {"winner":-1}
 
 
 static func turn_limit(s: GameState) -> Variant:

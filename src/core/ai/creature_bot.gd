@@ -95,7 +95,8 @@ static func play(c: GameController, f: Figure) -> void:
 			if treasure!=null:
 				node=RedKingSquatter.approach_treasure(c.state,f,r,treasure)
 		elif i == 0 and f.moves_taken == 0:
-			node=wander_destination(c,f,r,PackRules.heading(c,f))
+			var heading: Variant=WrithingFumes.idle_heading(c.state,f)
+			node=wander_destination(c,f,r,PackRules.heading(c,f) if heading==null else heading)
 		if node == null or MoveGrid.to_pos(node).distance_to(f.pos) < 0.01:
 			return
 		c.move_from_fresh_flat_reach(node,r)

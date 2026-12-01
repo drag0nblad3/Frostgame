@@ -1,0 +1,59 @@
+{
+  "pd_small_vapour_snake": {
+    "name": "Small Vapour Snake",
+    "role": "creature",
+    "move": 6,
+    "fight": 1,
+    "shoot": 0,
+    "armour": 11,
+    "will": 0,
+    "health": 10,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "pd_vapour"
+    ],
+    "verify": false
+  },
+  "pd_large_vapour_snake": {
+    "name": "Large Vapour Snake",
+    "role": "creature",
+    "move": 5,
+    "fight": 3,
+    "shoot": 0,
+    "armour": 12,
+    "will": 0,
+    "health": 12,
+    "cost": 0,
+    "weapons": [
+      "natural"
+    ],
+    "traits": [
+      "pd_vapour"
+    ],
+    "verify": false
+  },
+  "pd_ballista_ii": {
+    "name": "Ballista II",
+    "role": "creature",
+    "move": 4,
+    "fight": 3,
+    "shoot": 2,
+    "armour": 13,
+    "will": 4,
+    "health": 14,
+    "cost": 0,
+    "weapons": [
+      "natural",
+      "bow"
+    ],
+    "traits": [
+      "construct",
+      "large",
+      "pd_heavy_arrows"
+    ],
+    "verify": false
+  }
+}

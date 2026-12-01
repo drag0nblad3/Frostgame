@@ -44,6 +44,8 @@ static func action(bi: BattleInput, key: String) -> bool:
 		return BattleScenarioAction.execute(bi.c,"ring_switch")
 	if key=="ring_escape":
 		return BattleScenarioAction.execute(bi.c,"ring_escape")
+	if key=="expedition_open_gate":
+		return BattleScenarioAction.execute(bi.c,key)
 	if key == "drink_well":
 		return BattleAction.execute(bi.c,"drink_well")
 	if key == "break_ice":

@@ -50,6 +50,8 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 		bi.available.append("ring_switch")
 	if RedKingRingworld.can_escape(bi.c,f):
 		bi.available.append("ring_escape")
+	if ExpeditionGate.can_open(bi.c):
+		bi.available.append("expedition_open_gate")
 	if BattleAction.legal(bi.c,"drink_well"):
 		bi.available.append("drink_well")
 	if BattleAction.legal(bi.c,"break_ice"):
