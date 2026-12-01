@@ -1,0 +1,154 @@
+{
+  "id": "pd_ishers_weapon_shop",
+  "name": "Isher’s Weapon Shop",
+  "size": [
+    30,
+    30
+  ],
+  "pieces": [
+    {
+      "kind": "hut_wall",
+      "rect": [
+        0,
+        0,
+        12.5,
+        0.35
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        17.5,
+        0,
+        12.5,
+        0.35
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        0,
+        29.65,
+        30,
+        0.35
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        0,
+        0.35,
+        0.35,
+        29.3
+      ]
+    },
+    {
+      "kind": "hut_wall",
+      "rect": [
+        29.65,
+        0.35,
+        0.35,
+        29.3
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        5,
+        8,
+        4,
+        2
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        22,
+        8,
+        4,
+        2
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        11,
+        12,
+        0.5,
+        4
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        18,
+        16,
+        0.5,
+        4
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        5,
+        20,
+        3,
+        3
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        22,
+        20,
+        3,
+        3
+      ]
+    },
+    {
+      "kind": "rubble",
+      "rect": [
+        9,
+        17,
+        2,
+        1
+      ]
+    },
+    {
+      "kind": "rubble",
+      "rect": [
+        19,
+        10,
+        2,
+        1
+      ]
+    },
+    {
+      "kind": "temple_gate",
+      "rect": [
+        13.7,
+        29.1,
+        2.6,
+        0.55
+      ]
+    },
+    {
+      "kind": "temple_gate",
+      "rect": [
+        6.7,
+        29.1,
+        0.6,
+        0.55
+      ]
+    },
+    {
+      "kind": "temple_gate",
+      "rect": [
+        22.7,
+        29.1,
+        0.6,
+        0.55
+      ]
+    }
+  ]
+}

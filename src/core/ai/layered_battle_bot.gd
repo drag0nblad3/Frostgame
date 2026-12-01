@@ -366,7 +366,7 @@ static func _shooting_spot_inner(c: GameController,f: Figure,layout: FloorLayout
 static func _wander(c: GameController,f: Figure,layout: FloorLayout,reach: LayeredReach) -> bool:
 	if f.moves_taken>0:
 		return false
-	var heading: Variant=WrithingFumes.idle_heading(c.state,f)
+	var heading: Variant=PerilousDarkHooks.idle_heading(c.state,f)
 	var best: Variant=wander_destination(c,f,layout,reach,PackRules.heading(c,f) if heading==null else heading)
 	return best!=null and c.move_from_fresh_reach(best,reach)
 

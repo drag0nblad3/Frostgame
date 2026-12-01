@@ -260,6 +260,9 @@ func _play(e: GameEvent) -> void:
 		"treasure_moved":
 			var token: MeshInstance3D = treasure_views[d["treasure"]]
 			token.position = TableSpace.to_world(d["at"], 0.25 + float(d.get("height",state.board.height_at(d["at"]))))
+		"expedition_treasure_reveal":
+			if treasure_views.has(d["treasure"]):
+				treasure_views[d["treasure"]].visible=true
 		"column_opened":
 			if treasure_views.has(d["treasure"]):
 				var token: MeshInstance3D = treasure_views[d["treasure"]]

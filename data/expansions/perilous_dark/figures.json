@@ -59,5 +59,85 @@
       "pd_heavy_arrows"
     ],
     "verify": false
+  },
+  "pd_gnoll_thug": {
+    "name": "Gnoll Thug",
+    "role": "creature",
+    "move": 6,
+    "fight": 2,
+    "shoot": 0,
+    "armour": 10,
+    "will": -1,
+    "health": 10,
+    "cost": 0,
+    "weapons": [
+      "hand_weapon"
+    ],
+    "verify": false,
+    "specialist": false,
+    "traits": [
+      "pd_gnoll"
+    ]
+  },
+  "pd_gnoll_archer": {
+    "name": "Gnoll Archer",
+    "role": "creature",
+    "move": 6,
+    "fight": 1,
+    "shoot": 2,
+    "armour": 11,
+    "will": 0,
+    "health": 10,
+    "cost": 0,
+    "weapons": [
+      "bow",
+      "dagger"
+    ],
+    "verify": false,
+    "specialist": false,
+    "traits": [
+      "pd_gnoll"
+    ]
+  },
+  "pd_gnoll_knight": {
+    "name": "Gnoll Knight",
+    "role": "creature",
+    "move": 5,
+    "fight": 4,
+    "shoot": 0,
+    "armour": 13,
+    "will": 1,
+    "health": 12,
+    "cost": 0,
+    "weapons": [
+      "hand_weapon",
+      "dagger"
+    ],
+    "verify": false,
+    "specialist": false,
+    "shield": true,
+    "traits": [
+      "pd_gnoll"
+    ]
+  },
+  "pd_borock": {
+    "name": "Borock",
+    "role": "creature",
+    "move": 6,
+    "fight": 5,
+    "shoot": 0,
+    "armour": 12,
+    "will": 6,
+    "health": 16,
+    "cost": 0,
+    "weapons": [
+      "two_handed"
+    ],
+    "traits": [
+      "pd_gnoll",
+      "large",
+      "immune_mind_control"
+    ],
+    "verify": false
   }
 }

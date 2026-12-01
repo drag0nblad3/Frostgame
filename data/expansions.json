@@ -193,15 +193,21 @@
           "perilous_dark"
         ],
         "scenarios": [
-          "pd_writhing_fumes"
+          "pd_writhing_fumes",
+          "pd_ishers_weapon_shop"
         ],
         "boards": [
-          "pd_writhing_fumes"
+          "pd_writhing_fumes",
+          "pd_ishers_weapon_shop"
         ],
         "figures": [
           "pd_small_vapour_snake",
           "pd_large_vapour_snake",
-          "pd_ballista_ii"
+          "pd_ballista_ii",
+          "pd_gnoll_thug",
+          "pd_gnoll_archer",
+          "pd_gnoll_knight",
+          "pd_borock"
         ]
       },
       "catalogs": {
@@ -212,6 +218,11 @@
           "Writhing Fumes",
           "Cross the refinery and force the jammed exit before reinforcements overwhelm the expedition.",
           "Only the far corner door allows extraction. Adjacent allies help force it open; new vapour snakes appear each turn. Carrying treasure does not reduce movement."
+        ],
+        "pd_ishers_weapon_shop": [
+          "Isher’s Weapon Shop",
+          "Get two members to the locks on either side of the enchanted cabinet while gnolls converge.",
+          "At the start of a turn, two unengaged figures at the separate locks reveal the treasure. Return through the entry doorway. Borock arrives by the end of turn five."
         ]
       }
     },

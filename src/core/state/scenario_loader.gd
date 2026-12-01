@@ -176,6 +176,7 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 			if warbands[side].get("red_king_artefact_recovered",false):
 				s.scenario_data["reduced_hunters_%d"%side]=true
 	WrithingFumes.setup(s)
+	IshersWeaponShop.setup(s)
 	return s
 
 

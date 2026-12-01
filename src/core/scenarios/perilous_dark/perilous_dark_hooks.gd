@@ -14,6 +14,10 @@ static func install() -> void:
 	RuleHooks.add("scenario_command",ExpeditionGate.command)
 	RuleHooks.add("turn_end_resume",WrithingFumes.end_turn)
 	RuleHooks.add("treasure_no_slowdown",WrithingFumes.no_slowdown)
+	RuleHooks.add("turn_start",IshersWeaponShop.start_turn)
+	RuleHooks.add("turn_end_resume",IshersWeaponShop.end_turn)
+	RuleHooks.add("treasure_no_slowdown",IshersWeaponShop.no_slowdown)
+	RuleHooks.add("melee_damage_bonus",IshersWeaponShop.savagery)
 
 
 static func active(s: GameState) -> bool:
@@ -64,7 +68,7 @@ static func victory(c: GameController,standing: Array[int]) -> Variant:
 		return null
 	if not standing.is_empty():
 		return {}
-	if not WrithingFumes.active(c.state):
+	if not WrithingFumes.active(c.state) and not IshersWeaponShop.active(c.state):
 		return {"winner":-1}
 	# Extraction, not mere survival on the board, secures loot.
 	for token in c.state.treasures:
@@ -78,3 +82,23 @@ static func victory(c: GameController,standing: Array[int]) -> Variant:
 
 static func turn_limit(s: GameState) -> Variant:
 	return 0 if active(s) else null
+
+
+static func idle_heading(s: GameState,f: Figure) -> Variant:
+	var heading: Variant=WrithingFumes.idle_heading(s,f)
+	return IshersWeaponShop.idle_heading(s,f) if heading==null else heading
+
+
+static func casting_xp(c: GameController,side: int) -> int:
+	var xp:=0
+	for event in c.history:
+		if event.type!="cast_result":
+			continue
+		var e:=event.data
+		var f:=c.state.figure(int(e["id"]))
+		if f!=null and f.original_side==side and not e.get("scroll",false):
+			if e["success"] and int(e.get("tn",7))>6:
+				xp+=10
+			elif not e["success"] and int(e.get("failure_damage",0))>0:
+				xp+=5
+	return xp

@@ -25,6 +25,7 @@ func start_turn() -> void:
 		_finish(int(before["winner"]))
 		return
 	s.turn += 1
+	RuleHooks.run("turn_start",[_c])
 	var override: Variant=RuleHooks.first("turn_limit",[s])
 	var limit:=int(s.scenario_data.get("turn_limit",GameState.MAX_TURNS if override==null else int(override)))
 	if limit>0 and s.turn>limit:
