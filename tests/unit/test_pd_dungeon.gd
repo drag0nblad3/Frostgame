@@ -56,3 +56,24 @@ func test_gateway_not_drawn_early_and_no_normal_exit() -> void:
 	check_eq(DungeonTables.deep(10)["exits"].size(),3)
 	check_eq(DungeonTables.deep(11)["exits"].size(),0)
 	check_eq(DungeonTables.deep(20)["rects"][0].size,Vector2i(12,12))
+
+
+func test_potion_clue_is_not_treasure_and_can_be_left() -> void:
+	var c:=_game(DungeonExpedition.VAULTS,[1])
+	var s:=c.state
+	var f:=s.figure(1)
+	s.active_id=f.id
+	f.actions_left=2
+	var t:=ExpeditionClues.create(c,f.pos)
+	check(ExpeditionClues.can_investigate(c,t))
+	check(ExpeditionClues.command(c,"pd_clue_"+str(t.id),{}))
+	check(ExpeditionPotions.known(s,t))
+	check(not ExpeditionClues.can_investigate(c,t))
+	check(not c._loot.can_claim_free(f,t))
+	check_eq(ExpeditionPotions.sites(s)[t.id]["potion"],"healing")
+	var before:=f.actions_left
+	if ExpeditionPotions.has_slot(f):
+		check(ExpeditionPotions.command(c,"pd_take_potion_"+str(t.id),{}))
+		check_eq(f.actions_left,before)
+		check(not t.on_ground())
+		check(f.items.back().get("pd_discovered",false))

@@ -166,8 +166,7 @@ static func investigate(c: GameController,f: Figure,t: TreasureToken) -> void:
 	var result:="Treasure"
 	if card in [3,4,5]:
 		result="Healing potion"
-		# Keep the item as a reserved discovery until a choice UI is added.
-		f.used_gear["pd_found_healing"]=int(f.used_gear.get("pd_found_healing",0))+1
+		ExpeditionPotions.reveal(c,f,t,"healing",true)
 	elif card in [6,7]:
 		result="Door key"
 		f.used_gear["pd_room_keys"]=int(f.used_gear.get("pd_room_keys",0))+1
@@ -175,7 +174,8 @@ static func investigate(c: GameController,f: Figure,t: TreasureToken) -> void:
 		result="Minor demon ambush"
 	elif card==9:
 		result="Map of the rooms"
-	ExpeditionClues.reveal(c,f,t,card<=2,result)
+	if card not in [3,4,5]:
+		ExpeditionClues.reveal(c,f,t,card<=2,result)
 	if card==8:
 		ExpeditionSpawn.near(c,"minor_demon",f.pos,Contact.CONTACT)
 	s.scenario_data["pd_stair_points"]=int(s.scenario_data["pd_stair_points"])+POINTS[card]

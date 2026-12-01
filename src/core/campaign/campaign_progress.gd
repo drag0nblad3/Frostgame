@@ -444,6 +444,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 	if Doorway.active(c.state) and c.state.scenario_data.get("pd_catacomb_map",false):
 		data["pd_catacomb_map"]=true
 		report.append("Partial catacomb map discovered.")
+	ExpeditionPotions.settle(data,c,side,report)
 	data["last_report"] = report
 	CampaignChronicle.record(data,c,side,chronicle_before)
 	CampaignDiscoveries.record_battle(data,c,side)

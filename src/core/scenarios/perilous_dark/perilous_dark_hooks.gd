@@ -30,6 +30,7 @@ static func install() -> void:
 	RuleHooks.add("scenario_command",ExpeditionClues.command)
 	RuleHooks.add("scenario_command",FireAndAsh.command)
 	RuleHooks.add("scenario_command",DungeonExpedition.command)
+	RuleHooks.add("scenario_command",ExpeditionPotions.command)
 	RuleHooks.add("turn_start",DungeonExpedition.start_turn)
 	RuleHooks.add("turn_end_resume",DungeonExpedition.end_turn)
 	RuleHooks.add("treasure_no_slowdown",DungeonExpedition.no_slowdown)

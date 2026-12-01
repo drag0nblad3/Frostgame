@@ -23,12 +23,12 @@ static func draw(c: GameController,key: String,weights: Array) -> int:
 
 
 static func active(s: GameState) -> bool:
-	return Doorway.active(s) or FireAndAsh.active(s)
+	return Doorway.active(s) or FireAndAsh.active(s) or DungeonExpedition.active(s)
 
 
 static func can_investigate(c: GameController,t: TreasureToken) -> bool:
 	var f:=c.state.active()
-	return active(c.state) and f!=null and f.side==0 and t!=null and t.investigation and t.on_ground() and c.can_act() and not Contact.in_combat(c.state.figures,f) and not IllusionRules.phantom(f) and TreasureRules.in_reach(c.state,f,t,Figure.BASE_RADIUS+TreasureRules.TOKEN_RADIUS+0.01)
+	return active(c.state) and f!=null and f.side==0 and t!=null and t.investigation and t.on_ground() and not ExpeditionPotions.known(c.state,t) and c.can_act() and not Contact.in_combat(c.state.figures,f) and not IllusionRules.phantom(f) and TreasureRules.in_reach(c.state,f,t,Figure.BASE_RADIUS+TreasureRules.TOKEN_RADIUS+0.01)
 
 
 static func choices(c: GameController) -> Array[String]:
@@ -69,6 +69,8 @@ static func command(c: GameController,key: String,_args: Dictionary) -> Variant:
 	c._spend(f)
 	if Doorway.active(c.state):
 		Doorway.investigate(c,f,t)
-	else:
+	elif FireAndAsh.active(c.state):
 		FireAndAsh.investigate(c,f,t)
+	else:
+		ExpeditionPotions.reveal(c,f,t,ExpeditionPotions.roll(c.dice))
 	return true

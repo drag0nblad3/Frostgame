@@ -260,6 +260,11 @@ func _play(e: GameEvent) -> void:
 		"treasure_moved":
 			var token: MeshInstance3D = treasure_views[d["treasure"]]
 			token.position = TableSpace.to_world(d["at"], 0.25 + float(d.get("height",state.board.height_at(d["at"]))))
+		"expedition_potion_found":
+			if treasure_views.has(d["treasure"]):
+				_build_potion_marker(treasure_views[d["treasure"]])
+			if views.has(d["id"]):
+				_float_text(_view(d["id"]),str(d["potion"]).replace("_"," ").capitalize(),Color("a9edb8"))
 		"expedition_clue":
 			if treasure_views.has(d["treasure"]):
 				var marker: MeshInstance3D=treasure_views[d["treasure"]]
@@ -507,6 +512,8 @@ func _build_treasure(token: TreasureToken) -> void:
 		gem.size=Vector3(0.55,0.9,0.55)
 		marker.mesh=gem
 		marker.material_override=BoardView._mat(Color(0.38,0.85,1.0),0.3)
+	elif ExpeditionPotions.known(state,token):
+		_build_potion_marker(marker)
 	elif token.investigation:
 		_build_stand(marker)
 	elif RedKingMadMan.rescue(state,token):
@@ -588,3 +595,23 @@ func _build_rescue(marker: MeshInstance3D) -> void:
 	head.position.y=0.48
 	head.material_override=BoardView._mat(Color("c5ad8e"),0.95)
 	marker.add_child(head)
+
+
+func _build_potion_marker(marker: MeshInstance3D) -> void:
+	for child in marker.get_children():
+		marker.remove_child(child)
+		child.queue_free()
+	var bottle:=SphereMesh.new()
+	bottle.radius=0.25
+	bottle.height=0.6
+	marker.mesh=bottle
+	marker.material_override=BoardView._mat(Color(0.29,0.81,0.48),0.35)
+	var stopper:=MeshInstance3D.new()
+	var top:=CylinderMesh.new()
+	top.top_radius=0.11
+	top.bottom_radius=0.11
+	top.height=0.14
+	stopper.mesh=top
+	stopper.position.y=0.35
+	stopper.material_override=BoardView._mat(Color(0.65,0.40,0.22),0.8)
+	marker.add_child(stopper)
