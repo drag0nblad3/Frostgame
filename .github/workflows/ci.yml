@@ -4,6 +4,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -25,12 +28,14 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.sha }}
           EVENT: ${{ github.event_name }}
+          VERIFIED_BRANCH: ${{ github.head_ref || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/ci_impact.py --self-test
           if [ "$EVENT" = workflow_dispatch ]; then
             python3 tools/ci_impact.py --full
           else
-            python3 tools/ci_impact.py --base "$BASE" --head "$HEAD"
+            python3 tools/ci_impact.py --base "$BASE" --head "$HEAD" --verified-branch "$VERIFIED_BRANCH"
           fi
   test:
     needs: impact

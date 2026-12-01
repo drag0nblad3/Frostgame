@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Conservative domain selection from changed paths, not elapsed-time heuristics."""
 import argparse
-import fnmatch
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import urllib.parse
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
-    "expansion": ("perilous_dark", "writhing_fumes", "malcor", "folio", "expedition", "content_profile", "rule_hooks", "battle_scenario_action", "scenario_objectives", "scenario_setup_audit", "red_king_floor_parity"),
+    "expansion": ("perilous_dark", "writhing_fumes", "ishers_weapon_shop", "dog_days", "malcor", "folio", "expedition", "content_profile", "rule_hooks", "battle_scenario_action", "scenario_objectives", "scenario_setup_audit", "red_king_floor_parity"),
     "turn": ("turn", "group", "time_magic", "creatures", "creature_traits", "victory_and_bot_replay", "battle_snapshot", "hotseat_ownership", "perilous_dark", "writhing_fumes"),
     "combat": ("melee", "shooting", "combat", "creature", "displacement", "fury", "wards", "status_effects", "player_actions", "writhing_fumes", "floor_wraith", "floor_fury"),
     "magic": ("spell", "casting", "magic", "resistance", "summon", "illusion", "runes", "wards", "scroll", "power_pool", "shatterstar", "decay", "plane_walk", "insects", "beauty", "writhing_fumes", "perilous_dark"),
@@ -130,6 +131,11 @@ def plan(paths, files, full=False):
             groups.update(("turn","combat","magic","movement","treasure","equipment","ai","campaign"))
         if p.startswith("src/core/") and not groups:
             full = True
+        if p.startswith(("data/scenarios/", "data/boards/")):
+            stem = name.removeprefix("pd_")
+            selected.update(f for f in files if stem in f)
+        if p.startswith("src/core/scenarios/perilous_dark/"):
+            selected.update(f for f in files if name in f)
     for group in groups:
         selected.update(f for f in files if any(term in f for term in GROUPS[group]))
     if changed_classes:
@@ -146,11 +152,41 @@ def plan(paths, files, full=False):
         full = True
     return dict(runtime=runtime, full=full, tests=sorted(selected), smokes=sorted(smokes), bake=bake, groups=sorted(groups))
 
+def verified_base(default, branch, head):
+    """Reuse a successful CI run on the same branch, only if it is an ancestor.
+    API errors and first runs fall back to the ordinary comparison.
+    """
+    token = os.environ.get("GH_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo or not branch:
+        return default
+    params = urllib.parse.urlencode({"branch": branch, "status": "success", "per_page": 30})
+    url = f"https://api.github.com/repos/{repo}/actions/workflows/ci.yml/runs?{params}"
+    try:
+        request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "frostgame-ci-impact"})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            runs = json.load(response).get("workflow_runs", [])
+        for run in runs:
+            sha = run.get("head_sha", "")
+            if not re.fullmatch(r"[0-9a-f]{40}", sha) or sha == head:
+                continue
+            if subprocess.run(["git","merge-base","--is-ancestor",sha,head], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+                continue
+            # Do not regress behind the usual base if the candidate is older.
+            if default and subprocess.run(["git","merge-base","--is-ancestor",default,sha], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+                continue
+            print("Incremental comparison from verified CI:", sha)
+            return sha
+    except (OSError, ValueError) as error:
+        print("Could not reuse CI baseline; using ordinary comparison:", error)
+    return default
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--base")
     parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--verified-branch")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     files = sorted(p.name for p in (ROOT/"tests/unit").glob("test_*.gd"))
@@ -158,10 +194,14 @@ def main():
         assert not plan(["docs/notes.md"], files)["runtime"]
         assert plan(["src/core/scenarios/perilous_dark/writhing_fumes.gd"], files)["tests"].count("test_writhing_fumes.gd") == 1
         assert not plan(["src/core/scenarios/perilous_dark/writhing_fumes.gd"], files)["bake"]
+        if "test_ishers_weapon_shop.gd" in files:
+            assert "test_ishers_weapon_shop.gd" in plan(["data/scenarios/pd_ishers_weapon_shop.json"], files)["tests"]
         assert "roster" in plan(["src/view/hud/warband_setup.gd"], files)["smokes"]
         assert plan([], files, True)["tests"] == files
         print("Impact selector checks passed")
         return
+    if args.verified_branch and not args.full:
+        args.base = verified_base(args.base, args.verified_branch, args.head)
     full = args.full or not args.base or args.base == "0"*40
     paths = []
     if not full:
