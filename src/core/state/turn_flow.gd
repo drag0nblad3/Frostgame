@@ -251,6 +251,7 @@ func _check_victory() -> bool:
 
 
 func _finish(winner: int) -> void:
+	RuleHooks.run("battle_finished",[_c])
 	_c.state.over = true
 	_c.state.winner = winner
 	_c.emit("game_over", {"winner": winner, "turn": _c.state.turn})
