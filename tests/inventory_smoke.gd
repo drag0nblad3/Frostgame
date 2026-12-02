@@ -40,14 +40,21 @@ func _process(_delta: float) -> bool:
 		printerr("Headquarters art unavailable")
 		quit(1)
 		return true
+	# Facilities belong to a claimed base and their badges live on the full HQ page.
+	scene._campaign.data["base"] = "tower"
 	scene._campaign.data["resources"] = ["crystal_ball","scriptorium"]
-	banner.refresh(scene._campaign.data)
-	if banner._resources.get_child_count() != 2:
-		printerr("Headquarters resource badges missing")
+	hq._show_section(4)
+	var vista: BaseBanner = hq._base_vista
+	vista.refresh(scene._campaign.data)
+	if not vista.is_visible_in_tree() or vista._resources.get_child_count() != 2 or vista._grounds.texture == null:
+		printerr("Headquarters resource badges or grounds missing")
 		quit(1)
 		return true
 	scene._campaign.data["resources"] = []
+	scene._campaign.data["base"] = ""
+	vista.refresh(scene._campaign.data)
 	banner.refresh(scene._campaign.data)
+	hq._show_section(0)
 	var panel: InventoryPanel = scene._campaign_dialog.inventory
 	if panel.loot.item_count != 2 or panel.recipient_choice.item_count < 4:
 		printerr("Inventory controls failed")
