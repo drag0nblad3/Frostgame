@@ -157,6 +157,8 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 	var mod := Shooting.target_mod(los) + (1 if f.moves_taken > 0 else 0)
 	if t.def.traits.has("large"):
 		mod -= 2
+	if spell!="elemental_ball" and RuleHooks.any("spell_intercept",[sa.c,t,spell]):
+		return
 	var ar := sa.c.dice.d20()
 	var dr := sa.c.dice.d20()
 	var a := ar + HuntingGround.shoot_modifier(f) - (2 if RealityCracks.low_gravity(f) else 0) + mini(power + (3 if HolyLantern.glow(t) else 0), 10) + f.roll_penalty()
