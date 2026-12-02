@@ -95,7 +95,7 @@ func stops(n: Vector2i) -> bool:
 			return true
 	var height := board.height_at(p)
 	for o in others:
-		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height):
+		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height) and not RuleHooks.any("movement_contact_exempt",[mover,o]):
 			return true
 	return false
 
