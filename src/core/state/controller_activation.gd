@@ -12,10 +12,11 @@ static func activate(c: GameController, id: int) -> bool:
 	c.state.active_id = id
 	var time_walk := f.spell_effects.has("time_walk") and f.walk_phases.has(c.state.phase)
 	var fast := c.state.is_fast(f)
-	if not c.state.group.in_progress() or c.state.group.movement_pass():
+	var skip:=RuleHooks.any("skip_activation",[f])
+	if not skip and (not c.state.group.in_progress() or c.state.group.movement_pass()):
 		PerilousAttackGear.reset(f)
 		RedKingInvestigations.before_activation(c,f)
-	if not c.state.group.in_progress() or c.state.group.movement_pass():
+	if not skip and (not c.state.group.in_progress() or c.state.group.movement_pass()):
 		c._magic.on_activate(f)
 	if c.state.group.in_progress():
 		c.state.group.start_member(c.state, f)
@@ -31,12 +32,16 @@ static func activate(c: GameController, id: int) -> bool:
 		f.non_moves = 0
 		f.used_stored_action = false
 	c.emit("activate", {"id": id})
+	if skip:
+		f.actions_left=0
+		c.emit("activation_skipped",{"id":id})
+		return true
 	RedKingInvestigations.activation(c,f)
 	RedKingVeil.activation(c,f)
 	RedKingMind.activation(c,f)
 	RealityCracks.activation(c,f)
 	RedKingSquatter.record_contact(c)
-	if not c.state.group.in_progress() or c.state.group.movement_pass():
+	if not skip and (not c.state.group.in_progress() or c.state.group.movement_pass()):
 		CreatureEffects.activation(c,f)
 		PerilousCreatureTraits.activation(c,f)
 		FireAndAsh.activation(c,f)
@@ -75,6 +80,7 @@ static func end_activation(c: GameController) -> void:
 	if c.state.group.in_progress():
 		var before := c.state.group.stage
 		if before == GroupActivation.SECOND:
+			RuleHooks.run("activation_finished",[f])
 			c._magic.on_end_activation(f)
 		var complete := c.state.group.finish_member(c.state, f)
 		if complete:
