@@ -107,3 +107,19 @@ func test_shared_persistent_rule_survives_owner_removal() -> void:
 	check(one.rule("common_rule"))
 	check(ExpansionSafety.conflicts(both,one,{},{"games":1}).is_empty())
 	check(not ExpansionSafety.conflicts(one,none,{},{"games":1}).is_empty())
+
+
+func test_shared_figure_catalog_without_source_book_enabled() -> void:
+	var registry := {
+		"source":{"content":{"figures":["foulhorn","nullman"]},"catalogs":{"figures":"res://data/expansions/red_king/figures.json"}},
+		"other":{"content":{"figures":["foulhorn"]}}
+	}
+	var alternate := ContentProfile.new(["other"],registry)
+	var db := FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,alternate)
+	check(db.available("foulhorn"))
+	check(not db.available("nullman"))
+	var source := FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,ContentProfile.new(["source"],registry))
+	check(source.available("foulhorn"))
+	check(source.available("nullman"))
+	var core := FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,ContentProfile.new([],registry))
+	check(not core.available("foulhorn"))
