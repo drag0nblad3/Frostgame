@@ -93,6 +93,8 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 			if id == "slow" and t == s.active():
 				t.actions_left = 0
 		"elemental_ball":
+			if RuleHooks.any("spell_intercept",[sa.c,t,id]):
+				return true
 			var affected: Array[Figure] = []
 			for other in s.figures:
 				if other.in_play() and other.ring_side==t.ring_side and Shooting.distance(t, other) <= 1.0 and (other == t or LineOfSight.check_figures(s.board,t,other).clear):
