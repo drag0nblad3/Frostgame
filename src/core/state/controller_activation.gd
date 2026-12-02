@@ -84,6 +84,7 @@ static func end_activation(c: GameController) -> void:
 			c.emit("group_second", {"side": f.side})
 		return
 	f.activated = true
+	RuleHooks.run("activation_finished",[f])
 	c._magic.on_end_activation(f)
 	PackRules.finish(c.state, f)
 	c._flow.after_activation()
