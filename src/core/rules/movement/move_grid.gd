@@ -77,7 +77,7 @@ func _open(n: Vector2i) -> bool:
 			continue
 		if MovementContact.blocks(mover,o,others,p,height,running):
 			return false
-		if _single_contact and o.side!=mover.side and not o.spell_effects.has("plane_walk") and Contact.touches_position(o,p,height):
+		if _single_contact and o.side!=mover.side and not o.spell_effects.has("plane_walk") and Contact.touches_position(o,p,height) and not RuleHooks.any("movement_contact_exempt",[mover,o]):
 			contacts+=1
 			if contacts>1:
 				return false
