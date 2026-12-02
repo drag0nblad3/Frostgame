@@ -142,6 +142,9 @@ static func _empower_buttons(bi: BattleInput) -> void:
 static func _resist_buttons(bi: BattleInput) -> void:
 	bi.available.assign(["resist_confirm"])
 	var p := bi.c.state.pending_resistance
+	if p.get("pre_roll",false):
+		bi.available.assign(["will_substitution_yes","will_substitution_no"])
+		return
 	if int(p["raw"]) not in [1,20]:
 		bi._vampire_buttons(p,false,bi.c.state.figure(p["id"]))
 	if ActiveGear.ready(bi.c.state.figure(p["id"]), "gear_fate_stone"):
