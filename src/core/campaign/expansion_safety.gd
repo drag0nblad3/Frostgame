@@ -13,6 +13,8 @@ static func conflicts(before: ContentProfile,after: ContentProfile,roster: Dicti
 			if category=="rules":
 				continue
 			for id: String in content[category]:
+				if after.allows(category,id):
+					continue
 				keys[id]=true
 				if category=="spells":
 					keys["scroll_"+id]=true
@@ -26,8 +28,11 @@ static func conflicts(before: ContentProfile,after: ContentProfile,roster: Dicti
 			for id: String in used:
 				matches.append(id.replace("_"," "))
 			errors.append("%s is still referenced by this save: %s."%[name,", ".join(matches)])
-		if not content.get("rules",[]).is_empty() and int(campaign.get("games",0))>0:
-			errors.append("%s changes persistent campaign rules; use a separate save to disable it."%name)
+		if int(campaign.get("games",0))>0:
+			for rule_id: String in content.get("rules",[]):
+				if not after.rule(rule_id):
+					errors.append("%s changes persistent campaign rules; use a separate save to disable it."%name)
+					break
 	return errors
 
 
