@@ -220,6 +220,8 @@
   "resist_plus": "+1 empower",
   "resist_minus": "−1 empower",
   "resist_confirm": "Resolve resistance",
+  "will_substitution_yes": "Use Whitestar Diamond",
+  "will_substitution_no": "Roll Will normally",
   "spell_fast_act": "Fast Act",
   "spell_time_store": "Time Store",
   "spell_time_walk": "Time Walk",
