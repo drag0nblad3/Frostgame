@@ -94,3 +94,16 @@ func test_shared_entries_need_only_one_playable_owner() -> void:
 	check_eq(a.filter("figures",{"shared":1,"a_only":2,"b_only":3,"core":4}),{"shared":1,"a_only":2,"core":4})
 	check(ExpansionSafety.conflicts(both,a,{"figures":[{"type":"shared"}]},{}).is_empty())
 	check(not ExpansionSafety.conflicts(both,core,{"figures":[{"type":"shared"}]},{}).is_empty())
+
+
+func test_shared_persistent_rule_survives_owner_removal() -> void:
+	var registry := {
+		"a":{"content":{"rules":["common_rule"]}},
+		"b":{"content":{"rules":["common_rule"]}}
+	}
+	var both := ContentProfile.new(["a","b"],registry)
+	var one := ContentProfile.new(["b"],registry)
+	var none := ContentProfile.new([],registry)
+	check(one.rule("common_rule"))
+	check(ExpansionSafety.conflicts(both,one,{},{"games":1}).is_empty())
+	check(not ExpansionSafety.conflicts(one,none,{},{"games":1}).is_empty())
