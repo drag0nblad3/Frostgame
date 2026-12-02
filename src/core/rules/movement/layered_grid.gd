@@ -129,7 +129,7 @@ func _compute_open(n: Vector3i) -> bool:
 	for other: Figure in (others if board!=null and BoardTopology.linked(board) else _nearby.get(Vector2i(n.x,n.y),NO_FIGURES)):
 		if MovementContact.blocks(mover,other,others,point,at.y,running,layout.surface_id(n)):
 			return false
-		if _single_contact and other.side!=mover.side and not other.spell_effects.has("plane_walk") and Contact.touches_position(other,point,at.y,layout.surface_id(n)):
+		if _single_contact and other.side!=mover.side and not other.spell_effects.has("plane_walk") and Contact.touches_position(other,point,at.y,layout.surface_id(n)) and not RuleHooks.any("movement_contact_exempt",[mover,other]):
 			contacts+=1
 			if contacts>1:
 				return false
