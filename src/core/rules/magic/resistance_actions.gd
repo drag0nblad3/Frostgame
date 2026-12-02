@@ -14,8 +14,18 @@ func _init(controller: GameController) -> void:
 
 
 func attempt(t: Figure, tn: int, done: Callable, bonus: int = 0, anyone: bool = false,spell: String="") -> void:
-	var raw := c.dice.d20()
 	var mod := t.effective_will() + t.roll_penalty() + bonus + MagicEquipment.bonus(t,"resistance")
+	if c.state.human_controls(t.side) and RuleHooks.any("will_substitution_ready",[t]):
+		var data: Dictionary={"id":t.id,"tn":tn,"mod":mini(mod,10),"max":0,"raw":0,"spell":spell,"anyone":anyone,"pre_roll":true}
+		c.state.pending_resistance=data
+		continuation=done
+		c.emit("resistance_offer",data.duplicate())
+		return
+	_roll(t,tn,done,mod,anyone,spell)
+
+
+func _roll(t: Figure,tn: int,done: Callable,mod: int,anyone: bool,spell: String) -> void:
+	var raw := c.dice.d20()
 	var success := StatRoll.succeeds(raw, mod, tn)
 	var caster := t.def.role in ["wizard", "apprentice"]
 	var max_health := t.health + PowerPool.available(t,spell) if (caster or anyone) and raw != 1 and raw != 20 and t.in_play() else 0
@@ -42,20 +52,49 @@ func attempt(t: Figure, tn: int, done: Callable, bonus: int = 0, anyone: bool = 
 
 func answer(spend: int) -> bool:
 	var p := c.state.pending_resistance
-	if p.is_empty() or spend < 0 or spend > int(p["max"]):
+	if p.is_empty() or p.get("pre_roll",false) or spend < 0 or spend > int(p["max"]):
 		return false
 	var done := continuation
 	continuation = Callable()
 	c.state.pending_resistance = {}
 	_resolve(p, spend, done)
+	_resume_turn()
+	return true
+
+
+func choose_will_substitution(use: bool) -> bool:
+	var p:=c.state.pending_resistance
+	if not p.get("pre_roll",false):
+		return false
+	var t:=c.state.figure(p["id"])
+	if t==null:
+		return false
+	var raw: Variant=null
+	if use:
+		raw=RuleHooks.first("will_substitution",[c,t,int(p["tn"]),int(p["mod"])])
+		if raw==null:
+			return false
+	var done:=continuation
+	continuation=Callable()
+	c.state.pending_resistance={}
+	if use:
+		c.emit("resistance_result",{"id":t.id,"raw":int(raw),"mod":p["mod"],"tn":p["tn"],"spent":0,"power":0,"success":true,"substituted":true})
+		done.call(true)
+		c._magic.advance_shatter()
+	else:
+		_roll(t,int(p["tn"]),done,int(p["mod"]),bool(p["anyone"]),str(p["spell"]))
+	_resume_turn()
+	return true
+
+
+func _resume_turn() -> void:
 	if ReaversCrypt.active(c.state) and int(c.state.scenario_data.get("pd_crypt_trap_turn",-1))==c.state.turn and c.state.active_id<0 and c.state.pending_resistance.is_empty():
 		c._flow.resume_end_turn()
-	return true
 
 
 func use_amulet() -> bool:
 	var p := c.state.pending_resistance
-	if p.is_empty() or int(p["raw"]) == 1:
+	if p.is_empty() or p.get("pre_roll",false) or int(p["raw"]) == 1:
 		return false
 	var t := c.state.figure(p["id"])
 	if not ActiveGear.spend(t, "gear_amulet_resistance"):
@@ -66,7 +105,7 @@ func use_amulet() -> bool:
 
 func reroll_fate() -> bool:
 	var p := c.state.pending_resistance
-	if p.is_empty():
+	if p.is_empty() or p.get("pre_roll",false):
 		return false
 	var t := c.state.figure(p["id"])
 	if not ActiveGear.spend(t, "gear_fate_stone"):
