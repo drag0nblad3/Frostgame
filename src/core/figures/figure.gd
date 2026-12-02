@@ -138,7 +138,7 @@ func wounded() -> bool:
 
 
 func action_limit() -> int:
-	if petrified_skip or magic_exhausted:
+	if petrified_skip or magic_exhausted or RuleHooks.any("skip_activation",[self]):
 		return 0
 	return 1 if poisoned or wounded() or spell_effects.has("slow") else 2
 
