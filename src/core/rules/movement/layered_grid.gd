@@ -159,7 +159,7 @@ func _compute_stops(n: Vector3i) -> bool:
 		if column!=null and column!=ScenarioColumns.contact(board,mover.pos,mover.elevation):
 			return true
 	for other: Figure in (others if board!=null and BoardTopology.linked(board) else _nearby.get(Vector2i(n.x,n.y),NO_FIGURES)):
-		if other.side!=mover.side and Contact.touches_position(other,layout.point(n),layout.height(n),layout.surface_id(n)):
+		if other.side!=mover.side and Contact.touches_position(other,layout.point(n),layout.height(n),layout.surface_id(n)) and not RuleHooks.any("movement_contact_exempt",[mover,other]):
 			return true
 	return false
 
