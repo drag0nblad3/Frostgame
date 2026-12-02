@@ -15,6 +15,8 @@ static func blocks(mover: Figure,other: Figure,figures: Array[Figure],at: Vector
 		return true
 	if not Contact.touches_position(other,at,height,surface):
 		return false
+	if RuleHooks.any("movement_contact_exempt",[mover,other]):
+		return false
 	if WormRider.ignored(mover,other) or (not IllusionRules.visible_to(figures,mover,other) and not CreatureSenses.may_contact(mover,other)):
 		return true
 	return mover.battle_ref!=null and mover.battle_ref.get_ref()!=null and BeautyActions.blocked(mover.battle_ref.get_ref(),mover,other)
