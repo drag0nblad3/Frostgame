@@ -163,6 +163,12 @@ static func _hurt(c: GameController, f: Figure, dmg: int, by: Figure, combat: bo
 			return
 	var was_wounded := f.wounded()
 	var out := Damage.apply(f, dmg)
+	if RuleHooks.any("force_defeat_after_damage",[f]):
+		f.health=0
+		f.out_of_action=true
+		out=true
+	if out and RuleHooks.any("defer_defeat",[c,f,by]):
+		out=false
 	if not was_wounded and f.wounded() and c.state.active()==f:
 		f.actions_left=mini(f.actions_left,0 if f.acted or f.moves_taken>0 else 1)
 	if f.familiar and f.health <= 1:
@@ -173,14 +179,19 @@ static func _hurt(c: GameController, f: Figure, dmg: int, by: Figure, combat: bo
 		c.poison(f)
 	c.emit("damage", {"id": f.id, "by": by.id, "amount": dmg, "health": f.health})
 	if out:
-		c._loot.drop_on_death(f)
-		c.emit("out_of_action", {"id": f.id, "by": by.id})
-		ScenarioGenie.record_kill(c, f, by)
-		RedKingSquatter.record_kill(c,f,by)
-		RedKingTethers.destroyed(c,f,by)
-		c._magic.summons.enforce_illusion_limit(f)
+		record_defeat(c,f,by)
 	else:
 		CreatureEffects.after_damage(c,f)
+
+
+static func record_defeat(c: GameController,f: Figure,by: Figure) -> void:
+	RuleHooks.run("figure_defeated",[f])
+	c._loot.drop_on_death(f)
+	c.emit("out_of_action", {"id": f.id, "by": by.id})
+	ScenarioGenie.record_kill(c, f, by)
+	RedKingSquatter.record_kill(c,f,by)
+	RedKingTethers.destroyed(c,f,by)
+	c._magic.summons.enforce_illusion_limit(f)
 
 
 static func poison(c: GameController, f: Figure) -> void:
