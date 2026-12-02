@@ -3,6 +3,8 @@ extends RefCounted
 ## Perilous Dark pp. 13–15. Applies only to encounters declaring its solo rules.
 ## The two creature phases reuse the same phase ID and the persisted cursor.
 static func install() -> void:
+	RuleHooks.add("will_substitution_ready",WhitestarDiamond.ready)
+	RuleHooks.add("will_substitution",WhitestarDiamond.use)
 	RuleHooks.add("defer_defeat",PersistencePotion.defer)
 	RuleHooks.add("force_defeat_after_damage",PersistencePotion.active)
 	RuleHooks.add("figure_defeated",PersistencePotion.clear)
