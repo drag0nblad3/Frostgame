@@ -3,6 +3,7 @@ extends RefCounted
 ## Perilous Dark pp. 13–15. Applies only to encounters declaring its solo rules.
 ## The two creature phases reuse the same phase ID and the persisted cursor.
 static func install() -> void:
+	RuleHooks.add("spell_intercept",Spellcatcher.intercept)
 	RuleHooks.add("phase_sequence",phase_sequence)
 	RuleHooks.add("creature_phase_excluded",creature_phase_excluded)
 	RuleHooks.add("no_initiative_roll",active)
