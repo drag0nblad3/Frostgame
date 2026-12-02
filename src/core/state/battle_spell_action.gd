@@ -59,7 +59,7 @@ static func _apply(c: GameController,key: String,args: Dictionary) -> bool:
 		"vampire_donor","vampire_adjust":
 			var cast := bool(args.get("cast",false))
 			var pending := c.state.pending_cast if cast else c.state.pending_resistance
-			if pending.is_empty():
+			if pending.is_empty() or pending.get("pre_roll",false):
 				return false
 			if key=="vampire_donor":
 				return VampireStaff.cycle(c,pending,cast)
