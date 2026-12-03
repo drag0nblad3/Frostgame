@@ -157,8 +157,28 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 	var mod := Shooting.target_mod(los) + (1 if f.moves_taken > 0 else 0)
 	if t.def.traits.has("large"):
 		mod -= 2
-	if spell!="elemental_ball" and RuleHooks.any("spell_intercept",[sa.c,t,spell]):
+	var attack: Dictionary={"caster":f.id,"target":t.id,"power":power,"origin":origin,"from":from,"elemental":elemental,"magical":magical,"spell":spell,"mod":mod}
+	if spell!="elemental_ball" and Spellcatcher.offer(sa.c,t,spell,attack):
 		return
+	resume_missile(sa,attack)
+
+
+static func resume_missile(sa: SpellActions,attack: Dictionary) -> void:
+	var s:=sa.c.state
+	var f:=s.figure(int(attack["caster"]))
+	var t:=s.figure(int(attack["target"]))
+	if f==null or t==null or not t.in_play():
+		return
+	if attack.get("ball",false):
+		start_ball(sa,f,t)
+		return
+	var power:=int(attack["power"])
+	var mod:=int(attack["mod"])
+	var origin: Variant=attack["origin"]
+	var from: Vector2=attack["from"]
+	var elemental:=bool(attack["elemental"])
+	var magical:=bool(attack["magical"])
+	var spell:=str(attack["spell"])
 	var ar := sa.c.dice.d20()
 	var dr := sa.c.dice.d20()
 	var a := ar + HuntingGround.shoot_modifier(f) - (2 if RealityCracks.low_gravity(f) else 0) + mini(power + (3 if HolyLantern.glow(t) else 0), 10) + f.roll_penalty()
@@ -191,6 +211,8 @@ static func _apply_shot(sa: SpellActions, f: Figure,t: Figure,dmg: int,event: Di
 	sa.c.emit("spell_shot",event)
 	var old_health := t.health
 	sa.c._hurt(t,dmg,f)
+	if str(event.get("spell",""))=="poison_dart" and t.health<old_health:
+		sa.c.poison(t)
 	PerilousCreatureTraits.after_spell_shot(sa.c,t,str(event.get("spell","")),old_health)
 	PlanarLurker.after_damage(sa.c,t,magical,alive)
 	if t.health<old_health:
@@ -266,3 +288,35 @@ static func _suggestion_result(sa: SpellActions, success: bool, t: Figure, at: V
 	sa.c._loot.drop_on_death(t)
 	if at != t.pos:
 		sa.movement.move(t, at)
+
+
+static func start_ball(sa: SpellActions,f: Figure,t: Figure) -> void:
+	var s:=sa.c.state
+	var affected: Array[Figure]=[]
+	for other in s.figures:
+		if other.in_play() and other.ring_side==t.ring_side and Shooting.distance(t,other)<=1.0 and (other==t or LineOfSight.check_figures(s.board,t,other).clear):
+			for member in ShotTarget.participants(s.figures,other):
+				if not affected.has(member):
+					affected.append(member)
+	var ids: Array[int]=[]
+	for other in affected:
+		ids.append(other.id)
+	s.scenario_data["rk_ball_queue"]={"caster":f.id,"center":t.id,"origin":t.pos,"origin_world":Vector3(t.pos.x,t.elevation+1.0,t.pos.y),"targets":ids}
+	sa._continue_ball()
+
+
+static func continue_scatter(sa: SpellActions) -> void:
+	var s:=sa.c.state
+	var queue: Dictionary=s.scenario_data.get("pd_scatter_queue",{})
+	if queue.is_empty():
+		return
+	var f:=s.figure(int(queue["caster"]))
+	while not queue["targets"].is_empty():
+		var other:=s.figure(int(queue["targets"].pop_front()))
+		if other==null or not other.in_play():
+			continue
+		var t:=CreatureEffects.reflection_target(sa.c,f,ShotTarget.randomize(sa.c.dice,s.figures,other),"scatter_shot")
+		sa._shot(f,t,0,f.pos,false,true,"scatter_shot")
+		if sa.c.awaiting_reaction():
+			return
+	s.scenario_data.erase("pd_scatter_queue")
