@@ -10,11 +10,11 @@ func test_failed_catch_does_not_exhaust_glove() -> void:
 	var b:=fig("thug",1,Vector2(8,4))
 	var c:=make_game(make_board(),[a,b],LoadedDice.new([1,20,15]))
 	_equip(a)
-	check(not Spellcatcher.intercept(c,a,"elemental_bolt"))
+	check(not Spellcatcher.offer(c,a,"elemental_bolt",{}))
 	check(ActiveGear.ready(a,Spellcatcher.ITEM))
-	check(Spellcatcher.intercept(c,a,"elemental_bolt"))
+	check(Spellcatcher.offer(c,a,"elemental_bolt",{}))
 	check(not ActiveGear.ready(a,Spellcatcher.ITEM))
-	check(not Spellcatcher.intercept(c,a,"elemental_bolt"))
+	check(not Spellcatcher.offer(c,a,"elemental_bolt",{}))
 	check_eq((c.dice as LoadedDice).queue,[15])
 
 
@@ -27,11 +27,11 @@ func test_nearby_allies_can_protect_target_not_distant_figures() -> void:
 	_equip(b)
 	_equip(d)
 	_equip(e)
-	check(Spellcatcher.intercept(c,a,"bone_dart"))
+	check(Spellcatcher.offer(c,a,"bone_dart",{}))
 	check(not ActiveGear.ready(b,Spellcatcher.ITEM))
 	check(ActiveGear.ready(d,Spellcatcher.ITEM))
 	check(ActiveGear.ready(e,Spellcatcher.ITEM))
-	check(not Spellcatcher.intercept(c,a,"elemental_ball"))
+	check(not Spellcatcher.offer(c,a,"elemental_ball",{}))
 	check_eq((c.dice as LoadedDice).queue,[11])
 
 
