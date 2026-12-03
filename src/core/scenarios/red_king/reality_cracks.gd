@@ -142,7 +142,7 @@ static func _repeat(c: GameController,effect: int) -> void:
 			if not f.in_play():
 				continue
 			ScenarioNull.cancel_spells(c,f)
-			if f.in_play() and (f.is_undead() or f.def.traits.has("construct")) and not StatRoll.succeeds(c.dice.d20(),f.effective_will()+f.roll_penalty(),12):
+			if f.in_play() and (f.is_undead() or f.def.traits.has("construct")) and not StatRoll.succeeds(StatRoll.will_raw(c,f,12,f.effective_will()+f.roll_penalty()),f.effective_will()+f.roll_penalty(),12):
 				f.spell_effects["reality_skip_turn"]=s.turn
 		for p in s.board.pieces.duplicate():
 			if p.kind.id.begins_with("spell_"):
