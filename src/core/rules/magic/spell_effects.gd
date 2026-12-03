@@ -52,10 +52,7 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 		"elemental_bolt", "bone_dart", "poison_dart":
 			t = ShotTarget.randomize(sa.c.dice, s.figures, t)
 			t=CreatureEffects.reflection_target(sa.c,f,t,id)
-			var old_health := t.health
 			sa._shot(f, t, int(s.spell_catalog[id]["power"]), WizardEye.origin(s.board,f,t.pos,float(s.spell_catalog[id].get("range",24.0))) if s.board.floor_layout.is_empty() else null, id == "elemental_bolt", id == "elemental_bolt", id)
-			if id == "poison_dart" and t.health < old_health:
-				sa.c.poison(t)
 			return t
 		"call_storm":
 			s.storm_penalty = mini(5, s.storm_penalty + 1)
@@ -71,9 +68,12 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 				if other.in_play() and other.ring_side==f.ring_side and not ScenarioNull.muted(other) and other.is_demon() and Shooting.distance(f, other) <= 24.0 and LineOfSight.check_figures(s.board,f,other).clear:
 					sa._banish(f, other, int(result["roll"])+MagicEquipment.bonus(f,"banish_resistance_tn"), 4)
 		"scatter_shot":
+			var targets: Array[int]=[]
 			for other in s.figures:
 				if other.in_play() and other.ring_side==f.ring_side and other.side != f.side and Shooting.distance(f, other) <= 12 and LineOfSight.check_figures(s.board,f,other).clear:
-					sa._shot(f, CreatureEffects.reflection_target(sa.c,f,ShotTarget.randomize(sa.c.dice,s.figures,other),id), 0, f.pos, false, true, id)
+					targets.append(other.id)
+			s.scenario_data["pd_scatter_queue"]={"caster":f.id,"targets":targets}
+			SpellResolution.continue_scatter(sa)
 		"destructive_sphere":
 			for other in s.figures:
 				if other != f and other.in_play() and other.ring_side==f.ring_side and Shooting.distance(f, other) <= 3:
@@ -93,19 +93,8 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 			if id == "slow" and t == s.active():
 				t.actions_left = 0
 		"elemental_ball":
-			if RuleHooks.any("spell_intercept",[sa.c,t,id]):
-				return true
-			var affected: Array[Figure] = []
-			for other in s.figures:
-				if other.in_play() and other.ring_side==t.ring_side and Shooting.distance(t, other) <= 1.0 and (other == t or LineOfSight.check_figures(s.board,t,other).clear):
-					for member in ShotTarget.participants(s.figures, other):
-						if not affected.has(member):
-							affected.append(member)
-			var ids: Array[int]=[]
-			for other in affected:
-				ids.append(other.id)
-			s.scenario_data["rk_ball_queue"]={"caster":f.id,"center":t.id,"origin":t.pos,"origin_world":Vector3(t.pos.x,t.elevation+1.0,t.pos.y),"targets":ids}
-			sa._continue_ball()
+			if not Spellcatcher.offer(sa.c,t,id,{"caster":f.id,"target":t.id,"ball":true}):
+				SpellResolution.start_ball(sa,f,t)
 		"destroy_undead":
 			var raw := sa.c.dice.d20()
 			var total := raw + t.effective_will() + t.roll_penalty() + MagicEquipment.bonus(t,"resistance")
