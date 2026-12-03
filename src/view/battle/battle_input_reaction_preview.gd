@@ -6,6 +6,12 @@ extends RefCounted
 ## Fills `s` for reaction, scenario and basic modes.
 static func reactions(bi: BattleInput, f: Figure, s: BattleInputPreview.State) -> bool:
 	match bi.mode:
+		"pd_spellcatcher":
+			var offer:=Spellcatcher.pending(bi.c)
+			var owner:=bi.c.state.figure(int(offer["owner"]))
+			s.points.append(owner.pos)
+			s.radius=0.65
+			s.hint="%s: attempt to catch %s (Will TN %d), or let the attack continue?"%[owner.label(),str(offer["spell"]).replace("_"," ").capitalize(),offer["tn"]]
 		"melee_weapon_choice":
 			var p:=MeleeWeaponChoice.pending(bi.c)
 			var owner:=bi.c.state.figure(int(p["owner"]))
