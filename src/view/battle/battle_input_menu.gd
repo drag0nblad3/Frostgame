@@ -23,6 +23,11 @@ static func refresh(bi: BattleInput) -> void:
 		bi.preview()
 		return
 	var f := bi.c.state.active()
+	if not Spellcatcher.pending(bi.c).is_empty():
+		bi.mode="pd_spellcatcher"
+		bi.available.assign(["pd_catch_yes","pd_catch_no"])
+		bi.preview()
+		return
 	if bi.c.state.scenario_data.has("rk_priority_choice"):
 		var kind := str(bi.c.state.scenario_data["rk_priority_choice"].get("kind",""))
 		bi.mode=kind if kind in ["convergence","hill_seam"] else "ruins_piece"
