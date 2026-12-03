@@ -46,7 +46,7 @@ static func action(bi: BattleInput, key: String) -> bool:
 		return BattleScenarioAction.execute(bi.c,"ring_escape")
 	if key.begins_with("pd_command_soldier_") or key.begins_with("pd_helmet_fight_") or key.begins_with("pd_vampire_shot_") or key.begins_with("pd_tyco_wall_"):
 		return BattleScenarioAction.execute(bi.c,key)
-	if key in ["pd_sword_heal","pd_manaworm_teeth","pd_rat_flute","pd_catch_yes","pd_catch_no"] or key.begins_with("pd_glow_"):
+	if key in ["pd_sword_heal","pd_manaworm_teeth","pd_rat_flute","pd_catch_yes","pd_catch_no","pd_persistence_arm","pd_persistence_save"] or key.begins_with("pd_glow_"):
 		return BattleScenarioAction.execute(bi.c,key)
 	if key.begins_with("pd_clue_") or key.begins_with("pd_take_potion_") or key.begins_with("pd_drink_potion_") or key.begins_with("pd_dungeon_") or key in ["pd_open_room","pd_exit_stair"]:
 		return BattleScenarioAction.execute(bi.c,key)
