@@ -23,7 +23,7 @@ static func command(c: GameController,key: String,_args: Dictionary) -> Variant:
 	for rat in c.state.figures:
 		if rat.def.id!="giant_rat" or not rat.in_play() or rat.ring_side!=f.ring_side or not IllusionRules.visible_to(c.state.figures,f,rat) or not LineOfSight.check_figures(c.state.board,f,rat).clear:
 			continue
-		var raw:=c.dice.d20()
+		var raw:=StatRoll.will_raw(c,rat,16,rat.effective_will()+rat.roll_penalty())
 		var success:=StatRoll.succeeds(raw,rat.effective_will()+rat.roll_penalty(),16)
 		c.emit("creature_test",{"id":rat.id,"trait":"rat_flute","roll":raw,"tn":16,"success":success})
 		if raw==20:
