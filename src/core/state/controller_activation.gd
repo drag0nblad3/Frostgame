@@ -74,6 +74,10 @@ static func end_activation(c: GameController) -> void:
 	var f := c.state.active()
 	if f == null:
 		return
+	if RatFlute.interrupting(c.state):
+		c.emit("end_activation",{"id":f.id,"interrupt":true})
+		if RatFlute.finish_interrupt(c,f):
+			return
 	c.state.active_id = -1
 	f.actions_left = 0
 	c.emit("end_activation", {"id": f.id})
