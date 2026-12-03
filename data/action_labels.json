@@ -222,6 +222,8 @@
   "pd_rat_flute": "Play Rat Flute",
   "pd_catch_yes": "Attempt Spellcatcher",
   "pd_catch_no": "Let spell pass",
+  "pd_persistence_arm": "Drink persistence if defeated",
+  "pd_persistence_save": "Preserve persistence potion",
   "resist_confirm": "Resolve resistance",
   "will_substitution_yes": "Use Whitestar Diamond",
   "will_substitution_no": "Roll Will normally",
