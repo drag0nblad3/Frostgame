@@ -5,6 +5,7 @@ extends RefCounted
 static func install() -> void:
 	RuleHooks.add("will_substitution_ready",WhitestarDiamond.ready)
 	RuleHooks.add("will_substitution",WhitestarDiamond.use)
+	RuleHooks.add("scenario_command",PersistencePotion.command)
 	RuleHooks.add("defer_defeat",PersistencePotion.defer)
 	RuleHooks.add("force_defeat_after_damage",PersistencePotion.active)
 	RuleHooks.add("figure_defeated",PersistencePotion.clear)
