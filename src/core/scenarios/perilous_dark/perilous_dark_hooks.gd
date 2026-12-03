@@ -11,7 +11,7 @@ static func install() -> void:
 	RuleHooks.add("turn_end",PersistencePotion.end_turn)
 	RuleHooks.add("victory_after_turn",PersistencePotion.victory_after_turn)
 	RuleHooks.add("battle_finished",PersistencePotion.finish_battle)
-	RuleHooks.add("spell_intercept",Spellcatcher.intercept)
+	RuleHooks.add("scenario_command",Spellcatcher.command)
 	RuleHooks.add("phase_sequence",phase_sequence)
 	RuleHooks.add("creature_phase_excluded",creature_phase_excluded)
 	RuleHooks.add("no_initiative_roll",active)
