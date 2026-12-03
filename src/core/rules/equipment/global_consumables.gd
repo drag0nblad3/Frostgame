@@ -58,5 +58,5 @@ static func vacuum(c: GameController, f: Figure) -> void:
 	for t in c.state.figures:
 		if not t.in_play() or not t.def.traits.has("ethereal") or Shooting.distance(f, t) > 8.0:
 			continue
-		if not StatRoll.succeeds(c.dice.d20(), t.effective_will() + t.roll_penalty(), 20):
+		if not StatRoll.succeeds(StatRoll.will_raw(c,t,20,t.effective_will()+t.roll_penalty()), t.effective_will() + t.roll_penalty(), 20):
 			c._hurt(t, t.health, f, false)
