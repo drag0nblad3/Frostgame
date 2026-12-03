@@ -218,7 +218,7 @@ static func _drop_after_fall(c: GameController,f: Figure,origin: Vector2,support
 		return
 	var s:=c.state
 	for id in f.carried_treasures():
-		var raw := c.dice.d20()
+		var raw:=StatRoll.will_raw(c,f,12,f.effective_will()+f.roll_penalty())
 		if not StatRoll.succeeds(raw,f.effective_will()+f.roll_penalty(),12):
 			var margin := Vector2.ONE*TreasureRules.TOKEN_RADIUS
 			var desired := (origin+RedKingDirection.direction(c)*3.0).clamp(margin,s.board.size-margin)
