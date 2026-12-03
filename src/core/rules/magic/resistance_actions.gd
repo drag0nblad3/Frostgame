@@ -15,6 +15,12 @@ func _init(controller: GameController) -> void:
 
 func attempt(t: Figure, tn: int, done: Callable, bonus: int = 0, anyone: bool = false,spell: String="") -> void:
 	var mod := t.effective_will() + t.roll_penalty() + bonus + MagicEquipment.bonus(t,"resistance")
+	var replacement: Variant=RuleHooks.first("will_preauthorized",[c,t,tn,mod])
+	if replacement!=null:
+		c.emit("resistance_result",{"id":t.id,"raw":int(replacement),"mod":mini(mod,10),"tn":tn,"spent":0,"power":0,"success":true,"substituted":true})
+		done.call(true)
+		c._magic.advance_shatter()
+		return
 	if c.state.human_controls(t.side) and RuleHooks.any("will_substitution_ready",[t]):
 		var data: Dictionary={"id":t.id,"tn":tn,"mod":mini(mod,10),"max":0,"raw":0,"spell":spell,"anyone":anyone,"pre_roll":true}
 		c.state.pending_resistance=data
@@ -26,6 +32,10 @@ func attempt(t: Figure, tn: int, done: Callable, bonus: int = 0, anyone: bool = 
 
 ## Raw-only tests retain the caller’s original damage or opposed-result policy.
 func attempt_raw(t: Figure,tn: int,mod: int,done: Callable) -> void:
+	var replacement: Variant=RuleHooks.first("will_preauthorized",[c,t,tn,mod])
+	if replacement!=null:
+		done.call(int(replacement))
+		return
 	if c.state.human_controls(t.side) and RuleHooks.any("will_substitution_ready",[t]):
 		var data: Dictionary={"id":t.id,"tn":tn,"mod":mod,"max":0,"raw":0,"pre_roll":true,"raw_only":true}
 		c.state.pending_resistance=data
