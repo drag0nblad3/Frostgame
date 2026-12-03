@@ -117,4 +117,4 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 
 static func _destroy_undead_result(raw: int,sa: SpellActions,f: Figure,t: Figure,tn: int,mod: int) -> void:
 	if t.in_play() and not StatRoll.succeeds(raw,mod,tn):
-		sa.c._hurt(t,t.health if t.effective_will()<=2 else maxi(0,tn-raw-mod)*3,f,false)
+		sa.c._hurt(t,maxi(1,t.health) if t.effective_will()<=2 else maxi(0,tn-raw-mod)*3,f,false)
