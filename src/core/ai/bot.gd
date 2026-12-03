@@ -49,6 +49,9 @@ static func _resume(c: GameController) -> bool:
 	var f := c.state.active()
 	if f == null or c.awaiting_reaction():
 		return false
+	if RatFlute.interrupting(c.state):
+		RatFlute.play_interrupt(c,f)
+		return _finish(c,f)
 	if not c.state.pending_cast.is_empty():
 		var started:=c.ai_begin()
 		MagicBot.resolve(c)
