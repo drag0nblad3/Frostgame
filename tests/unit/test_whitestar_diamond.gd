@@ -52,3 +52,35 @@ func test_substitute_minimum_and_untargeted_roll() -> void:
 	check_eq(WhitestarDiamond.use(c,a,-1,4),16)
 	_equip(a)
 	check_eq(WhitestarDiamond.use(c,a,40,4),20)
+
+
+func test_raw_only_choice_returns_substituted_roll_without_empowerment() -> void:
+	var a:=fig("wizard",0,Vector2(4,4))
+	var b:=fig("thug",1,Vector2(8,4))
+	var c:=make_game(make_board(),[a,b],LoadedDice.new([1,20]))
+	c.state.reaction_side=0
+	_equip(a)
+	var rolls: Array[int]=[]
+	c._magic.resistance.attempt_raw(a,-1,4,func(raw: int) -> void: rolls.append(raw))
+	check(c.state.pending_resistance.get("raw_only",false))
+	check(BattleSpellAction.execute(c,"will_substitution",{"use":true}))
+	check_eq(rolls,[16])
+	check_eq((c.dice as LoadedDice).queue,[1,20])
+	check(a.items.is_empty())
+
+
+func test_armed_diamond_only_replaces_next_will_roll() -> void:
+	var a:=fig("thug",0,Vector2(4,4))
+	var b:=fig("thug",1,Vector2(8,4))
+	var c:=make_game(make_board(),[a,b],LoadedDice.new([1,13,4]))
+	c.state.reaction_side=0
+	c.state.active_id=a.id
+	a.actions_left=2
+	_equip(a)
+	check(BattleScenarioAction.execute(c,"pd_whitestar_arm"))
+	check_eq(a.actions_left,2)
+	check_eq(c.dice.d20(),1)
+	check_eq(StatRoll.will_raw(c,a,18,2),16)
+	check(a.items.is_empty())
+	check(not a.used_gear.has(WhitestarDiamond.ARMED))
+	check_eq(StatRoll.will_raw(c,a,18,2),13)
