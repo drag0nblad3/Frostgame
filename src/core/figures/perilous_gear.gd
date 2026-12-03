@@ -59,7 +59,7 @@ static func move_test_bonus(f: Figure) -> int:
 static func prevent_poison(c: GameController,f: Figure) -> bool:
 	if not ActiveGear.has(f,"gear_pd_serpent_circlet") or MagicEquipment.suppressed(f):
 		return false
-	var raw:=c.dice.d20()
+	var raw:=StatRoll.will_raw(c,f,14,f.effective_will()+f.roll_penalty())
 	var success:=StatRoll.succeeds(raw,f.effective_will()+f.roll_penalty(),14)
 	c.emit("creature_test",{"id":f.id,"trait":"serpent_circlet","roll":raw,"success":success})
 	return success
