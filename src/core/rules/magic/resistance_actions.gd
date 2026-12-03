@@ -24,6 +24,17 @@ func attempt(t: Figure, tn: int, done: Callable, bonus: int = 0, anyone: bool = 
 	_roll(t,tn,done,mod,anyone,spell)
 
 
+## Raw-only tests retain the caller’s original damage or opposed-result policy.
+func attempt_raw(t: Figure,tn: int,mod: int,done: Callable) -> void:
+	if c.state.human_controls(t.side) and RuleHooks.any("will_substitution_ready",[t]):
+		var data: Dictionary={"id":t.id,"tn":tn,"mod":mod,"max":0,"raw":0,"pre_roll":true,"raw_only":true}
+		c.state.pending_resistance=data
+		continuation=done
+		c.emit("resistance_offer",data.duplicate())
+		return
+	done.call(c.dice.d20())
+
+
 func _roll(t: Figure,tn: int,done: Callable,mod: int,anyone: bool,spell: String) -> void:
 	var raw := c.dice.d20()
 	var success := StatRoll.succeeds(raw, mod, tn)
@@ -77,7 +88,10 @@ func choose_will_substitution(use: bool) -> bool:
 	var done:=continuation
 	continuation=Callable()
 	c.state.pending_resistance={}
-	if use:
+	if p.get("raw_only",false):
+		done.call(int(raw) if use else c.dice.d20())
+		c._magic.advance_shatter()
+	elif use:
 		c.emit("resistance_result",{"id":t.id,"raw":int(raw),"mod":p["mod"],"tn":p["tn"],"spent":0,"power":0,"success":true,"substituted":true})
 		done.call(true)
 		c._magic.advance_shatter()
