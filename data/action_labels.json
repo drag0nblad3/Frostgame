@@ -220,6 +220,8 @@
   "resist_plus": "+1 empower",
   "resist_minus": "−1 empower",
   "pd_rat_flute": "Play Rat Flute",
+  "pd_catch_yes": "Attempt Spellcatcher",
+  "pd_catch_no": "Let spell pass",
   "resist_confirm": "Resolve resistance",
   "will_substitution_yes": "Use Whitestar Diamond",
   "will_substitution_no": "Roll Will normally",
