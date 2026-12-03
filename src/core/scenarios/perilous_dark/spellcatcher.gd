@@ -24,8 +24,8 @@ static func intercept(c: GameController,t: Figure,spell: String) -> bool:
 static func _attempt(c: GameController,f: Figure,tn: int,spell: String) -> bool:
 	if not ActiveGear.ready(f,ITEM):
 		return false
-	var raw:=c.dice.d20()
 	var mod:=f.effective_will()+f.roll_penalty()+MagicEquipment.bonus(f,"resistance")
+	var raw:=StatRoll.will_raw(c,f,tn,mod)
 	var success:=StatRoll.succeeds(raw,mod,tn)
 	var needed:=maxi(0,tn-raw-mini(mod,10))
 	var spent:=0
