@@ -193,10 +193,10 @@ static func activation(c: GameController,f: Figure) -> void:
 	if index>=list.size():
 		return
 	var room: Dictionary=list[index]
-	if int(room["card"])==1 and not f.is_undead() and not f.def.traits.has("construct") and not StatRoll.succeeds(c.dice.d20(),f.effective_will()+f.roll_penalty(),12):
+	if int(room["card"])==1 and not f.is_undead() and not f.def.traits.has("construct") and not StatRoll.succeeds(StatRoll.will_raw(c,f,12,f.effective_will()+f.roll_penalty()),f.effective_will()+f.roll_penalty(),12):
 		f.actions_left=mini(1,f.actions_left)
 	if int(room["card"])==4:
-		if room["penalty"] and not StatRoll.succeeds(c.dice.d20(),f.effective_will()+f.roll_penalty(),12):
+		if room["penalty"] and not StatRoll.succeeds(StatRoll.will_raw(c,f,12,f.effective_will()+f.roll_penalty()),f.effective_will()+f.roll_penalty(),12):
 			c._hurt(f,1,f,false)
 		if f.pos.distance_to(center(index))<=3.0:
 			ExpeditionHazards.attack(c,f,10,"lava")
