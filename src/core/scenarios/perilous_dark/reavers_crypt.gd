@@ -70,7 +70,7 @@ static func apply_trap(c: GameController,t: Figure,id: String) -> void:
 static func trap_resisted(success: bool,c: GameController,t: Figure,id: String) -> void:
 	if not success and t.in_play():
 		if id=="strike_dead":
-			c._hurt(t,t.health,t,false)
+			c._hurt(t,maxi(1,t.health),t,false)
 		else:
 			c._magic._resisted_status(false,t,id,12)
 
