@@ -68,7 +68,7 @@ static func after_fight(c: GameController,a: Figure,b: Figure,res: Dictionary) -
 			for other in Contact.enemies_of(c.state.figures,victim):
 				if other.immune_to_poison() or other.poisoned:
 					continue
-				var raw:=c.dice.d20()
+				var raw:=StatRoll.will_raw(c,other,14,other.effective_will()+other.roll_penalty())
 				var ok:=StatRoll.succeeds(raw,other.effective_will()+other.roll_penalty(),14)
 				c.emit("creature_test",{"id":other.id,"source":victim.id,"trait":"poisonous_ichor","roll":raw,"success":ok})
 				if not ok:
