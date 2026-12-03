@@ -96,10 +96,8 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 			if not Spellcatcher.offer(sa.c,t,id,{"caster":f.id,"target":t.id,"ball":true}):
 				SpellResolution.start_ball(sa,f,t)
 		"destroy_undead":
-			var raw := sa.c.dice.d20()
-			var total := raw + t.effective_will() + t.roll_penalty() + MagicEquipment.bonus(t,"resistance")
-			if not StatRoll.succeeds(raw, t.effective_will() + t.roll_penalty() + MagicEquipment.bonus(t,"resistance"), result["roll"]):
-				sa.c._hurt(t, t.health if t.effective_will() <= 2 else maxi(0, int(result["roll"]) - total) * 3, f, false)
+			var mod:=t.effective_will()+t.roll_penalty()+MagicEquipment.bonus(t,"resistance")
+			sa.resistance.attempt_raw(t,int(result["roll"]),mod,_destroy_undead_result.bind(sa,f,t,int(result["roll"]),mod))
 		"strike_dead":
 			if t.def.id==PlanarLurker.ID:
 				PlanarLurker.resist(sa,f,t,id,int(result["roll"]))
@@ -115,3 +113,8 @@ static func apply(sa: SpellActions, s: GameState, p: Dictionary, f: Figure, t: F
 		_:
 			t.spell_effects[id] = true
 	return null
+
+
+static func _destroy_undead_result(raw: int,sa: SpellActions,f: Figure,t: Figure,tn: int,mod: int) -> void:
+	if t.in_play() and not StatRoll.succeeds(raw,mod,tn):
+		sa.c._hurt(t,t.health if t.effective_will()<=2 else maxi(0,tn-raw-mod)*3,f,false)
