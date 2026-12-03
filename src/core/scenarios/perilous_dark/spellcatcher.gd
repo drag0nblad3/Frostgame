@@ -27,9 +27,16 @@ static func _attempt(c: GameController,f: Figure,tn: int,spell: String) -> bool:
 	var raw:=c.dice.d20()
 	var mod:=f.effective_will()+f.roll_penalty()+MagicEquipment.bonus(f,"resistance")
 	var success:=StatRoll.succeeds(raw,mod,tn)
+	var needed:=maxi(0,tn-raw-mini(mod,10))
+	var spent:=0
+	if not success and raw!=1 and f.def.role in ["wizard","apprentice"] and needed<=2 and needed<f.health+PowerPool.available(f,spell):
+		var power:=PowerPool.spend(f,needed,spell)
+		spent=needed-power
+		c._hurt(f,spent,f,false)
+		success=StatRoll.succeeds(raw,mod,tn,needed)
 	if success:
 		ActiveGear.spend(f,ITEM)
-	c.emit("creature_test",{"id":f.id,"trait":"spellcatcher","roll":raw,"success":success,"tn":tn,"spell":spell})
+	c.emit("creature_test",{"id":f.id,"trait":"spellcatcher","roll":raw,"success":success,"tn":tn,"spell":spell,"spent":spent})
 	return success
 
 
