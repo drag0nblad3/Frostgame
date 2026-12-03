@@ -1,9 +1,10 @@
 class_name PersistencePotion
 extends RefCounted
-## Development policy: automatically drink on lethal damage.
+## A standing choice lets synchronous damage resolve without speculative effects.
 const ITEM := "gear_pd_persistence"
 const UNTIL := "pd_persistence_until"
 const SOURCE := "pd_persistence_source"
+const PRESERVE := "pd_persistence_preserve"
 
 
 static func active(f: Figure) -> bool:
@@ -11,7 +12,7 @@ static func active(f: Figure) -> bool:
 
 
 static func defer(c: GameController,f: Figure,by: Figure) -> bool:
-	if active(f) or not ActiveGear.ready(f,ITEM):
+	if active(f) or not ActiveGear.ready(f,ITEM) or f.used_gear.get(PRESERVE,false):
 		return false
 	var item:=PerilousGear.item(f,ITEM)
 	if item.is_empty():
@@ -56,3 +57,24 @@ static func _finish(c: GameController,f: Figure) -> void:
 static func clear(f: Figure) -> void:
 	f.used_gear.erase(UNTIL)
 	f.used_gear.erase(SOURCE)
+
+
+static func choice(c: GameController) -> String:
+	var f:=c.state.active()
+	if f==null or not f.in_play() or not c.state.human_controls(f.side) or not ActiveGear.ready(f,ITEM) or c.awaiting_reaction() or not c.state.pending_cast.is_empty():
+		return ""
+	return "pd_persistence_arm" if f.used_gear.get(PRESERVE,false) else "pd_persistence_save"
+
+
+static func command(c: GameController,key: String,_args: Dictionary) -> Variant:
+	if key not in ["pd_persistence_arm","pd_persistence_save"]:
+		return null
+	if key!=choice(c):
+		return false
+	var f:=c.state.active()
+	if key=="pd_persistence_save":
+		f.used_gear[PRESERVE]=true
+	else:
+		f.used_gear.erase(PRESERVE)
+	c.emit("gear_policy",{"id":f.id,"gear":ITEM,"preserve":f.used_gear.get(PRESERVE,false)})
+	return true
