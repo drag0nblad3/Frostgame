@@ -76,3 +76,23 @@ func test_checkpoint_and_final_settlement() -> void:
 	check(resumed.state.over)
 	check_eq(_defeats(resumed),1)
 	check(not PersistencePotion.active(restored))
+
+
+func test_player_can_preserve_potion_without_action_cost() -> void:
+	var a:=fig("thug",0,Vector2(4,4))
+	var b:=fig("thug",1,Vector2(8,4))
+	var c:=make_game(make_board(),[a,b],LoadedDice.new([]))
+	c.state.active_id=a.id
+	c.state.reaction_side=0
+	a.actions_left=2
+	_equip(a)
+	check_eq(PersistencePotion.choice(c),"pd_persistence_save")
+	check(BattleScenarioAction.execute(c,"pd_persistence_save"))
+	check_eq(a.actions_left,2)
+	check_eq(PersistencePotion.choice(c),"pd_persistence_arm")
+	check(BattleScenarioAction.execute(c,"pd_persistence_arm"))
+	check(BattleScenarioAction.execute(c,"pd_persistence_save"))
+	c._hurt(a,a.health,b,false)
+	check(a.out_of_action)
+	check(not PersistencePotion.active(a))
+	check(ActiveGear.has(a,PersistencePotion.ITEM))
