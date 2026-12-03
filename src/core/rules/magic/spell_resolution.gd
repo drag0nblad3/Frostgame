@@ -279,7 +279,7 @@ static func _resisted_steal(sa: SpellActions, success: bool, f: Figure, t: Figur
 
 static func _resisted_death(sa: SpellActions, success: bool, f: Figure, t: Figure) -> void:
 	if not success and t.in_play():
-		sa.c._hurt(t, t.health, f, false)
+		sa.c._hurt(t, maxi(1,t.health), f, false)
 
 
 static func _suggestion_result(sa: SpellActions, success: bool, t: Figure, at: Vector2) -> void:
