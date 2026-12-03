@@ -81,8 +81,8 @@ static func pull(c: GameController,f: Figure,resist: String="") -> void:
 	if not active(s) or not f.in_play() or f.def.id=="nullman":
 		return
 	if resist in ["fight","will"]:
-		var raw := c.dice.d20()
 		var mod := (f.effective_fight()+MagicEquipment.bonus(f,"fight_test")) if resist=="fight" else f.effective_will()
+		var raw:=StatRoll.will_raw(c,f,20,mod+f.roll_penalty()) if resist=="will" else c.dice.d20()
 		var passed := StatRoll.succeeds(raw,mod+f.roll_penalty(),20)
 		c.emit("sinkhole_resist",{"id":f.id,"stat":resist,"roll":raw,"success":passed})
 		if passed:
