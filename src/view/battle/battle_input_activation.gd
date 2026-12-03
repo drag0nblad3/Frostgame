@@ -59,6 +59,9 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 	bi.available.append_array(PerilousGear.choices(bi.c))
 	if RatFlute.can_play(bi.c):
 		bi.available.append("pd_rat_flute")
+	var diamond_choice:=WhitestarDiamond.choice(bi.c)
+	if not diamond_choice.is_empty():
+		bi.available.append(diamond_choice)
 	var persistence_choice:=PersistencePotion.choice(bi.c)
 	if not persistence_choice.is_empty():
 		bi.available.append(persistence_choice)
