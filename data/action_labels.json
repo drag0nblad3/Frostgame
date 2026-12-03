@@ -224,6 +224,8 @@
   "pd_catch_no": "Let spell pass",
   "pd_persistence_arm": "Drink persistence if defeated",
   "pd_persistence_save": "Preserve persistence potion",
+  "pd_whitestar_arm": "Use diamond on next Will test",
+  "pd_whitestar_disarm": "Save Whitestar Diamond",
   "resist_confirm": "Resolve resistance",
   "will_substitution_yes": "Use Whitestar Diamond",
   "will_substitution_no": "Roll Will normally",
