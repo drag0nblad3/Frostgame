@@ -46,17 +46,24 @@ func test_calm_allows_withdrawal_not_base_overlap() -> void:
 	check(MoveGrid.new(c.state.board,a,c.state.figures).stops(Vector2i(16,16)))
 
 
-func test_natural_twenty_is_identified_not_treated_as_calm() -> void:
+func test_natural_twenty_interrupts_and_restores_activation() -> void:
 	var a:=fig("thug",0,Vector2(4,4))
 	var rat:=fig("giant_rat",-1,Vector2(6,4))
-	var c:=make_game(make_board(),[a,rat],LoadedDice.new([20]))
+	var b:=fig("thug",1,Vector2(10,10))
+	var c:=make_game(make_board(),[a,rat,b],LoadedDice.new([20,10,10,10,10]))
 	c.state.active_id=a.id
+	c.state.turn=2
 	a.actions_left=2
+	rat.activated=true
 	_equip(a)
 	check(BattleScenarioAction.execute(c,"pd_rat_flute"))
+	check_eq(c.state.active(),rat)
+	check_eq(c.state.current_side(),-1)
 	check(not RatFlute.skips(rat))
-	var pending:=false
-	for e in c.history:
-		if e.type=="expedition_rule_pending" and e.data.get("rule","")=="rat_flute_enrage":
-			pending=true
-	check(pending)
+	check(Bot.resume_activation(c))
+	check_eq(c.state.active(),a)
+	check_eq(c.state.turn,2)
+	check_eq(a.actions_left,1)
+	check(rat.activated)
+	check(not RatFlute.interrupting(c.state))
+	check(Contact.figures_touch(a,rat))
