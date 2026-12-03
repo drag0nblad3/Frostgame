@@ -87,6 +87,8 @@ func side_count() -> int:
 
 
 func current_side() -> int:
+	if RatFlute.interrupting(self):
+		return -1
 	if phase == Phase.CREATURE:
 		return -1
 	if order.is_empty():
