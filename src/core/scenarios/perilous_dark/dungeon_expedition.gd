@@ -178,7 +178,7 @@ static func command(c: GameController,key: String,_args: Dictionary) -> Variant:
 		return true
 	if key=="pd_dungeon_secret":
 		var candidates:=DungeonGeometry.secret_candidates(s,f)
-		var raw:=c.dice.d20()
+		var raw:=StatRoll.will_raw(c,f,20,f.effective_will()+f.roll_penalty())
 		c._spend(f)
 		var success:=StatRoll.succeeds(raw,f.effective_will()+f.roll_penalty(),20)
 		if success:
