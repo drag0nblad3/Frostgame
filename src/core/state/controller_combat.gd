@@ -125,11 +125,15 @@ static func finish_fate_shot(c: GameController, f: Figure, t: Figure, res: Dicti
 	if f.ranged != null:
 		WeaponEnchantment.remove(f,f.ranged.id,WeaponEnchantment.HAMMER)
 	if res.get("wraith",false) and f.in_play():
-		var raw := c.dice.d20()
-		var success := StatRoll.succeeds(raw,f.effective_will()+f.roll_penalty(),8)
-		if not success:
-			f.spell_effects["curse"]=14
-		c.emit("creature_test",{"id":f.id,"trait":"wraith_bow","roll":raw,"success":success})
+		var mod:=f.effective_will()+f.roll_penalty()
+		c._magic.resistance.attempt_raw(f,8,mod,_wraith_test.bind(c,f,mod))
+
+
+static func _wraith_test(raw: int,c: GameController,f: Figure,mod: int) -> void:
+	var success:=StatRoll.succeeds(raw,mod,8)
+	if not success and f.in_play():
+		f.spell_effects["curse"]=14
+	c.emit("creature_test",{"id":f.id,"trait":"wraith_bow","roll":raw,"success":success})
 
 
 ## Named reload_weapon because Script.reload() would shadow a static reload().
