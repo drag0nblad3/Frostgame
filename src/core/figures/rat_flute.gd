@@ -71,6 +71,10 @@ static func _next(c: GameController) -> void:
 			continue
 		p["rat"]=rat.id
 		p["saved"]=BattleSnapshot.pack(rat,["actions_left","moves_taken","acted","non_moves","used_stored_action"])
+		p["side"]=rat.side
+		p["controller"]=rat.controller_id
+		# Enraged rats attack even if the flute wearer previously controlled them.
+		rat.side=-1
 		c.state.active_id=rat.id
 		rat.actions_left=rat.action_limit()
 		rat.moves_taken=0
@@ -90,6 +94,8 @@ static func finish_interrupt(c: GameController,f: Figure) -> bool:
 	if int(p.get("rat",-1))!=f.id:
 		return false
 	BattleSnapshot.restore(f,p["saved"],["actions_left","moves_taken","acted","non_moves","used_stored_action"])
+	if f.side==-1 and f.controller_id==int(p["controller"]):
+		f.side=int(p["side"])
 	_next(c)
 	return true
 
