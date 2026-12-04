@@ -32,6 +32,7 @@ func _ready() -> void:
 	_filter.add_item("All battlefields")
 	_filter.add_item("Core scenarios")
 	_filter.add_item("The Red King")
+	_filter.add_item("Perilous Dark")
 	_filter.custom_minimum_size.y=56
 	_filter.add_theme_font_size_override("font_size",23)
 	_filter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -74,7 +75,9 @@ func _ready() -> void:
 func open(from_home: bool=false) -> void:
 	_from_home=from_home
 	_edit.visible=from_home
-	_filter.set_item_disabled(2,not WarbandSlots.content_profile().enabled.has("red_king"))
+	var profile:=WarbandSlots.content_profile()
+	_filter.set_item_disabled(2,not profile.enabled.has("red_king"))
+	_filter.set_item_disabled(3,not profile.enabled.has("perilous_dark"))
 	if _filter.is_item_disabled(_filter.selected):
 		_filter.select(0)
 	_entries=ScenarioBriefing.available_entries(WarbandSlots.content_profile())
@@ -93,7 +96,8 @@ func _populate() -> void:
 	_ids.clear()
 	for id: String in _entries:
 		var red := id.begins_with("red_king_")
-		if (_filter.selected==1 and red) or (_filter.selected==2 and not red):
+		var solo:=id.begins_with("pd_")
+		if (_filter.selected==1 and (red or solo)) or (_filter.selected==2 and not red) or (_filter.selected==3 and not solo):
 			continue
 		_ids.append(id)
 		_list.add_item(str(_entries[id][0]))
@@ -113,7 +117,7 @@ func _inspect(index: int) -> void:
 	var data: Dictionary=_scenarios[_chosen]
 	var board := _preview_board(str(data["board"]))
 	_name.text=str(entry[0])
-	_category.text="THE RED KING · EXPANSION" if _chosen.begins_with("red_king_") else "CORE · SKIRMISH"
+	_category.text="THE RED KING · EXPANSION" if _chosen.begins_with("red_king_") else ("PERILOUS DARK · SOLO PLAYTEST" if _chosen.begins_with("pd_") else "CORE · SKIRMISH")
 	_table.setup(board)
 	_map.setup_scenario(data,board)
 	WorkshopUI.clear(_detail)
