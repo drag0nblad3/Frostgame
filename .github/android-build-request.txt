@@ -1,1 +1,1 @@
-Android build request: merged experience improvements, performance polish and roster layout guard (PRs #41 and #42), 2026-11-29.
+Android build request: merged Perilous Dark playtest, campaign integration and expansion foundations (PR #43), 2026-12-04.
