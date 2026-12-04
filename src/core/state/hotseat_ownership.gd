@@ -19,6 +19,9 @@ static func owner(c: GameController) -> int:
 	var weapon:=MeleeWeaponChoice.pending(c)
 	if not weapon.is_empty():
 		return figure_side(s,int(weapon["owner"]))
+	var catch_offer:=Spellcatcher.pending(c)
+	if not catch_offer.is_empty():
+		return figure_side(s,int(catch_offer["owner"]))
 	if s.pending_initiative:
 		return int(s.scenario_data.get("hotseat_telescope_owner",-1))
 	if not s.pending_combat.is_empty():

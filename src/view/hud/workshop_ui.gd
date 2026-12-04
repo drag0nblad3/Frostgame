@@ -62,7 +62,9 @@ static func column(parent: Node) -> VBoxContainer:
 static func scroll(parent: Node) -> VBoxContainer:
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	s.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	# Reserve the track width even when content fits. Wrapped labels must not
+	# repeatedly resize as the scrollbar appears and disappears.
+	s.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE
 	s.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	parent.add_child(s)

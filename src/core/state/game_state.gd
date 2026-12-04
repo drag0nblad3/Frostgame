@@ -87,6 +87,8 @@ func side_count() -> int:
 
 
 func current_side() -> int:
+	if RatFlute.interrupting(self):
+		return -1
 	if phase == Phase.CREATURE:
 		return -1
 	if order.is_empty():
@@ -127,11 +129,11 @@ func waiting(side: int) -> Array[Figure]:
 		var creatures: Array[Figure] = []
 		for id in pack_queue:
 			var member := figure(id)
-			if member != null and member.in_play() and member.side < 0 and not member.activated:
+			if member != null and member.in_play() and member.side < 0 and not member.activated and not RuleHooks.any("creature_phase_excluded",[self,member]):
 				creatures.append(member)
 				return creatures
 		for f in side_figures(-1):
-			if not f.activated and not RedKingMadMan.is_ryce(f) and not RedKingTethers.pylon(f):
+			if not f.activated and not RedKingMadMan.is_ryce(f) and not RedKingTethers.pylon(f) and not RuleHooks.any("creature_phase_excluded",[self,f]):
 				creatures.append(f)
 		if RedKingMind.active(self):
 			var wizard := RedKingMind.wizard(self)

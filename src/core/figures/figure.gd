@@ -123,22 +123,22 @@ func effective_move() -> int:
 	var speed := def.move + MagicEquipment.bonus(self, "move") + (2 if spell_effects.has("fleet_feet") else 0) - (1 if spell_effects.has("furious_quill") else 0)
 	if spell_effects.has("potion_speed"):
 		speed = mini(9, speed + 2)
-	return maxi(1, speed-int(spell_effects.get("veil_move_penalty",0)))
+	return maxi(1, PerilousGear.reaver_move(self,speed)-int(spell_effects.get("veil_move_penalty",0)))
 
 
 func effective_will() -> int:
-	return def.will + SummonActions.illusion_will(self) + RedKingGear.woe_will(self) - int(used_gear.get("rk_soulchill_will",0)) - int(used_gear.get("rk_mask_will",0)) + RealityCracks.will_modifier(self) + MagicEquipment.bonus(self, "will") + (2 if spell_effects.has("mind_lock") else 0) + (5 if spell_effects.has("potion_iron_mind") else 0) - (2 if spell_effects.has("possess") else 0)
+	return def.will + RuleHooks.total("figure_will_modifier",[self]) + SummonActions.illusion_will(self) + RedKingGear.woe_will(self) - int(used_gear.get("rk_soulchill_will",0)) - int(used_gear.get("rk_mask_will",0)) + RealityCracks.will_modifier(self) + MagicEquipment.bonus(self, "will") + (2 if spell_effects.has("mind_lock") else 0) + (5 if spell_effects.has("potion_iron_mind") else 0) - (2 if spell_effects.has("possess") else 0)
 
 
 func wounded() -> bool:
-	if battle_ref == null or is_undead() or def.traits.has("construct") or health <= 0 or health >= def.health:
+	if battle_ref == null or is_undead() or def.traits.has("construct") or def.traits.has("never_wounded") or health <= 0 or health >= def.health:
 		return false
 	var s: GameState = battle_ref.get_ref()
 	return s != null and s.wounded_rules and health <= (2 if MagicEquipment.bonus(self,"vigour")>0 else 4)
 
 
 func action_limit() -> int:
-	if petrified_skip or magic_exhausted:
+	if petrified_skip or magic_exhausted or RuleHooks.any("skip_activation",[self]):
 		return 0
 	return 1 if poisoned or wounded() or spell_effects.has("slow") else 2
 
@@ -166,7 +166,7 @@ func treasure_encumbered() -> bool:
 
 
 func early_limit() -> int:
-	return maxi(1, 3 - int(injury_types.get("smashed_jaw", 0)))
+	return 1 if CommandRing.active(self) else maxi(1,3-int(injury_types.get("smashed_jaw",0)))
 
 
 func shooting_defence_penalty() -> int:

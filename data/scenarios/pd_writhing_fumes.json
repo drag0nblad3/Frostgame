@@ -1,0 +1,128 @@
+{
+  "id": "pd_writhing_fumes",
+  "name": "Writhing Fumes",
+  "board": "pd_writhing_fumes",
+  "special": "pd_writhing_fumes",
+  "pd_solo": true,
+  "random_encounters": false,
+  "central_treasure": -1,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            2,
+            1
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            3,
+            1
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            2,
+            2
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            1,
+            3
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16
+      }
+    }
+  ],
+  "creatures": [
+    {
+      "type": "pd_large_vapour_snake",
+      "at": [
+        15,
+        15
+      ]
+    },
+    {
+      "type": "pd_large_vapour_snake",
+      "at": [
+        8,
+        8
+      ]
+    },
+    {
+      "type": "pd_large_vapour_snake",
+      "at": [
+        22,
+        8
+      ]
+    },
+    {
+      "type": "pd_large_vapour_snake",
+      "at": [
+        8,
+        22
+      ]
+    },
+    {
+      "type": "pd_large_vapour_snake",
+      "at": [
+        22,
+        22
+      ]
+    },
+    {
+      "type": "pd_ballista_ii",
+      "at": [
+        25,
+        21.5
+      ]
+    },
+    {
+      "type": "pd_ballista_ii",
+      "at": [
+        21.5,
+        25
+      ]
+    }
+  ],
+  "treasures": [
+    [
+      23.5,
+      8
+    ],
+    [
+      8,
+      23.5
+    ]
+  ]
+}

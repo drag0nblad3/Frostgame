@@ -25,6 +25,10 @@ static func _finish_one(sa: SpellActions, health: int) -> bool:
 		result["failure_damage"]=mini(int(result["failure_damage"]),1)
 	sa.c._hurt(f, hp + int(result["failure_damage"]) + (2 if p.get("cordial", false) else 0), f, false)
 	sa.c.emit("cast_result", {"id": f.id, "spell": id, "target": t.id, "success": result["success"], "roll": result["roll"], "spent": hp, "power": power, "tn": p["tn"], "failure_damage": result["failure_damage"], "scroll": p.get("scroll", false)})
+	TheWarrens.cast(sa.c,bool(result["success"]))
+	PlanarLurker.cast(sa.c,bool(result["success"]))
+	if result["success"]:
+		PerilousCreatureTraits.spell_reaction(sa.c,f)
 	if id == "summon_demon" and int(p["raw"]) == 1 and not p.get("scroll", false):
 		sa.summons.miscast_demon(f)
 		return true
@@ -153,9 +157,31 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 	var mod := Shooting.target_mod(los) + (1 if f.moves_taken > 0 else 0)
 	if t.def.traits.has("large"):
 		mod -= 2
+	var attack: Dictionary={"caster":f.id,"target":t.id,"power":power,"origin":origin,"from":from,"elemental":elemental,"magical":magical,"spell":spell,"mod":mod}
+	if spell!="elemental_ball" and Spellcatcher.offer(sa.c,t,spell,attack):
+		return
+	resume_missile(sa,attack)
+
+
+static func resume_missile(sa: SpellActions,attack: Dictionary) -> void:
+	var s:=sa.c.state
+	var f:=s.figure(int(attack["caster"]))
+	var t:=s.figure(int(attack["target"]))
+	if f==null or t==null or not t.in_play():
+		return
+	if attack.get("ball",false):
+		start_ball(sa,f,t)
+		return
+	var power:=int(attack["power"])
+	var mod:=int(attack["mod"])
+	var origin: Variant=attack["origin"]
+	var from: Vector2=attack["from"]
+	var elemental:=bool(attack["elemental"])
+	var magical:=bool(attack["magical"])
+	var spell:=str(attack["spell"])
 	var ar := sa.c.dice.d20()
 	var dr := sa.c.dice.d20()
-	var a := ar - (2 if RealityCracks.low_gravity(f) else 0) + mini(power + (3 if HolyLantern.glow(t) else 0), 10) + f.roll_penalty()
+	var a := ar + HuntingGround.shoot_modifier(f) - (2 if RealityCracks.low_gravity(f) else 0) + mini(power + (3 if HolyLantern.glow(t) else 0), 10) + f.roll_penalty()
 	var d := dr + mini(t.effective_fight() + Melee.secret_hrut_bonus(t,f) + mod, 10) + t.roll_penalty() + t.shooting_defence_penalty()
 	var won := a > d
 	if s.critical_hits:
@@ -165,7 +191,7 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 		dmg = 0
 	if elemental and MagicEquipment.bonus(t, "absorb") > 0:
 		dmg = ceili(dmg / 2.0)
-	var event := {"id":f.id,"target":t.id,"attack":a,"defence":d,"spell":spell,"origin":from if s.board.floor_layout.is_empty() else (origin if origin is Vector3 else null)}
+	var event := {"id":f.id,"target":t.id,"attack":a,"defence":d,"spell":spell,"magical":magical,"origin":from if s.board.floor_layout.is_empty() else (origin if origin is Vector3 else null)}
 	# Only these spell pipelines can safely suspend without skipping subsequent effects.
 	if elemental and spell in ["elemental_bolt","elemental_ball"] and dmg>0 and s.human_controls(t.side) and ActiveGear.ready(t,RedKingElemental.AMULET):
 		s.scenario_data["rk_spell_absorption"]={"event":event,"damage":dmg}
@@ -177,10 +203,18 @@ static func _shot(sa: SpellActions, f: Figure, t: Figure, power: int, origin: Va
 
 
 static func _apply_shot(sa: SpellActions, f: Figure,t: Figure,dmg: int,event: Dictionary) -> void:
+	dmg=PerilousCreatureTraits.missile_damage(t,str(event.get("spell","")),dmg)
+	var magical:=bool(event.get("magical",true))
+	dmg=PlanarLurker.magic_damage(t,magical,dmg)
+	var alive:=t.in_play()
 	event["dmg"]=dmg
 	sa.c.emit("spell_shot",event)
 	var old_health := t.health
 	sa.c._hurt(t,dmg,f)
+	if str(event.get("spell",""))=="poison_dart" and t.health<old_health:
+		sa.c.poison(t)
+	PerilousCreatureTraits.after_spell_shot(sa.c,t,str(event.get("spell","")),old_health)
+	PlanarLurker.after_damage(sa.c,t,magical,alive)
 	if t.health<old_health:
 		RedKingHill.balance(sa.c,t)
 
@@ -220,7 +254,9 @@ static func _direct_attack(sa: SpellActions, f: Figure,t: Figure,power: int,spel
 	var d := sa.c.dice.d20() + t.effective_fight() + t.roll_penalty()
 	sa.c.emit("magic_impact",{"id":t.id,"spell":spell,"hit":a>d})
 	if a > d:
-		sa.c._hurt(t, maxi(0, a - t.effective_armour()), f, false)
+		var alive:=t.in_play()
+		sa.c._hurt(t,PlanarLurker.magic_damage(t,true,maxi(0,a-t.effective_armour())),f,false)
+		PlanarLurker.after_damage(sa.c,t,true,alive)
 
 
 static func _resisted_status(sa: SpellActions, success: bool, t: Figure, id: String, roll: int) -> void:
@@ -243,7 +279,7 @@ static func _resisted_steal(sa: SpellActions, success: bool, f: Figure, t: Figur
 
 static func _resisted_death(sa: SpellActions, success: bool, f: Figure, t: Figure) -> void:
 	if not success and t.in_play():
-		sa.c._hurt(t, t.health, f, false)
+		sa.c._hurt(t, maxi(1,t.health), f, false)
 
 
 static func _suggestion_result(sa: SpellActions, success: bool, t: Figure, at: Vector2) -> void:
@@ -252,3 +288,35 @@ static func _suggestion_result(sa: SpellActions, success: bool, t: Figure, at: V
 	sa.c._loot.drop_on_death(t)
 	if at != t.pos:
 		sa.movement.move(t, at)
+
+
+static func start_ball(sa: SpellActions,f: Figure,t: Figure) -> void:
+	var s:=sa.c.state
+	var affected: Array[Figure]=[]
+	for other in s.figures:
+		if other.in_play() and other.ring_side==t.ring_side and Shooting.distance(t,other)<=1.0 and (other==t or LineOfSight.check_figures(s.board,t,other).clear):
+			for member in ShotTarget.participants(s.figures,other):
+				if not affected.has(member):
+					affected.append(member)
+	var ids: Array[int]=[]
+	for other in affected:
+		ids.append(other.id)
+	s.scenario_data["rk_ball_queue"]={"caster":f.id,"center":t.id,"origin":t.pos,"origin_world":Vector3(t.pos.x,t.elevation+1.0,t.pos.y),"targets":ids}
+	sa._continue_ball()
+
+
+static func continue_scatter(sa: SpellActions) -> void:
+	var s:=sa.c.state
+	var queue: Dictionary=s.scenario_data.get("pd_scatter_queue",{})
+	if queue.is_empty():
+		return
+	var f:=s.figure(int(queue["caster"]))
+	while not queue["targets"].is_empty():
+		var other:=s.figure(int(queue["targets"].pop_front()))
+		if other==null or not other.in_play():
+			continue
+		var t:=CreatureEffects.reflection_target(sa.c,f,ShotTarget.randomize(sa.c.dice,s.figures,other),"scatter_shot")
+		sa._shot(f,t,0,f.pos,false,true,"scatter_shot")
+		if sa.c.awaiting_reaction():
+			return
+	s.scenario_data.erase("pd_scatter_queue")

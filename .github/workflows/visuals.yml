@@ -1,7 +1,5 @@
 name: Visual previews
 on:
-  pull_request:
-    paths: ['src/view/**', 'data/boards/**', 'data/visual_palettes.json', 'data/exterior_profiles.json', 'tools/capture.gd', 'tools/miniature_gallery.gd', 'tools/interface_capture.gd', 'assets/**', '.github/workflows/visuals.yml']
   workflow_dispatch:
 concurrency:
   group: visual-${{ github.ref }}

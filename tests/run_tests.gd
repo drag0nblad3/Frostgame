@@ -16,7 +16,10 @@ func _init() -> void:
 	for f in DirAccess.get_files_at("res://tests/unit"):
 		if not f.begins_with("test_") or not f.ends_with(".gd"):
 			continue
-		if filter != "" and not f.contains(filter):
+		if filter.begins_with("files:"):
+			if not filter.trim_prefix("files:").split(",").has(f):
+				continue
+		elif filter != "" and not f.contains(filter):
 			continue
 		var started := Time.get_ticks_msec()
 		var script: GDScript = load("res://tests/unit/" + f)

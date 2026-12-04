@@ -14,6 +14,7 @@ const NEIGHBORS := [
 
 var board: Board
 var mover: Figure
+var _single_contact:=false
 var others: Array[Figure] = []
 var cols := 0
 var rows := 0
@@ -31,6 +32,7 @@ static var evaluations := 0
 func _init(b: Board, f: Figure = null, figures: Array[Figure] = []) -> void:
 	board = b
 	mover = f
+	_single_contact=PerilousTactics.active(f)
 	cols = int(b.size.x / STEP) + 1
 	rows = int(b.size.y / STEP) + 1
 	for o in figures:
@@ -69,11 +71,16 @@ func _open(n: Vector2i) -> bool:
 	var height := board.height_at(p)
 	if board.has_water and Swimming.avoids_deep(board,mover,p,height):
 		return false
+	var contacts:=0
 	for o in others:
 		if not BoardTopology.linked(board) and o.pos.distance_squared_to(p)>maxf(REACH_SQ,(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)):
 			continue
 		if MovementContact.blocks(mover,o,others,p,height,running):
 			return false
+		if _single_contact and o.side!=mover.side and not o.spell_effects.has("plane_walk") and Contact.touches_position(o,p,height) and not RuleHooks.any("movement_contact_exempt",[mover,o]):
+			contacts+=1
+			if contacts>1:
+				return false
 	return true
 
 
@@ -88,7 +95,7 @@ func stops(n: Vector2i) -> bool:
 			return true
 	var height := board.height_at(p)
 	for o in others:
-		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height):
+		if o.side != mover.side and (BoardTopology.linked(board) or o.pos.distance_squared_to(p)<=(Contact.CONTACT+0.001)*(Contact.CONTACT+0.001)) and Contact.touches_position(o,p,height) and not RuleHooks.any("movement_contact_exempt",[mover,o]):
 			return true
 	return false
 

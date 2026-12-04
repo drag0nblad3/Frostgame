@@ -20,20 +20,44 @@ static func load_files(fig_path: String = FIGURES, weapon_path: String = WEAPONS
 			db.weapons[key] = WeaponDef.from_dict(key, wd[key])
 	var fd: Dictionary = JsonFile.read(fig_path)
 	if fig_path==FIGURES:
-		for pack_id: String in db.content_profile.enabled:
-			var pack: Dictionary=db.content_profile.packs.get(pack_id,{})
-			if not db.content_profile.packs.has(pack_id) or not ContentProfile.playable(pack):
-				continue
-			var path := str(pack.get("catalogs",{}).get("figures",""))
-			if not path.is_empty():
-				var optional: Dictionary=JsonFile.read(path)
-				for id: String in optional:
-					if db.content_profile.allows("figures",id) and not fd.has(id):
-						fd[id]=optional[id]
+		_add_optional_figures(fd,db.content_profile)
 	for key: String in fd:
 		if not key.begins_with("_"):
 			db.figures[key] = FigureDef.from_dict(key, fd[key], db.weapons)
 	return db
+
+
+## One canonical definition can serve multiple independently enabled books.
+## Only load catalogs that can supply a currently authorized missing figure.
+static func _add_optional_figures(fd: Dictionary,profile: ContentProfile) -> void:
+	var wanted := {}
+	for pack_id: String in profile.enabled:
+		var pack: Dictionary=profile.packs.get(pack_id,{})
+		if not profile.packs.has(pack_id) or not ContentProfile.playable(pack):
+			continue
+		for id: String in pack.get("content",{}).get("figures",[]):
+			if not fd.has(id):
+				wanted[id]=true
+	var catalog_ids := profile.packs.keys()
+	catalog_ids.sort()
+	for pack_id: String in catalog_ids:
+		if wanted.is_empty():
+			break
+		var pack: Dictionary=profile.packs[pack_id]
+		var path := str(pack.get("catalogs",{}).get("figures",""))
+		if path.is_empty():
+			continue
+		var candidates: Array[String]=[]
+		for id: String in pack.get("content",{}).get("figures",[]):
+			if wanted.has(id):
+				candidates.append(id)
+		if candidates.is_empty():
+			continue
+		var optional: Dictionary=JsonFile.read(path)
+		for id: String in candidates:
+			if optional.has(id):
+				fd[id]=optional[id]
+				wanted.erase(id)
 
 
 func get_def(id: String) -> FigureDef:

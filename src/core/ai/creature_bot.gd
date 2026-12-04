@@ -4,6 +4,13 @@ extends RefCounted
 ## member and finally random movement. A pack uses its leader's pursuit.
 
 static func weakest(s: GameState, f: Figure,avoid_mask: bool=true) -> Figure:
+	if f.def.id==ReaversCrypt.WIGHT:
+		var caster: Figure=null
+		for enemy in Contact.enemies_of(s.figures,f):
+			if enemy.def.role in ["wizard","apprentice"] and (caster==null or enemy.health<caster.health or (enemy.health==caster.health and enemy.id<caster.id)):
+				caster=enemy
+		if caster!=null:
+			return caster
 	var target: Figure = null
 	var alternative: Figure=null
 	for enemy in Contact.enemies_of(s.figures, f):
@@ -40,6 +47,13 @@ static func closest(c: GameController, f: Figure, shot: bool = false) -> Figure:
 			continue
 		if shot and not c.can_shoot(t.id):
 			continue
+		if f.def.id==PlanarLurker.ID and not shot and target!=null:
+			var caster:=normal and t.def.role in ["wizard","apprentice"]
+			var prior:=target.def.role in ["wizard","apprentice"] and LineOfSight.check_figures(c.state.board,f,target).clear
+			if caster!=prior:
+				if caster:
+					target=t
+				continue
 		if target == null or Shooting.distance(f, t) < Shooting.distance(f, target):
 			target = t
 	return target
@@ -66,9 +80,13 @@ static func play(c: GameController, f: Figure) -> void:
 				PackRules.remember(c.state, f, enemy)
 				c.fight(enemy.id)
 			return
+		if ReaversCrypt.active(c.state) and f.def.id==ReaversCrypt.RAT:
+			return
 		var target := PackRules.pursuit(c.state, f)
 		if target == null:
 			target = closest(c, f)
+		if target==null:
+			target=DungeonExpedition.pursuit(c.state,f)
 		PackRules.remember(c.state, f, target)
 		if f.def.traits.has("elemental_blast") and c.can_act() and not f.spell_effects.has("blinding_light"):
 			var shot := _blast_target(c,f)
@@ -87,7 +105,10 @@ static func play(c: GameController, f: Figure) -> void:
 		if not c.can_move():
 			return
 		var r := c.reach()
-		var node: Variant = null
+		var node: Variant = PerilousTactics.flat_contact(c.state,f,r) if PerilousTactics.active(f) else null
+		if node!=null:
+			c.move_from_fresh_flat_reach(node,r)
+			continue
 		if target != null:
 			node = BotTargets.advance_node(c.state, f, r, target)
 		elif RedKingSquatter.active(c.state) and f.def.id=="blood_marked_berserker":
@@ -95,7 +116,8 @@ static func play(c: GameController, f: Figure) -> void:
 			if treasure!=null:
 				node=RedKingSquatter.approach_treasure(c.state,f,r,treasure)
 		elif i == 0 and f.moves_taken == 0:
-			node=wander_destination(c,f,r,PackRules.heading(c,f))
+			var heading: Variant=PerilousDarkHooks.idle_heading(c.state,f)
+			node=wander_destination(c,f,r,PackRules.heading(c,f) if heading==null else heading)
 		if node == null or MoveGrid.to_pos(node).distance_to(f.pos) < 0.01:
 			return
 		c.move_from_fresh_flat_reach(node,r)

@@ -61,3 +61,4 @@ static func _install() -> void:
 		return
 	_installed = true
 	RedKingHooks.install()
+	PerilousDarkHooks.install()

@@ -4,11 +4,42 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  impact:
+    runs-on: ubuntu-latest
+    outputs:
+      runtime: ${{ steps.plan.outputs.runtime }}
+      tests: ${{ steps.plan.outputs.tests }}
+      smokes: ${{ steps.plan.outputs.smokes }}
+      bake: ${{ steps.plan.outputs.bake }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select relevant checks
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          VERIFIED_BRANCH: ${{ github.head_ref || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/ci_impact.py --self-test
+          if [ "$EVENT" = workflow_dispatch ]; then
+            python3 tools/ci_impact.py --full
+          else
+            python3 tools/ci_impact.py --base "$BASE" --head "$HEAD" --verified-branch "$VERIFIED_BRANCH"
+          fi
   test:
+    needs: impact
+    if: needs.impact.outputs.runtime == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,15 +49,19 @@ jobs:
           unzip -q Godot_v4.5.1-stable_linux.x86_64.zip
           mv Godot_v4.5.1-stable_linux.x86_64 /usr/local/bin/godot
       - name: Import
+        id: import
         run: |
           set -o pipefail
           godot --headless --import 2>&1 | tee import.log
           ! grep -E "SCRIPT ERROR|Parse Error" import.log
       - name: Unit tests
+        if: needs.impact.outputs.tests != ''
+        env:
+          TEST_FILES: ${{ needs.impact.outputs.tests }}
         run: |
           set -o pipefail
           set +e
-          timeout 240s godot --headless -s tests/run_tests.gd >unit-tests.log 2>&1
+          timeout 240s godot --headless -s tests/run_tests.gd -- "files:$TEST_FILES" >unit-tests.log 2>&1
           result=$?
           set -e
           # Keep repeated engine errors from flooding the GitHub log.
@@ -38,16 +73,19 @@ jobs:
           test "$result" -eq 0
           ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" unit-tests.log
       - name: Player interaction smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',player,')
         run: |
           set -o pipefail
           godot --headless -s tests/player_smoke.gd 2>&1 | tee player-smoke.log
           ! grep -E "SCRIPT ERROR|Parse Error" player-smoke.log
       - name: Scenario briefing smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',scenario,')
         run: |
           set -o pipefail
           timeout 30s godot --headless -s tests/scenario_ui_smoke.gd 2>&1 | tee scenario-ui.log
           ! grep -E "SCRIPT ERROR|Parse Error" scenario-ui.log
       - name: Roster editor smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',roster,')
         run: |
           set -o pipefail
           set +e
@@ -59,32 +97,39 @@ jobs:
           test "$result" -eq 0
           ! grep -E "SCRIPT ERROR|Parse Error" roster-smoke.log
       - name: Campaign inventory smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',inventory,')
         run: |
           set -o pipefail
           timeout 30s godot --headless -s tests/inventory_smoke.gd 2>&1 | tee inventory-smoke.log
           ! grep -E "SCRIPT ERROR|Parse Error" inventory-smoke.log
       - name: Title navigation smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',title,')
         run: |
           set -o pipefail
           timeout 30s godot --headless -s tests/title_smoke.gd 2>&1 | tee title-smoke.log
           ! grep -E "SCRIPT ERROR|Parse Error" title-smoke.log
       - name: Layered gatehouse smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',layered_demo,')
         run: |
           set -o pipefail
           timeout 30s godot --headless -s tests/layered_demo_smoke.gd 2>&1 | tee layered-demo.log
           ! grep -E "SCRIPT ERROR|Parse Error" layered-demo.log
       - name: Layered skirmish interface smoke test
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',layered_skirmish,')
         run: |
           set -o pipefail
           timeout 60s godot --headless -s tests/layered_skirmish_smoke.gd 2>&1 | tee layered-skirmish.log
           ! grep -E "SCRIPT ERROR|Parse Error" layered-skirmish.log
       - name: Smoke run main scene
+        if: always() && !cancelled() && steps.import.outcome == 'success' && contains(format(',{0},', needs.impact.outputs.smokes), ',main,')
         run: |
           set -o pipefail
           godot --headless --quit-after 120 2>&1 | tee smoke.log
           ! grep -E "SCRIPT ERROR|Parse Error" smoke.log
 
   bake-assets:
+    needs: impact
+    if: needs.impact.outputs.bake == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

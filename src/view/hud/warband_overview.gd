@@ -10,7 +10,7 @@ var lineup: WarbandLineup
 var _split: BoxContainer
 var _stage: VBoxContainer
 var _brief: VBoxContainer
-var _slots: HFlowContainer
+var _slots: GridContainer
 var _fill: Button
 
 
@@ -33,7 +33,8 @@ func setup(value: WarbandDraft) -> void:
 	tip.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_brief=WorkshopUI.scroll(_split)
 	_brief.get_parent().size_flags_stretch_ratio=1.0
-	_slots=HFlowContainer.new()
+	_slots=GridContainer.new()
+	_slots.columns=5
 	_slots.add_theme_constant_override("h_separation",6)
 	_slots.add_theme_constant_override("v_separation",6)
 	add_child(_slots)
@@ -41,6 +42,7 @@ func setup(value: WarbandDraft) -> void:
 
 func reflow(narrow: bool) -> void:
 	_split.vertical=narrow
+	_slots.columns=3 if narrow else 5
 	_stage.size_flags_stretch_ratio=1.5 if narrow else 2.7
 	lineup.custom_minimum_size.y=230 if narrow else 170
 

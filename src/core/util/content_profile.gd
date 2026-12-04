@@ -57,10 +57,14 @@ func errors() -> Array[String]:
 
 func allows(category: String,id: String) -> bool:
 	var owners: Array=_owners.get(category+":"+id,[])
+	# Unowned entries belong to the core. Shared entries are supplied by any
+	# enabled playable owner, not by the intersection of all owning books.
+	if owners.is_empty():
+		return true
 	for owner: String in owners:
-		if not enabled.has(owner) or not playable(packs[owner]):
-			return false
-	return true
+		if enabled.has(owner) and playable(packs[owner]):
+			return true
+	return false
 
 
 func rule(id: String) -> bool:

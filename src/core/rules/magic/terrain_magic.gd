@@ -252,6 +252,11 @@ func expire() -> void:
 	for p in s.board.pieces.duplicate():
 		if p.cast_turn < 0:
 			continue
+		var threshold: Variant=RuleHooks.first("spell_expiry_threshold",[s,p.kind.id.trim_prefix("spell_")])
+		if threshold!=null:
+			if c.dice.d20()<=int(threshold):
+				remove(p)
+			continue
 		if p.kind.id == "spell_bridge":
 			if c.dice.d20() <= (1 if p.extended_bridge else 2):
 				remove(p)
@@ -342,6 +347,14 @@ func travel(f: Figure, path: PackedVector2Array, cost: float) -> bool:
 	var orb_contact := false
 	for i in range(1, path.size()):
 		var at := path[i]
+		if FireAndAsh.active(c.state):
+			f.pos=at
+			f.elevation=c.state.board.height_at(at)
+			FireAndAsh.travel_contact(c,f,path[i-1],at)
+			if not f.in_play():
+				chunk.append(at)
+				c.emit("move",{"id":f.id,"path":chunk,"cost":cost})
+				return false
 		if BoardTopology.is_transfer(c.state.board,path[i-1],at):
 			if chunk.size()>1:
 				c.emit("move",{"id":f.id,"path":chunk,"cost":cost})

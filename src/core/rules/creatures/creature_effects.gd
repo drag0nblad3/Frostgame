@@ -23,7 +23,7 @@ static func activation(c: GameController,f: Figure) -> void:
 		if source==f or source.ring_side!=f.ring_side or not source.in_play():
 			continue
 		if source.def.traits.has("aura_of_pain") and Shooting.distance(f,source)<=6.0 and not f.is_demon() and not f.is_undead() and not f.def.traits.has("construct"):
-			var roll := c.dice.d20()
+			var roll := StatRoll.will_raw(c,f,12,f.effective_will()+f.roll_penalty())
 			var success := StatRoll.succeeds(roll,f.effective_will()+f.roll_penalty(),12)
 			c.emit("creature_test",{"id":f.id,"source":source.id,"trait":"aura_of_pain","roll":roll,"success":success})
 			if not success:
@@ -81,9 +81,9 @@ static func _melt(c: GameController,attacker: Figure,target: Figure,roll: int,we
 
 ## Only successfully cast spells call this hook; innate creature attacks do not.
 static func reflection_target(c: GameController,caster: Figure,target: Figure,spell: String,roll: int = -1) -> Figure:
-	if caster==target or not target.in_play() or not target.def.traits.has("spell_reflection"):
+	if caster==target or not target.in_play() or (not target.def.traits.has("spell_reflection") and not PlanarLurker.ability(target,"spell_reflection")):
 		return target
 	var raw := c.dice.d20() if roll<0 else roll
-	var reflected := raw>=16
+	var reflected := raw>=(15 if PlanarLurker.ability(target,"spell_reflection") else 16)
 	c.emit("spell_reflection",{"id":target.id,"caster":caster.id,"spell":spell,"roll":raw,"success":reflected})
 	return caster if reflected else target

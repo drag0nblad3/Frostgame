@@ -18,12 +18,14 @@ func _init() -> void:
 	var profile := ContentProfile.new()
 	if id.begins_with("red_king_"):
 		profile=ContentProfile.new(["red_king"])
+	elif id.begins_with("pd_"):
+		profile=ContentProfile.new(["perilous_dark"])
 	var db := FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,profile)
 	if not profile.errors().is_empty():
 		printerr("FAIL ", "; ".join(profile.errors()))
 		quit(1)
 		return
-	if id.begins_with("red_king_"):
+	if id.begins_with("red_king_") or id.begins_with("pd_"):
 		var source: Dictionary = JsonFile.read(ScenarioLoader.DIR+id+".json")
 		for entry: Dictionary in source.get("creatures",[]):
 			if not db.available(entry["type"]):
@@ -77,7 +79,7 @@ func _init() -> void:
 			lookahead.install(c)
 			handoff_ms+=float(Time.get_ticks_usec()-handoff_started)/1000.0
 		var started:=Time.get_ticks_usec()
-		var ok:=Bot.play_activation(c)
+		var ok:=Bot.play_activation(c) if s.active()==null else Bot.resume_activation(c)
 		c.ai_route_hints={}
 		var ms:=float(Time.get_ticks_usec()-started)/1000.0
 		samples.append(ms)

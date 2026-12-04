@@ -1,0 +1,149 @@
+{
+  "id": "pd_ishers_weapon_shop",
+  "name": "Isher’s Weapon Shop",
+  "board": "pd_ishers_weapon_shop",
+  "special": "pd_ishers_weapon_shop",
+  "pd_solo": true,
+  "random_encounters": false,
+  "central_treasure": -1,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            15,
+            1
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            13.5,
+            1
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            16.5,
+            1
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            14,
+            2.5
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            16,
+            2.5
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            15,
+            3.5
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16
+      }
+    }
+  ],
+  "creatures": [
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        1.5,
+        1.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        3,
+        1.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        28.5,
+        1.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        27,
+        1.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        1.5,
+        28.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        3,
+        28.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        28.5,
+        28.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_thug",
+      "at": [
+        27,
+        28.5
+      ]
+    },
+    {
+      "type": "pd_gnoll_knight",
+      "at": [
+        13.5,
+        25
+      ]
+    },
+    {
+      "type": "pd_gnoll_knight",
+      "at": [
+        16.5,
+        25
+      ]
+    }
+  ],
+  "treasures": [
+    [
+      14,
+      27.75
+    ],
+    [
+      16,
+      27.75
+    ]
+  ]
+}

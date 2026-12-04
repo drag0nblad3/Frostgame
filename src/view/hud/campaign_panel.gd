@@ -86,6 +86,8 @@ var treasure_choice: Label
 var keep_treasure: Button
 var alternate_treasure: Button
 var exchange_treasure: Button
+var _pd_rewards: OptionButton
+var _pd_exchange: Button
 var treasure_dice := Dice.new(0)
 
 
@@ -134,6 +136,11 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 	exchange_treasure=_command(col,"Exchange treasure",func() -> void:
 		if RedKingRewards.exchange(campaign.data,treasure_dice):
 			changed())
+	_pd_rewards=OptionButton.new()
+	col.add_child(_pd_rewards)
+	_pd_exchange=_command(col,"Exchange for selected reward",func() -> void:
+		if _pd_rewards.selected>=0 and PerilousRewards.exchange(campaign.data,str(_pd_rewards.get_selected_metadata()),treasure_dice):
+			changed())
 	spells = OptionButton.new()
 	spells.add_theme_constant_override("icon_max_width",28)
 	col.add_child(spells)
@@ -157,7 +164,7 @@ func setup(progress: CampaignProgress, figures: FigureDb) -> void:
 			changed())
 	recruit = OptionButton.new()
 	for id: String in db.figures:
-		if db.available(id) and (db.get_def(id).role in ["soldier", "apprentice"] or id=="foulhorn"):
+		if db.available(id) and (db.get_def(id).role in ["soldier", "apprentice"] or id=="foulhorn" or (id==PerilousWerewolf.ID and db.content_profile.enabled.has("perilous_dark"))):
 			recruit.add_item(db.get_def(id).name)
 			recruit.set_item_metadata(recruit.item_count - 1, id)
 	col.add_child(recruit)
@@ -306,7 +313,7 @@ func refresh(in_battle: bool) -> void:
 	story_veil.visible=story_start.visible
 	story_strict_pursuit.visible=story_start.visible
 	begin.visible = not d.is_empty()
-	_scenario.visible=not d.is_empty() and not in_battle and not RedKingCampaign.active(d)
+	_scenario.visible=not d.is_empty() and not in_battle and not RedKingCampaign.active(d) and not LinkedExpeditions.active(d)
 	var stage := RedKingCampaign.next_stage(d)
 	_refresh_briefing()
 	_refresh_city_map()
@@ -331,6 +338,8 @@ func refresh(in_battle: bool) -> void:
 	continue_skirmishes.visible=bool(d.get("red_king_reconcile_pending",false)) and not in_battle
 	continue_skirmishes.disabled=not BaseResources.fits(d,db)
 	begin.text=("Play "+str(stage.get("title","")) if not stage.is_empty() else "Story concluded") if RedKingCampaign.active(d) else "Play next campaign skirmish"
+	if LinkedExpeditions.active(d):
+		begin.text="Descend to "+LinkedExpeditions.next_id(d).trim_prefix("pd_").replace("_"," ").capitalize()
 	spells.visible = not d.is_empty() and not in_battle
 	improve.visible = spells.visible
 	_spell_detail.visible=spells.visible
@@ -345,6 +354,8 @@ func refresh(in_battle: bool) -> void:
 	keep_treasure.visible = deciding
 	alternate_treasure.visible = deciding
 	exchange_treasure.visible=false
+	_pd_rewards.hide()
+	_pd_exchange.hide()
 	if deciding:
 		var entry: Dictionary = pending[0]
 		treasure_choice.text = "%d reward choices remaining\nTreasure %d: %s" % [pending.size(), int(entry["token"]) + 1, CampaignProgress.treasure_label(int(entry["first"]))]
@@ -360,6 +371,15 @@ func refresh(in_battle: bool) -> void:
 			alternate_treasure.text = "Choose: " + CampaignProgress.treasure_label(int(entry["second"]))
 		else:
 			alternate_treasure.visible=false
+		var pd_choices:=PerilousRewards.choices(d,entry)
+		if not pd_choices.is_empty():
+			_pd_rewards.clear()
+			var gear_catalog:=CampaignInventory.catalog()
+			for id in pd_choices:
+				_pd_rewards.add_item("Random Perilous Dark treasure" if id=="random" else str(gear_catalog[id]["name"]))
+				_pd_rewards.set_item_metadata(_pd_rewards.item_count-1,id)
+			_pd_rewards.show()
+			_pd_exchange.show()
 		var exchange := RedKingRewards.offer(d,entry)
 		exchange_treasure.visible=not exchange.is_empty()
 		exchange_treasure.text="Exchange for artefact" if exchange=="artefact" else "Exchange for Red King treasure"
@@ -398,6 +418,8 @@ func refresh(in_battle: bool) -> void:
 			lines.append("Finale: "+("Red King defeated." if d.get("red_king_completed",false) else "The invasion was not stopped."))
 		if RedKingCampaign.economy_locked(d) and not RaggedWarbands.active(d):
 			lines.append("Pursued by the Red King: no purchases, hiring or base benefits until after this encounter.")
+	if LinkedExpeditions.active(d):
+		lines.append("UNDERGROUND · Limited recovery; no trading, recruitment or base benefits. One spell attempt per caster.")
 	if RaggedWarbands.active(d):
 		lines.append("RAGGED WARBANDS · %d/10 ready. No hiring, purchases or base benefits. Finish summoning rituals, roll replacements, then assign equipment."%mini(10,RaggedWarbands.ready_count(d)))
 		if RaggedWarbands.ready_count(d)>10:
@@ -464,6 +486,10 @@ func refresh(in_battle: bool) -> void:
 			var id := str(chapter["id"])
 			var status := "Complete" if d.get("red_king_history",[]).has(id) else ("Next" if id==RedKingCampaign.next_id(d) else ("Skipped" if int(chapter["number"])<=int(d.get("red_king_stage",0)) else "Ahead"))
 			history_lines.append("%02d · %s — %s"%[chapter["number"],chapter["title"],status])
+		history_lines.append("")
+	var expedition_trail:=CampaignExpeditions.summary(d,db.content_profile)
+	if not expedition_trail.is_empty():
+		history_lines.append_array(expedition_trail)
 		history_lines.append("")
 	history_lines.append("Latest report")
 	for line: String in d["last_report"]:
@@ -626,7 +652,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_identity_preview.hide()
 	_identity_save.text="Save name and appearance"
 	_sections[5].add_child(_history_summary)
-	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
+	_move_controls(0,[summary,start,story_veil,story_strict_pursuit,story_start,treasure_choice,keep_treasure,alternate_treasure,exchange_treasure,_pd_rewards,_pd_exchange,_scenario,begin,secret_hrut,skip_mind_button,recruit_status,roll_recruits,reconcile_button,continue_skirmishes])
 	_sections[0].move_child(summary,0)
 	_sections[0].move_child(_scenario,1)
 	_sections[0].move_child(_briefing,2)
@@ -646,7 +672,7 @@ func _build_sections(col: VBoxContainer) -> void:
 	_city_map=CampaignCityMap.new()
 	_sections[6].add_child(_city_map)
 	_city_map.destination_selected.connect(func(id: String) -> void:
-		if not _nav.visible or RedKingCampaign.active(campaign.data):
+		if not _nav.visible or RedKingCampaign.active(campaign.data) or LinkedExpeditions.active(campaign.data):
 			return
 		select_scenario(id)
 		scenario_selected.emit(id)
@@ -832,6 +858,6 @@ func _refresh_briefing() -> void:
 	if _briefing==null:
 		return
 	var d := campaign.data
-	var id := RedKingCampaign.next_id(d) if RedKingCampaign.active(d) else str(_scenario.get_selected_metadata())
+	var id := RedKingCampaign.next_id(d) if RedKingCampaign.active(d) else (LinkedExpeditions.next_id(d) if LinkedExpeditions.active(d) else str(_scenario.get_selected_metadata()))
 	_briefing.visible=not d.is_empty() and not id.is_empty()
 	_briefing.text=ScenarioBriefing.description(id) if _briefing.visible else ""

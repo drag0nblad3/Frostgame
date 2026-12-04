@@ -6,7 +6,7 @@ extends RefCounted
 
 static func members(s: GameState, first: Figure) -> Array[Figure]:
 	var out: Array[Figure] = [first]
-	if first.side >= 0 or not first.def.traits.has("pack_hunter"):
+	if PerilousDarkHooks.active(s) or first.side >= 0 or not first.def.traits.has("pack_hunter"):
 		return out
 	var i := 0
 	while i < out.size():

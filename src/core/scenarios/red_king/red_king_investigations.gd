@@ -92,7 +92,7 @@ static func investigate(c: GameController,f: Figure,token: TreasureToken) -> boo
 	c.emit("stand_investigated",{"id":f.id,"treasure":token.id,"result":result,"gold":token.bonus_gold})
 	c.emit("investigation_xp",{"side":f.side,"xp":10})
 	if token.lost:
-		var raw := c.dice.d20()
+		var raw:=StatRoll.will_raw(c,f,16,f.effective_will()+f.roll_penalty())
 		var success := StatRoll.succeeds(raw,f.effective_will()+f.roll_penalty(),16)
 		c.emit("stand_will",{"id":f.id,"roll":raw,"success":success})
 		if not success:

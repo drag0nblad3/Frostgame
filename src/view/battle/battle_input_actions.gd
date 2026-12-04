@@ -44,6 +44,18 @@ static func action(bi: BattleInput, key: String) -> bool:
 		return BattleScenarioAction.execute(bi.c,"ring_switch")
 	if key=="ring_escape":
 		return BattleScenarioAction.execute(bi.c,"ring_escape")
+	if key.begins_with("pd_command_soldier_") or key.begins_with("pd_helmet_fight_") or key.begins_with("pd_vampire_shot_") or key.begins_with("pd_tyco_wall_"):
+		return BattleScenarioAction.execute(bi.c,key)
+	if key in ["pd_sword_heal","pd_manaworm_teeth","pd_rat_flute","pd_catch_yes","pd_catch_no","pd_persistence_arm","pd_persistence_save","pd_whitestar_arm","pd_whitestar_disarm"] or key.begins_with("pd_glow_"):
+		return BattleScenarioAction.execute(bi.c,key)
+	if key.begins_with("pd_clue_") or key.begins_with("pd_take_potion_") or key.begins_with("pd_drink_potion_") or key.begins_with("pd_dungeon_") or key in ["pd_open_room","pd_exit_stair"]:
+		return BattleScenarioAction.execute(bi.c,key)
+	if key=="pd_climb_hole" or key.begins_with("pd_enter_hole_"):
+		return BattleScenarioAction.execute(bi.c,key)
+	if key.begins_with("pd_smash_crystal_"):
+		return BattleScenarioAction.execute(bi.c,key)
+	if key=="expedition_open_gate":
+		return BattleScenarioAction.execute(bi.c,key)
 	if key == "drink_well":
 		return BattleAction.execute(bi.c,"drink_well")
 	if key == "break_ice":

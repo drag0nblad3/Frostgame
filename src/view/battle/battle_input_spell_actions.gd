@@ -79,6 +79,8 @@ static func action_rest(bi: BattleInput, key: String) -> bool:
 			bi._resist_buttons()
 			bi.preview()
 			return false
+		"will_substitution_yes", "will_substitution_no":
+			return BattleSpellAction.execute(bi.c,"will_substitution",{"use":key=="will_substitution_yes"})
 		"resist_confirm":
 			return BattleSpellAction.execute(bi.c,"resist",{"health":bi.empower})
 		"counter_previous", "counter_next":

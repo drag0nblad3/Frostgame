@@ -25,6 +25,7 @@ func _init() -> void:
 	unresizable=true
 	transient=true
 	exclusive=true
+	wrap_controls=false
 
 
 func setup(db: FigureDb,saved: Dictionary={}) -> void:
@@ -33,10 +34,17 @@ func setup(db: FigureDb,saved: Dictionary={}) -> void:
 	if not saved.is_empty():
 		draft.restore_roster(saved)
 	theme=BattleTheme.create()
+	# Isolate the embedded Window from the changing minimum sizes of its pages.
+	# Otherwise a container sort can resize the window and immediately queue
+	# another sort (especially with wrapped text and stretched SubViewports).
+	var host:=Control.new()
+	host.clip_contents=true
+	add_child(host)
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var root := PanelContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_stylebox_override("panel",BattleTheme.panel(Color("101d29"),Color("51636d"),0))
-	add_child(root)
+	host.add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := VBoxContainer.new()
 	frame.add_theme_constant_override("separation",8)
 	root.add_child(frame)
@@ -77,7 +85,6 @@ func setup(db: FigureDb,saved: Dictionary={}) -> void:
 	_presets.changed.connect(_update_summary)
 	close_requested.connect(navigate_back)
 	get_parent().get_viewport().size_changed.connect(_fit)
-	size_changed.connect(_reflow)
 	show_overview()
 
 
@@ -86,16 +93,20 @@ func open(action: String) -> void:
 	show_overview()
 	ModalInput.register(self)
 	var bounds := PhoneSafeArea.safe_rect(get_parent().get_viewport(),4)
-	popup(Rect2i(Vector2i(bounds.position),Vector2i(bounds.size)))
 	_reflow()
+	popup(Rect2i(Vector2i(bounds.position),Vector2i(bounds.size)))
 
 
 func _fit() -> void:
 	if not visible:
 		return
 	var bounds := PhoneSafeArea.safe_rect(get_parent().get_viewport(),4)
-	position=Vector2i(bounds.position)
-	size=Vector2i(bounds.size)
+	_reflow()
+	var target:=Vector2i(bounds.size)
+	if position!=Vector2i(bounds.position):
+		position=Vector2i(bounds.position)
+	if size!=target:
+		size=target
 
 
 func _reflow() -> void:

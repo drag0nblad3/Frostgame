@@ -260,6 +260,31 @@ func _play(e: GameEvent) -> void:
 		"treasure_moved":
 			var token: MeshInstance3D = treasure_views[d["treasure"]]
 			token.position = TableSpace.to_world(d["at"], 0.25 + float(d.get("height",state.board.height_at(d["at"]))))
+		"expedition_potion_found":
+			if treasure_views.has(d["treasure"]):
+				_build_potion_marker(treasure_views[d["treasure"]])
+			if views.has(d["id"]):
+				_float_text(_view(d["id"]),str(d["potion"]).replace("_"," ").capitalize(),Color("a9edb8"))
+		"expedition_clue":
+			if treasure_views.has(d["treasure"]):
+				var marker: MeshInstance3D=treasure_views[d["treasure"]]
+				marker.visible=bool(d["loot"])
+				if d["loot"]:
+					for child in marker.get_children():
+						marker.remove_child(child)
+						child.queue_free()
+					var chest:=BoxMesh.new()
+					chest.size=Vector3(0.6,0.5,0.45)
+					marker.mesh=chest
+					marker.material_override=BoardView._mat(Color(1.0,0.73,0.15),0.3)
+					TerrainDressing.chest(marker)
+			if views.has(d["id"]):
+				_float_text(_view(d["id"]),str(d["result"]),Color("e5d1a0"))
+		"expedition_new_treasure":
+			_build_treasure(state.treasure(int(d["treasure"])))
+		"expedition_treasure_reveal":
+			if treasure_views.has(d["treasure"]):
+				treasure_views[d["treasure"]].visible=true
 		"column_opened":
 			if treasure_views.has(d["treasure"]):
 				var token: MeshInstance3D = treasure_views[d["treasure"]]
@@ -470,41 +495,54 @@ func _float_text(v: FigureView, text: String, color: Color = Color(1, 0.35, 0.3)
 
 func build_treasures() -> void:
 	for token in state.treasures:
-		var marker := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.6, 0.5, 0.45)
-		marker.mesh = box
-		marker.material_override = BoardView._mat(Color(0.42, 0.83, 1.0) if token.frozen else Color(1.0, 0.73, 0.15), 0.3)
-		add_child(marker)
-		if token.investigation:
-			_build_stand(marker)
-		elif RedKingMadMan.rescue(state,token):
-			_build_rescue(marker)
-		else:
-			TerrainDressing.chest(marker)
-		if RedKingRingworld.active(state):
-			var label := Label3D.new()
-			label.text="IN" if token.ring_side==1 else "OUT"
-			label.modulate=Color(0.35,0.95,0.82) if token.ring_side==1 else Color(1.0,0.75,0.4)
-			label.font_size=50
-			label.pixel_size=0.01
-			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			label.position.y=0.6
-			marker.add_child(label)
-		var height := state.board.height_at(token.pos)
-		if not token.surface_id.is_empty():
-			var layout := state.board.floor_geometry()
-			var index := layout.index_of(token.surface_id)
-			if index>=0:
-				height=layout.surfaces[index].height_at(token.pos)
-		marker.position = TableSpace.to_world(token.pos, 0.25 + height)
-		treasure_views[token.id] = marker
-		if not token.unresolved() or (state.scenario_special == "complex_temple" and token.frozen):
-			marker.visible = false
-		elif token.carrier_id >= 0 and views.has(token.carrier_id):
-			var carrier := state.figure(token.carrier_id)
-			marker.reparent(views[token.carrier_id], false)
-			marker.position = Vector3(-0.48 if carrier.second_treasure_id == token.id else 0.48, 0.65, 0)
+		_build_treasure(token)
+
+
+func _build_treasure(token: TreasureToken) -> void:
+	if token==null or treasure_views.has(token.id):
+		return
+	var marker := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.6, 0.5, 0.45)
+	marker.mesh = box
+	marker.material_override = BoardView._mat(Color(0.42, 0.83, 1.0) if token.frozen else Color(1.0, 0.73, 0.15), 0.3)
+	add_child(marker)
+	if DogDays.crystal(state,token):
+		var gem:=PrismMesh.new()
+		gem.size=Vector3(0.55,0.9,0.55)
+		marker.mesh=gem
+		marker.material_override=BoardView._mat(Color(0.38,0.85,1.0),0.3)
+	elif ExpeditionPotions.known(state,token):
+		_build_potion_marker(marker)
+	elif token.investigation:
+		_build_stand(marker)
+	elif RedKingMadMan.rescue(state,token):
+		_build_rescue(marker)
+	else:
+		TerrainDressing.chest(marker)
+	if RedKingRingworld.active(state):
+		var label := Label3D.new()
+		label.text="IN" if token.ring_side==1 else "OUT"
+		label.modulate=Color(0.35,0.95,0.82) if token.ring_side==1 else Color(1.0,0.75,0.4)
+		label.font_size=50
+		label.pixel_size=0.01
+		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		label.position.y=0.6
+		marker.add_child(label)
+	var height := state.board.height_at(token.pos)
+	if not token.surface_id.is_empty():
+		var layout := state.board.floor_geometry()
+		var index := layout.index_of(token.surface_id)
+		if index>=0:
+			height=layout.surfaces[index].height_at(token.pos)
+	marker.position = TableSpace.to_world(token.pos, 0.25 + height)
+	treasure_views[token.id] = marker
+	if not token.unresolved() or (state.scenario_special == "complex_temple" and token.frozen):
+		marker.visible = false
+	elif token.carrier_id >= 0 and views.has(token.carrier_id):
+		var carrier := state.figure(token.carrier_id)
+		marker.reparent(views[token.carrier_id], false)
+		marker.position = Vector3(-0.48 if carrier.second_treasure_id == token.id else 0.48, 0.65, 0)
 
 
 func _build_stand(marker: MeshInstance3D) -> void:
@@ -557,3 +595,23 @@ func _build_rescue(marker: MeshInstance3D) -> void:
 	head.position.y=0.48
 	head.material_override=BoardView._mat(Color("c5ad8e"),0.95)
 	marker.add_child(head)
+
+
+func _build_potion_marker(marker: MeshInstance3D) -> void:
+	for child in marker.get_children():
+		marker.remove_child(child)
+		child.queue_free()
+	var bottle:=SphereMesh.new()
+	bottle.radius=0.25
+	bottle.height=0.6
+	marker.mesh=bottle
+	marker.material_override=BoardView._mat(Color(0.29,0.81,0.48),0.35)
+	var stopper:=MeshInstance3D.new()
+	var top:=CylinderMesh.new()
+	top.top_radius=0.11
+	top.bottom_radius=0.11
+	top.height=0.14
+	stopper.mesh=top
+	stopper.position.y=0.35
+	stopper.material_override=BoardView._mat(Color(0.65,0.40,0.22),0.8)
+	marker.add_child(stopper)

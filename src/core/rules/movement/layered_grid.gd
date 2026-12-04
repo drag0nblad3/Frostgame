@@ -3,6 +3,7 @@ extends RefCounted
 ## Explicit floor graph, with shared contact and movement restrictions.
 var layout: FloorLayout
 var mover: Figure
+var _single_contact:=false
 var others: Array[Figure] = []
 var null_boundary := false
 var null_board: Board
@@ -78,6 +79,7 @@ func reverse_connections() -> void:
 func _init(floors: FloorLayout,f: Figure = null,figures: Array[Figure] = []) -> void:
 	layout=floors
 	mover=f
+	_single_contact=PerilousTactics.active(f)
 	if f!=null and f.battle_ref!=null:
 		var s: GameState = f.battle_ref.get_ref()
 		if s!=null:
@@ -123,9 +125,14 @@ func _compute_open(n: Vector3i) -> bool:
 		return false
 	if board!=null and board.has_water and Swimming.avoids_deep(board,mover,point,at.y):
 		return false
+	var contacts:=0
 	for other: Figure in (others if board!=null and BoardTopology.linked(board) else _nearby.get(Vector2i(n.x,n.y),NO_FIGURES)):
 		if MovementContact.blocks(mover,other,others,point,at.y,running,layout.surface_id(n)):
 			return false
+		if _single_contact and other.side!=mover.side and not other.spell_effects.has("plane_walk") and Contact.touches_position(other,point,at.y,layout.surface_id(n)) and not RuleHooks.any("movement_contact_exempt",[mover,other]):
+			contacts+=1
+			if contacts>1:
+				return false
 	return true
 
 
@@ -152,7 +159,7 @@ func _compute_stops(n: Vector3i) -> bool:
 		if column!=null and column!=ScenarioColumns.contact(board,mover.pos,mover.elevation):
 			return true
 	for other: Figure in (others if board!=null and BoardTopology.linked(board) else _nearby.get(Vector2i(n.x,n.y),NO_FIGURES)):
-		if other.side!=mover.side and Contact.touches_position(other,layout.point(n),layout.height(n),layout.surface_id(n)):
+		if other.side!=mover.side and Contact.touches_position(other,layout.point(n),layout.height(n),layout.surface_id(n)) and not RuleHooks.any("movement_contact_exempt",[mover,other]):
 			return true
 	return false
 

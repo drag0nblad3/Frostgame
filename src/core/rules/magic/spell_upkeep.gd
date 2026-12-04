@@ -21,7 +21,7 @@ static func answer_absorption(sa: SpellActions, use: bool) -> bool:
 
 
 static func _resist_effect(sa: SpellActions, f: Figure, id: String) -> void:
-	if f.in_play() and f.spell_effects.has(id) and StatRoll.succeeds(sa.c.dice.d20(), f.effective_will() + f.roll_penalty() + MagicEquipment.bonus(f,"resistance"), int(f.spell_effects[id])):
+	if f.in_play() and f.spell_effects.has(id) and StatRoll.succeeds(StatRoll.will_raw(sa.c,f,int(f.spell_effects[id]),f.effective_will()+f.roll_penalty()+MagicEquipment.bonus(f,"resistance")), f.effective_will() + f.roll_penalty() + MagicEquipment.bonus(f,"resistance"), int(f.spell_effects[id])):
 		f.spell_effects.erase(id)
 		sa.c.emit("spell_expired", {"id": f.id, "spell": id})
 
@@ -45,7 +45,7 @@ static func on_end_activation(sa: SpellActions, f: Figure) -> void:
 	f.petrified_skip = false
 	sa._resist_effect(f, "slow")
 	sa._resist_effect(f, "plague_of_insects")
-	if f.in_play() and f.control_spell == "mind_control" and StatRoll.succeeds(sa.c.dice.d20(), f.effective_will() + f.roll_penalty() + MagicEquipment.bonus(f,"resistance"), f.control_roll):
+	if f.in_play() and f.control_spell == "mind_control" and StatRoll.succeeds(StatRoll.will_raw(sa.c,f,f.control_roll,f.effective_will()+f.roll_penalty()+MagicEquipment.bonus(f,"resistance")), f.effective_will() + f.roll_penalty() + MagicEquipment.bonus(f,"resistance"), f.control_roll):
 		sa.summons.release(f)
 
 
@@ -54,6 +54,7 @@ static func on_end_turn(sa: SpellActions) -> void:
 		LayeredBridge.expire(sa.c)
 	sa.terrain.expire()
 	for f in sa.c.state.figures:
+		RuleHooks.run("figure_spell_upkeep",[sa.c,f])
 		if f.spell_effects.erase("plane_walk"):
 			sa.c.emit("spell_expired", {"id": f.id, "spell": "plane_walk"})
 		sa._resist_effect(f, "curse")

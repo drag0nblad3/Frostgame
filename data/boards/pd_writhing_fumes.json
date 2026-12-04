@@ -1,0 +1,137 @@
+{
+  "id": "pd_writhing_fumes",
+  "name": "Writhing Fumes",
+  "size": [
+    30,
+    30
+  ],
+  "shared_climbing": true,
+  "pieces": [
+    {
+      "kind": "ruin",
+      "rect": [
+        4,
+        12,
+        4,
+        4
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        12,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        18,
+        12,
+        3,
+        3
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        11,
+        21,
+        3,
+        4
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        24,
+        3,
+        4,
+        3
+      ]
+    },
+    {
+      "kind": "ruin",
+      "rect": [
+        3,
+        25,
+        3,
+        3
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        4,
+        5,
+        3,
+        0.5
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        19,
+        5,
+        3,
+        0.5
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        24,
+        15,
+        0.5,
+        4
+      ]
+    },
+    {
+      "kind": "wall",
+      "rect": [
+        16,
+        25,
+        4,
+        0.5
+      ]
+    },
+    {
+      "kind": "rubble",
+      "rect": [
+        10,
+        12,
+        2,
+        1
+      ]
+    },
+    {
+      "kind": "rubble",
+      "rect": [
+        19,
+        19,
+        2,
+        1
+      ]
+    },
+    {
+      "kind": "temple_gate",
+      "rect": [
+        26.5,
+        29.65,
+        0.6,
+        0.35
+      ]
+    },
+    {
+      "kind": "temple_gate",
+      "rect": [
+        29.65,
+        26.5,
+        0.35,
+        0.6
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "pd_fire_and_ash",
+  "name": "Fire and Ash",
+  "board": "pd_fire_and_ash",
+  "special": "pd_fire_and_ash",
+  "pd_solo": true,
+  "central_treasure": -1,
+  "random_encounters": false,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            0.5,
+            7.5
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            1,
+            6.5
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            1,
+            8.5
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            2,
+            6
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            2,
+            9
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            2,
+            7.5
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16,
+        "telekinesis": 12
+      }
+    }
+  ],
+  "creatures": [],
+  "treasures": []
+}

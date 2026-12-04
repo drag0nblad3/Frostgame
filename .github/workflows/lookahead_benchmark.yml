@@ -1,11 +1,5 @@
 name: Speculative navigation latency
 on:
-  pull_request:
-    paths:
-      - 'src/core/ai/**'
-      - 'src/view/battle/bot*.gd'
-      - 'tests/scenario_sim.gd'
-      - '.github/workflows/lookahead_benchmark.yml'
   workflow_dispatch:
 jobs:
   comparison:

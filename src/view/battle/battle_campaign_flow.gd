@@ -59,6 +59,11 @@ static func _begin_campaign_battle(bs: BattleScene) -> void:
 		if bs._scenario_id.is_empty() or not ScenarioBriefing.available_entries(bs._figures.content_profile).has(bs._scenario_id):
 			return
 		bs.hud.select_scenario(bs._scenario_id)
+	elif LinkedExpeditions.active(bs._campaign.data):
+		bs._scenario_id=LinkedExpeditions.next_id(bs._campaign.data)
+		if not ScenarioBriefing.available_entries(bs._figures.content_profile).has(bs._scenario_id):
+			return
+		bs.hud.select_scenario(bs._scenario_id)
 	elif not RedKingCampaign.freeform_permits(bs._scenario_id):
 		bs._scenario_id=BattleScene.SCENARIO
 		bs.hud.select_scenario(bs._scenario_id)

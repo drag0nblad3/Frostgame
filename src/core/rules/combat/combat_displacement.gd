@@ -105,7 +105,7 @@ func _clear_path(moving: Figure, dest: Vector2,allow_void: bool=false) -> bool:
 
 ## Same guard eligibility, regardless of route geometry.
 func guard_can_intercept(mover: Figure,guard: Figure,ignored: Array[int]) -> bool:
-	return guard.ring_side==mover.ring_side and not ignored.has(guard.id) and not guard.spell_effects.has("plane_walk") and guard.in_play() and guard.side!=mover.side and MoveRules.can_move(guard,c.state.figures) and not guard.petrified_skip and not guard.spell_effects.has("petrify") and IllusionRules.visible_to(c.state.figures,guard,mover) and not BeautyActions.protected_from(c.state,guard,mover)
+	return guard.ring_side==mover.ring_side and not ignored.has(guard.id) and not guard.spell_effects.has("plane_walk") and guard.in_play() and guard.side!=mover.side and MoveRules.can_move(guard,c.state.figures) and not RuleHooks.any("movement_contact_exempt",[mover,guard]) and not guard.petrified_skip and not guard.spell_effects.has("petrify") and IllusionRules.visible_to(c.state.figures,guard,mover) and not BeautyActions.protected_from(c.state,guard,mover)
 
 
 func intercept(mover: Figure, path: PackedVector2Array, ignored: Array[int] = []) -> Dictionary:

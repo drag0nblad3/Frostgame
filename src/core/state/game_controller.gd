@@ -172,6 +172,10 @@ func finish_movement(f: Figure,engaged: bool,arrived: bool=true) -> void:
 	elif not f.in_play():
 		return
 	CreatureSenses.reveal_contacts(self,f)
+	PerilousAttackGear.moved(self,f,engaged)
+	PerilousCreatureTraits.after_move(self,f,engaged)
+	if not f.in_play():
+		return
 	_magic.illusions.after_move(f)
 	GearActions.gutter_after_move(self,f,engaged)
 
@@ -236,7 +240,7 @@ func can_act(for_fight: bool = false) -> bool:
 	var f := state.active()
 	if not for_fight and FuryRules.target(state, f) != null:
 		return false
-	return state.pending_gutter<0 and not awaiting_reaction() and state.pending_cast.is_empty() and f != null and f.in_play() and f.actions_left > 0 and not f.spell_effects.has("plane_walk") and (f.non_moves<2 if RedKingMind.is_wizard(state,f) else (not f.acted or (f.used_stored_action and f.non_moves == 1 and (f.moves_taken > 0 or f.actions_left >= 2)))) and not state.group.movement_pass()
+	return state.pending_gutter<0 and not awaiting_reaction() and state.pending_cast.is_empty() and f != null and f.in_play() and f.actions_left > 0 and not f.spell_effects.has("plane_walk") and (f.non_moves<2 if RedKingMind.is_wizard(state,f) else (not f.acted or (f.used_stored_action and f.non_moves == 1 and (f.moves_taken > 0 or f.actions_left >= 2)))) and (RatFlute.interrupting(state) or not state.group.movement_pass())
 
 
 func can_fight(target_id: int) -> bool:
@@ -405,6 +409,8 @@ func answer_elemental_combat(use: bool) -> bool:
 
 
 func awaiting_reaction() -> bool:
+	if not Spellcatcher.pending(self).is_empty():
+		return true
 	if not CoreScenarioChoice.pending(self).is_empty() or not MeleeWeaponChoice.pending(self).is_empty():
 		return true
 	if state.scenario_data.has("rk_end_choice") or state.scenario_data.has("rk_priority_choice") or state.scenario_data.has("rk_spell_absorption") or state.scenario_data.has("rk_direction_choice") or state.scenario_data.has("rk_lightning_absorb") or state.scenario_data.has("rk_worm_relocation"):

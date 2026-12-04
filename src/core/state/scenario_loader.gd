@@ -26,6 +26,11 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	s.forced_combat = d.get("forced_combat", false)
 	s.creature_db = figures
 	s.content_profile=figures.content_profile
+	if s.content_profile.rule("pd_solo") and bool(d.get("pd_solo",false)):
+		s.scenario_data["pd_solo"]=true
+		s.scenario_data["pd_early_creatures"]=d.get("pd_early_creatures",[]).duplicate()
+		if d.has("turn_limit"):
+			s.scenario_data["turn_limit"]=int(d["turn_limit"])
 	s.spell_catalog = s.content_profile.filter("spells",JsonFile.read("res://data/spells.json"))
 	var next_id := 1
 	var warbands: Array = d.get("warbands", [])
@@ -33,6 +38,8 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 	for side in warbands.size():
 		var wb: Dictionary = warbands[side]
 		s.side_names.append(wb.get("name", "Warband %d" % (side + 1)))
+		if s.scenario_data.get("pd_solo",false):
+			s.scenario_data["pd_level_%d"%side]=int(wb.get("pd_level",0))
 		var schools: Dictionary = JsonFile.read("res://data/schools.json")
 		var school := str(wb.get("school", wb.get("name", ""))).to_lower()
 		if schools.has(school):
@@ -43,10 +50,13 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 		if wb.get("telescope", false):
 			s.telescope_ready[side] = true
 		var deploy_index := 0
+		var custom_solo:=bool(s.scenario_data.get("pd_solo",false)) and bool(wb.get("pd_custom_roster",false))
 		for entry: Dictionary in wb.get("figures", []):
 			if RedKingMind.active(s) and (side!=0 or entry["type"]!="wizard"):
 				continue
 			var at: Array = [0.5,0.5] if RedKingMind.active(s) else entry["at"]
+			if s.scenario_data.get("pd_solo",false) and s.scenario_special in [DungeonExpedition.VAULTS,DungeonExpedition.DEEP] and (wb.get("campaign_roster",false) or custom_solo):
+				at=[31.5+float(deploy_index%2),26.5+floori(deploy_index/2.0)]
 			if s.scenario_special == "underground_library":
 				var position := Vector2(15.0 + float(deploy_index % 5) * 1.5, 1.5 + floori(deploy_index / 5.0) * 1.5)
 				if side == 1:
@@ -73,7 +83,7 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 				var snapped:=MoveGrid.to_pos(MovePlanner.node_at(Vector2(at[0],at[1])))
 				at=[snapped.x,snapped.y]
 			deploy_index += 1
-			if wb.get("campaign_roster",false) and (s.scenario_special.begins_with("red_king_") or not s.board.floor_layout.is_empty()) and not RedKingMind.active(s):
+			if (wb.get("campaign_roster",false) or custom_solo) and (s.scenario_special.begins_with("red_king_") or s.scenario_data.get("pd_solo",false) or not s.board.floor_layout.is_empty()) and not RedKingMind.active(s):
 				var repaired: Variant=CampaignDeployment.find(s,Vector2(at[0],at[1]),side,d)
 				if repaired==null:
 					s.scenario_data["deployment_error"]="No legal starting position for "+str(entry["type"])+". Reduce the deployed roster."
@@ -170,6 +180,17 @@ static func from_dict(d: Dictionary, figures: FigureDb, terrain: TerrainDb) -> G
 		for side in warbands.size():
 			if warbands[side].get("red_king_artefact_recovered",false):
 				s.scenario_data["reduced_hunters_%d"%side]=true
+	WrithingFumes.setup(s)
+	IshersWeaponShop.setup(s)
+	DogDays.setup(s)
+	ReaversCrypt.setup(s)
+	TheWarrens.setup(s)
+	HuntingGround.setup(s)
+	Doorway.setup(s)
+	FireAndAsh.setup(s)
+	DungeonExpedition.setup(s)
+	if FireAndAsh.active(s) and not warbands.is_empty():
+		s.scenario_data["pd_catacomb_map"]=bool(warbands[0].get("pd_catacomb_map",false))
 	return s
 
 

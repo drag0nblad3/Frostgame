@@ -25,7 +25,7 @@ func deployment() -> Dictionary:
 	var locked := RedKingCampaign.economy_locked(data)
 	var reserve := -1 if ragged else BaseResources.reserve_id(RedKingCampaign.capacity_context(data), FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,ContentProfile.from_campaign(data)))
 	for unit: Dictionary in data["units"]:
-		if unit["dead"] or unit.get("dismissed", false) or (ragged and not ragged_ids.has(int(unit["id"]))) or int(unit["miss"]) > 0 or InjuryRules.blind(unit) or int(unit["id"]) == reserve:
+		if unit["dead"] or unit.get("dismissed", false) or (ragged and not ragged_ids.has(int(unit["id"]))) or int(unit["miss"]) > 0 or InjuryRules.blind(unit) or int(unit["id"]) == reserve or not LinkedExpeditions.present(data,int(unit["id"])):
 			continue
 		var entry := {"type": unit["type"], "personal_name":CampaignIdentity.name_of(unit),"appearance":CampaignAppearance.variant(unit),"survived_knockouts":int(unit.get("career",{}).get("knocked_out",0)), "campaign_id": unit["id"], "at": [4.5 + 3.0 * units.size(), 3.0]}
 		entry["standing_order"]=CampaignOrders.normalize(str(unit.get("standing_order","manual")))
@@ -35,7 +35,7 @@ func deployment() -> Dictionary:
 			entry["stat_bonus"] = {"will": 1}
 		var bonuses := InjuryRules.bonuses(unit, entry.get("stat_bonus", {}))
 		entry["injury_types"] = unit.get("injury_types", {}).duplicate(true)
-		entry["starting_loss"] = InjuryRules.starting_loss(unit)
+		entry["starting_loss"] = LinkedExpeditions.loss(data,int(unit["id"]),InjuryRules.starting_loss(unit))
 		entry["campaign_base"] = "" if locked else data.get("base", "")
 		entry["familiar"] = unit.get("familiar", false)
 		entry["awareness"] = unit.get("awareness", false)
@@ -76,7 +76,7 @@ func deployment() -> Dictionary:
 	# Two deployment ranks prevent extra prepared figures from exceeding the table.
 	for i in units.size():
 		units[i]["at"] = [4.5 + 3.0 * (i % 10), 3.0 + 1.5 * floori(i / 10.0)]
-	return {"campaign_roster":true,"name": data["name"], "wounded_rules":bool(data.get("wounded_rules",false)), "school": data["school"], "spells": data["spells"].duplicate(true), "figures": units, "telescope": not locked and BaseResources.owns(data, "celestial_telescope"), "red_king_artefact_recovered": bool(data.get("red_king_artefact_recovered",false)), "red_king_secret_hrut": RedKingMindRewards.secret_selected(data)}
+	return {"campaign_roster":true,"pd_level":int(data.get("level",0)),"pd_catacomb_map":bool(data.get("pd_catacomb_map",false)),"name": data["name"], "wounded_rules":bool(data.get("wounded_rules",false)), "school": data["school"], "spells": data["spells"].duplicate(true), "figures": units, "telescope": not locked and BaseResources.owns(data, "celestial_telescope"), "red_king_artefact_recovered": bool(data.get("red_king_artefact_recovered",false)), "red_king_secret_hrut": RedKingMindRewards.secret_selected(data)}
 
 
 static func _prepared_caster_present(units: Array,id: int) -> bool:
@@ -155,6 +155,7 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 		data.erase("red_king_use_secret_hrut")
 	if plant_target>=0 and not RedKingCampaignGear.plant_choices(data,c,side).has(plant_target):
 		return false
+	LinkedExpeditions.start_settlement(data,c.state,side)
 	CampaignInventory.settle(data, c, side)
 	for item: Dictionary in data["loot"]:
 		if item.get("gear","")==RedKingCampaignGear.POTION_STAFF:
@@ -233,6 +234,24 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 			if f.original_side==side and not f.out_of_action:
 				scenario_xp+=5
 	xp = maxi(0, mini(xp_cap, xp + treasure_xp + mini(kills * 5, 50) + scenario_xp) + int(data.get("dreams_xp", 0)))
+	if WrithingFumes.active(c.state):
+		xp=WrithingFumes.xp(c,side)
+	if IshersWeaponShop.active(c.state):
+		xp=IshersWeaponShop.xp(c,side)
+	if DogDays.active(c.state):
+		xp=DogDays.xp(c,side)
+	if ReaversCrypt.active(c.state):
+		xp=ReaversCrypt.xp(c,side)
+	if TheWarrens.active(c.state):
+		xp=TheWarrens.xp(c,side)
+	if HuntingGround.active(c.state):
+		xp=HuntingGround.xp(c,side)
+	if Doorway.active(c.state):
+		xp=Doorway.xp(c,side)
+	if FireAndAsh.active(c.state):
+		xp=FireAndAsh.xp(c,side)
+	if DungeonExpedition.active(c.state):
+		xp=DungeonExpedition.xp(c,side)
 	if RedKingVeil.active(c.state):
 		xp=RedKingVeil.xp(c,side)
 	if RedKingHerded.active(c.state):
@@ -314,6 +333,13 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 			var roll := raw + (1 if f.def.role=="wizard" and not f.used_gear.get(DeathMask.EVER,false) else 0)
 			if f.def.role=="wizard" and ActiveGear.has(f,"gear_rk_ring_of_destiny"):
 				roll=RedKingGear.destiny_survival(roll)
+			if roll <= (2 if caster else 4) and f.used_gear.get("pd_matriarch_survival",false):
+				var prior:=roll
+				raw=dice.d20()
+				roll=raw+(1 if f.def.role=="wizard" and not f.used_gear.get(DeathMask.EVER,false) else 0)
+				if f.def.role=="wizard" and ActiveGear.has(f,"gear_rk_ring_of_destiny"):
+					roll=RedKingGear.destiny_survival(roll)
+				report.append("Matriarch prey: survival reroll %d → %d."%[prior,roll])
 			var outcome := "recovered"
 			if roll <= (2 if caster else 4):
 				unit["dead"] = true
@@ -333,11 +359,18 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				outcome = "close call; carried items lost"
 			report.append("%s #%d: rolled %d, %s." % [f.label(), f.campaign_id + 1, raw, outcome])
 			break
+	PerilousWerewolf.upkeep(data,report)
+	LinkedExpeditions.record(data,c,side,report)
 	EnchantmentRewards.capture(data, c, side)
 	var secrets := int(data.get("revealed_secrets", 0))
 	data["revealed_secrets"] = 0
 	data["pending_treasure"] = []
 	data["red_king_exchange_used"]=false
+	data["pd_reward_used"]=[]
+	PerilousRewards.recharge(data,dice,report)
+	if ReaversCrypt.active(c.state) and c.state.winner==side:
+		data["loot"].append({"kind":"gear","gear":"gear_pd_reaver_sword","owner":-1})
+		report.append("Recovered the Reaver’s Sword.")
 	# Central treasure gets its own optional reroll, not a Reveal Secret choice.
 	var recovered: Array[TreasureToken] = []
 	for token in c.state.treasures:
@@ -366,7 +399,12 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				report.append("Library central treasure: extra scroll.")
 			else:
 				raw = ScenarioObjectives.library_roll(raw, dice)
-		if RedKingRewards.eligible(c.state):
+		if PerilousDarkHooks.active(c.state):
+			var second:=dice.d20() if secrets>0 and not token.central else 0
+			data["pending_treasure"].append({"token":token.id,"first":raw,"second":second,"central":token.central,"pd_exchange":true,"pd_scenario":c.state.scenario_special})
+			if second>0:
+				secrets-=1
+		elif RedKingRewards.eligible(c.state):
 			var second := dice.d20() if secrets>0 and not token.central else 0
 			var special := (RedKingFire.active(c.state) and token.central) or RedKingRingworld.active(c.state)
 			data["pending_treasure"].append({"token":token.id,"first":raw,"second":second,"central":token.central,"rk_exchange":not special,"rk_artefact":special})
@@ -416,6 +454,10 @@ func settle(c: GameController, dice: Dice, side: int = 0,plant_target: int=-1,su
 				var gold := roll + (100 if roll >= 17 else 0)
 				data["gold"] = int(data["gold"]) + gold
 				report.append("Treasury: +%d gc." % gold)
+	if Doorway.active(c.state) and c.state.scenario_data.get("pd_catacomb_map",false):
+		data["pd_catacomb_map"]=true
+		report.append("Partial catacomb map discovered.")
+	ExpeditionPotions.settle(data,c,side,report)
 	data["last_report"] = report
 	CampaignChronicle.record(data,c,side,chronicle_before)
 	CampaignDiscoveries.record_battle(data,c,side)
@@ -545,6 +587,8 @@ func learn_grimoire(index: int, db: FigureDb) -> bool:
 
 
 func recruitment_cost(id: String, db: FigureDb) -> int:
+	if id==PerilousWerewolf.ID:
+		return PerilousWerewolf.COST
 	if id == "foulhorn":
 		return 200
 	if id == "apprentice":
@@ -559,6 +603,8 @@ func can_hire(id: String, db: FigureDb) -> bool:
 	if not CampaignSuccession.living_wizard(data) or not db.available(id) or not ContentProfile.from_campaign(data).allows("figures",id) or int(data["gold"]) < recruitment_cost(id, db):
 		return false
 	var d := db.get_def(id)
+	if id==PerilousWerewolf.ID:
+		return PerilousWerewolf.can_hire(data,db)
 	if id=="foulhorn":
 		var book := false
 		for item: Dictionary in data["loot"]:
@@ -585,7 +631,7 @@ func hire(id: String, db: FigureDb) -> bool:
 	if not can_hire(id, db):
 		return false
 	data["gold"] = int(data["gold"]) - recruitment_cost(id, db)
-	data["units"].append({"type": id, "id": data["units"].size(), "miss": 0, "injuries": 0, "dead": false,"permanent_summon":id=="foulhorn"})
+	data["units"].append({"type": id, "id": data["units"].size(), "miss": 0, "injuries": 0, "dead": false,"permanent_summon":id in ["foulhorn",PerilousWerewolf.ID],"pd_hired_werewolf":id==PerilousWerewolf.ID})
 	return true
 
 

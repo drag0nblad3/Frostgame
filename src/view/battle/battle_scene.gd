@@ -323,6 +323,8 @@ func new_game(seed_value: int,prepared: GameState=null,deploy: bool=false,hotsea
 			data["reality_cracks"]=_campaign.data.get("reality_cracks",false)
 		elif not hotseat and not _roster.is_empty():
 			data["warbands"][0] = _roster.duplicate(true)
+			if data.get("pd_solo",false):
+				data["warbands"][0]["pd_custom_roster"]=true
 		state=ScenarioLoader.from_dict(data,_figures,_terrain)
 	print("Map load: rules state %.1f ms (reused=%s)"%[float(Time.get_ticks_usec()-began)/1000.0,prepared!=null])
 	state.local_hotseat=hotseat
@@ -744,6 +746,8 @@ func _follow_active_floor() -> void:
 		_floor_actor_surface=""
 		return
 	var next:=FloorViewFilter.follow_active(_visible_floor,_floor_actor,_floor_actor_surface,f.id,f.surface_id)
+	if ExpeditionRooms.in_room(f) and (_floor_actor!=f.id or _floor_actor_surface!=f.surface_id):
+		next=f.surface_id
 	_floor_actor=f.id
 	_floor_actor_surface=f.surface_id
 	if next!=_visible_floor:

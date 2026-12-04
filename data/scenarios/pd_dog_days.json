@@ -1,0 +1,123 @@
+{
+  "id": "pd_dog_days",
+  "name": "The Dog Days",
+  "board": "pd_dog_days",
+  "special": "pd_dog_days",
+  "pd_solo": true,
+  "random_encounters": false,
+  "central_treasure": -1,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            2,
+            1
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            3,
+            1
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            2,
+            2
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            1,
+            3
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16,
+        "telekinesis": 12
+      }
+    }
+  ],
+  "creatures": [
+    {
+      "type": "pd_chronohound",
+      "at": [
+        14,
+        15
+      ]
+    },
+    {
+      "type": "pd_chronohound",
+      "at": [
+        16,
+        15
+      ]
+    },
+    {
+      "type": "pd_chronohound",
+      "at": [
+        29,
+        1
+      ]
+    },
+    {
+      "type": "pd_chronohound",
+      "at": [
+        1,
+        29
+      ]
+    },
+    {
+      "type": "pd_chronohound",
+      "at": [
+        29,
+        29
+      ]
+    }
+  ],
+  "treasures": [
+    [
+      15,
+      16.5
+    ],
+    [
+      27.5,
+      28.5
+    ],
+    [
+      29,
+      15
+    ],
+    [
+      15,
+      29
+    ]
+  ]
+}

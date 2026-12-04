@@ -23,6 +23,11 @@ static func refresh(bi: BattleInput) -> void:
 		bi.preview()
 		return
 	var f := bi.c.state.active()
+	if not Spellcatcher.pending(bi.c).is_empty():
+		bi.mode="pd_spellcatcher"
+		bi.available.assign(["pd_catch_yes","pd_catch_no"])
+		bi.preview()
+		return
 	if bi.c.state.scenario_data.has("rk_priority_choice"):
 		var kind := str(bi.c.state.scenario_data["rk_priority_choice"].get("kind",""))
 		bi.mode=kind if kind in ["convergence","hill_seam"] else "ruins_piece"
@@ -142,6 +147,9 @@ static func _empower_buttons(bi: BattleInput) -> void:
 static func _resist_buttons(bi: BattleInput) -> void:
 	bi.available.assign(["resist_confirm"])
 	var p := bi.c.state.pending_resistance
+	if p.get("pre_roll",false):
+		bi.available.assign(["will_substitution_yes","will_substitution_no"])
+		return
 	if int(p["raw"]) not in [1,20]:
 		bi._vampire_buttons(p,false,bi.c.state.figure(p["id"]))
 	if ActiveGear.ready(bi.c.state.figure(p["id"]), "gear_fate_stone"):

@@ -1,0 +1,70 @@
+{
+  "id": "pd_vaults",
+  "name": "The Vaults",
+  "board": "pd_vaults",
+  "special": "pd_vaults",
+  "pd_solo": true,
+  "central_treasure": -1,
+  "random_encounters": false,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            31.5,
+            26.5
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            32.5,
+            26.5
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            31.5,
+            27.5
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            32.5,
+            27.5
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            31.5,
+            28.5
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            32.5,
+            28.5
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16,
+        "telekinesis": 12
+      }
+    }
+  ],
+  "creatures": [],
+  "treasures": []
+}

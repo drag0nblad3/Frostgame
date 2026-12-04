@@ -179,6 +179,167 @@
           "Switch between inside and outside using a movement action. Short edges wrap; escape through contact with a living Key-Master. Destroy all four to save Frostgrave, but anyone remaining is permanently lost."
         ]
       }
+    },
+    "perilous_dark": {
+      "name": "Perilous Dark",
+      "description": "Solo expeditions, creature pressure and dungeon exploration. Opt-in playtest: ten scenarios and expansion treasure; some timing, geometry and AI choices use digital approximations. Cooperative play is not included.",
+      "status": "playtest",
+      "requires": [],
+      "content": {
+        "rules": [
+          "pd_solo"
+        ],
+        "campaigns": [
+          "perilous_dark"
+        ],
+        "scenarios": [
+          "pd_writhing_fumes",
+          "pd_ishers_weapon_shop",
+          "pd_dog_days",
+          "pd_reavers_crypt",
+          "pd_warrens",
+          "pd_hunting_ground",
+          "pd_doorway",
+          "pd_fire_and_ash",
+          "pd_vaults",
+          "pd_dungeons_deep"
+        ],
+        "boards": [
+          "pd_writhing_fumes",
+          "pd_ishers_weapon_shop",
+          "pd_dog_days",
+          "pd_reavers_crypt",
+          "pd_warrens",
+          "pd_hunting_ground",
+          "pd_doorway",
+          "pd_fire_and_ash",
+          "pd_vaults",
+          "pd_dungeons_deep"
+        ],
+        "figures": [
+          "pd_small_vapour_snake",
+          "pd_large_vapour_snake",
+          "pd_ballista_ii",
+          "pd_gnoll_thug",
+          "pd_gnoll_archer",
+          "pd_gnoll_knight",
+          "pd_borock",
+          "pd_chronohound",
+          "pd_reaver_wight",
+          "pd_manaworm",
+          "pd_matriarch",
+          "pd_hellcrow",
+          "pd_magmite",
+          "pd_ash_statue",
+          "pd_gnoll_man_at_arms",
+          "pd_planar_lurker"
+        ],
+        "magic_equipment": [
+          "gear_pd_orb_plinth",
+          "gear_pd_bane_hand",
+          "gear_pd_bane_two_handed",
+          "gear_pd_rat_flute",
+          "gear_pd_wounding_healing",
+          "gear_pd_serpent_circlet",
+          "gear_pd_glitter_gloves",
+          "gear_pd_horned_helmet",
+          "gear_pd_dancing_blade",
+          "gear_pd_vampiric_crossbow",
+          "gear_pd_persistence",
+          "gear_pd_mindstone",
+          "gear_pd_manaworm_teeth",
+          "gear_pd_spellcatcher",
+          "gear_pd_whitestar",
+          "gear_pd_command_ring",
+          "gear_pd_nimblewalk",
+          "gear_pd_barbarian_blade",
+          "gear_pd_tyco_block",
+          "gear_pd_staff_ring",
+          "gear_pd_werewolf_book",
+          "gear_pd_reaver_sword"
+        ]
+      },
+      "catalogs": {
+        "figures": "res://data/expansions/perilous_dark/figures.json"
+      },
+      "briefings": {
+        "pd_writhing_fumes": [
+          "Writhing Fumes",
+          "Cross the refinery and force the jammed exit before reinforcements overwhelm the expedition.",
+          "Only the far corner door allows extraction. Adjacent allies help force it open; new vapour snakes appear each turn. Carrying treasure does not reduce movement."
+        ],
+        "pd_ishers_weapon_shop": [
+          "Isher’s Weapon Shop",
+          "Get two members to the locks on either side of the enchanted cabinet while gnolls converge.",
+          "At the start of a turn, two unengaged figures at the separate locks reveal the treasure. Return through the entry doorway. Borock arrives by the end of turn five."
+        ],
+        "pd_dog_days": [
+          "The Dog Days",
+          "Smash the four time crystals and destroy the chronohounds they sustain.",
+          "Fight the crystals in melee, or use Telekinesis to bring them closer. Chronohounds return at the end of each turn until every crystal is shattered."
+        ],
+        "pd_reavers_crypt": [
+          "The Reavers' Crypt",
+          "Destroy all six giant rats desecrating the tombs.",
+          "Four Reaver wights return every turn until the rats are dead. The only exit is the entrance; a random trap strikes each turn."
+        ],
+        "pd_warrens": [
+          "The Warrens",
+          "Cross a crowded district and retrieve its two treasures.",
+          "One quarter suffers falling debris each turn. Successful casting attracts additional manaworms. Only the starting and opposite edges permit departure."
+        ],
+        "pd_hunting_ground": [
+          "Hunting Ground",
+          "Cross open snowfields between ruined buildings and extract with treasure.",
+          "Heavy snow limits sight and shooting. Ground may collapse at the end of a turn, isolating a figure in a spider-infested chamber."
+        ],
+        "pd_doorway": [
+          "The Doorway",
+          "Find the four gemstones hidden among eight clue markers.",
+          "Investigate each marker once. Werewolves and wolves arrive every turn. Unlock the portal or retreat through another edge."
+        ],
+        "pd_fire_and_ash": [
+          "Fire and Ash",
+          "Explore four sealed chambers and discover the hidden stairway.",
+          "Force locked doors with friendly support, or find keys. Delays trigger the next room's penalty."
+        ],
+        "pd_vaults": [
+          "The Vaults",
+          "Explore locked branching passages to find the treasure hoard and stairway.",
+          "Opening a door reveals a new dungeon card. Reinforcements arrive every second turn. Only the stairway permits extraction."
+        ],
+        "pd_dungeons_deep": [
+          "Dungeons Deep",
+          "Explore an unpredictable dungeon and find the Gateway Home.",
+          "Each door reveals a room, encounter and possible discovery. Search for secret doors if all paths end. The gateway can appear only after six rooms."
+        ]
+      }
+    },
+    "maze_of_malcor": {
+      "name": "The Maze of Malcor",
+      "description": "Explore the Collegium and discover the lost Pentangle spells. Under development.",
+      "status": "development",
+      "requires": [],
+      "content": {
+        "campaigns": [
+          "maze_of_malcor"
+        ]
+      }
+    },
+    "frostgrave_folio": {
+      "name": "The Frostgrave Folio",
+      "description": "Five mini-campaigns, captains, alchemy and new arcane rewards. Under development.",
+      "status": "development",
+      "requires": [],
+      "content": {
+        "campaigns": [
+          "hunt_for_the_golem",
+          "sellsword",
+          "dark_alchemy",
+          "arcane_locations",
+          "ravages_of_time"
+        ]
+      }
     }
   },
   "_note": "Core Frostgrave 2e is always enabled. Development packs are visible but cannot be enabled until ready."

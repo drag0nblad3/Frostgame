@@ -6,6 +6,7 @@ extends RefCounted
 ## Continues BattleInputMenu.refresh with the active figure.
 static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 	if f == null:
+		bi.available.append_array(CommandRing.choices(bi.c))
 		if bi.c.can_begin_group():
 			bi.available.append("group")
 		if BattleAction.legal(bi.c,"pass_phase"):
@@ -50,6 +51,26 @@ static func refresh_activation(bi: BattleInput, f: Figure) -> void:
 		bi.available.append("ring_switch")
 	if RedKingRingworld.can_escape(bi.c,f):
 		bi.available.append("ring_escape")
+	bi.available.append_array(ExpeditionRooms.choices(bi.c))
+	bi.available.append_array(ExpeditionClues.choices(bi.c))
+	bi.available.append_array(FireAndAsh.choices(bi.c))
+	bi.available.append_array(DungeonExpedition.choices(bi.c))
+	bi.available.append_array(ExpeditionPotions.choices(bi.c))
+	bi.available.append_array(PerilousGear.choices(bi.c))
+	if RatFlute.can_play(bi.c):
+		bi.available.append("pd_rat_flute")
+	var diamond_choice:=WhitestarDiamond.choice(bi.c)
+	if not diamond_choice.is_empty():
+		bi.available.append(diamond_choice)
+	var persistence_choice:=PersistencePotion.choice(bi.c)
+	if not persistence_choice.is_empty():
+		bi.available.append(persistence_choice)
+	bi.available.append_array(PerilousAttackGear.choices(bi.c))
+	bi.available.append_array(TycoBlock.choices(bi.c))
+	for id in DogDays.reachable(bi.c):
+		bi.available.append("pd_smash_crystal_"+str(id))
+	if ExpeditionGate.can_open(bi.c):
+		bi.available.append("expedition_open_gate")
 	if BattleAction.legal(bi.c,"drink_well"):
 		bi.available.append("drink_well")
 	if BattleAction.legal(bi.c,"break_ice"):

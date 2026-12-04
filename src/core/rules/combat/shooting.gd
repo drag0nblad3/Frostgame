@@ -20,6 +20,8 @@ static func blocked_reason(board: Board, figures: Array[Figure], shooter: Figure
 		return "blinded"
 	if shooter.ranged == null:
 		return "no missile weapon"
+	if shooter.used_gear.get("pd_empty_quiver",false):
+		return "out of ammunition"
 	if Swimming.prevents_bow(shooter):
 		return "cannot fire bow or crossbow in deep water"
 	if shooter.ranged.needs_reload and not shooter.loaded:
@@ -58,7 +60,7 @@ static func possible_from_world(board: Board,figures: Array[Figure],shooter: Fig
 ## Legal hypothetical shot and its raw sight result in one query. The
 ## result is decision-local; actual attacks still validate independently.
 static func candidate_sight(board: Board,figures: Array[Figure],shooter: Figure,at: Vector3,target: Figure) -> LineOfSight.Result:
-	if shooter.ring_side!=target.ring_side or shooter.ranged==null or not target.in_play() or not IllusionRules.visible_to(figures,shooter,target) or Contact.in_combat(figures,target):
+	if shooter.ring_side!=target.ring_side or shooter.ranged==null or shooter.used_gear.get("pd_empty_quiver",false) or not target.in_play() or not IllusionRules.visible_to(figures,shooter,target) or Contact.in_combat(figures,target):
 		return null
 	if shooter.ranged.id in ["bow","crossbow"] and Swimming.depth(board,Vector2(at.x,at.z),at.y)==2:
 		return null
@@ -104,14 +106,14 @@ static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int
 	var mod := defence_modifier(board,shooter,target,wraith) if cached_defence==null else int(cached_defence)
 	var null_target := ScenarioNull.muted(target)
 	var magic_shoot := 0 if null_target else (1 if ammo else MagicEquipment.bonus(shooter, "shoot", shooter.ranged.id))
-	var magic_damage := 0 if null_target or ammo else MagicEquipment.bonus(shooter, "damage", shooter.ranged.id)
+	var magic_damage := 0 if null_target or ammo else MagicEquipment.bonus(shooter, "damage", shooter.ranged.id)+(1 if PerilousAttackGear.blood(shooter) else 0)
 	var magical := not null_target and (ammo or WeaponActions.magic_attack(shooter,shooter.ranged))
 	var st := sr + RuleHooks.total("shoot_modifier", [shooter]) + mini(shooter.effective_shoot() + magic_shoot - (0 if null_target else storm_penalty) + (1 if not null_target and not ammo and WeaponEnchantment.active(shooter,shooter.ranged) else 0) + (3 if HolyLantern.glow(target) else 0), 10) + shooter.roll_penalty()
 	var tt := tr + mini(target.effective_fight() + Melee.secret_hrut_bonus(target,shooter) + mod, 10) + target.roll_penalty() + target.shooting_defence_penalty()
 	var dmg := 0
 	var hammer:=0
 	if (not critical_hits and st > tt) or (critical_hits and tr != 20 and (sr == 20 or st > tt)):
-		dmg = Damage.amount(st, shooter.ranged.damage_mod + magic_damage, target.effective_armour() + MagicEquipment.bonus(target, "arrow_armour"), sr, critical_hits and not target.def.traits.has("immune_critical"))
+		dmg = Damage.amount(st, shooter.ranged.damage_mod + magic_damage + PerilousCreatureTraits.shot_bonus(shooter), target.effective_armour() + MagicEquipment.bonus(target, "arrow_armour"), sr, critical_hits and not target.def.traits.has("immune_critical"))
 		if dmg>0 and not null_target and not target.def.traits.has("antithetical_magic") and WeaponEnchantment.active(shooter,shooter.ranged,WeaponEnchantment.HAMMER):
 			hammer=5
 	if (target.spell_effects.has("potion_invulnerability") or target.def.traits.has("immune_normal")) and not magical:
@@ -122,6 +124,13 @@ static func resolve_rolls(board: Board, shooter: Figure, target: Figure, sr: int
 		dmg=0
 	if target.def.traits.has("missile_resistant") and shooter.ranged.id in ["bow","crossbow","javelin"] and not magical:
 		dmg=mini(dmg,2)
+	if target.def.traits.has("pd_vapour") and shooter.ranged.id in PerilousCreatureTraits.MISSILES:
+		dmg=PerilousCreatureTraits.missile_damage(target,shooter.ranged.id,dmg+hammer)
+		hammer=0
+	if target.def.id==FireAndAsh.STATUE and shooter.ranged.id in ["bow","crossbow"]:
+		dmg=0
+		hammer=0
+	dmg=PerilousCreatureTraits.mundane_damage(target,magical,dmg)
 	return {"s_roll": sr, "t_roll": tr, "s_total": st, "t_total": tt, "mod": mod, "dmg": dmg+hammer,"hammer":hammer}
 
 

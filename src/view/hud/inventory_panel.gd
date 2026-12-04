@@ -32,6 +32,7 @@ var ivory_staff: OptionButton
 var ivory_graft: Button
 var staff_potion: OptionButton
 var charge_staff: Button
+var _refill_sword: Button
 var _split: BoxContainer
 var _vault: VBoxContainer
 var _market: VBoxContainer
@@ -125,6 +126,10 @@ func setup(p: CampaignProgress, figures: FigureDb, callback: Callable) -> void:
 		if loot.item_count>0 and staff_potion.item_count>0 and RedKingCampaignGear.charge_staff(campaign.data,int(loot.get_selected_metadata()),int(staff_potion.get_selected_metadata())):
 			changed.call())
 	charge_staff.hide()
+	_refill_sword=_button("Sacrifice healing potion to refill sword",func() -> void:
+		if loot.selected>=0 and staff_potion.selected>=0 and PerilousRewards.refill_sword(campaign.data,int(loot.get_selected_metadata()),int(staff_potion.get_selected_metadata())):
+			changed.call())
+	_refill_sword.hide()
 	loot.item_selected.connect(func(_index: int) -> void:
 		_study_result=""
 		_refresh_item_buttons())
@@ -194,8 +199,12 @@ func refresh() -> void:
 			suffix+=" · "+str(item.get("casting_spell","Choose spell")).replace("_"," ").capitalize()
 		if CampaignInventory.item_id(item) == "gear_staff_casting":
 			suffix += " · " + str(item.get("casting_spell", "unknown")).replace("_", " ").capitalize()
-		if CampaignInventory.item_id(item) == PowerPool.ORB:
+		if CampaignInventory.item_id(item) in [PowerPool.ORB,PerilousRewards.MINDSTONE]:
 			suffix += " · %d power" % PowerPool.remaining(item)
+		if item.has("bane_target"):
+			suffix+=" · Bane: "+str(item["bane_target"]).replace("_"," ").capitalize()
+		if item.get("gear","")==PerilousGear.SWORD:
+			suffix+=" · "+("Healing ready" if item.get("healing_loaded",true) else "Healing empty")
 		if RedKingMaterials.is_supply(CampaignInventory.item_id(item)):
 			suffix+=" · %d uses" % RedKingMaterials.amount(item)
 		if item.get("gear","")==DeathMask.ITEM:
@@ -262,6 +271,7 @@ func _refresh_item_buttons() -> void:
 	staff_potion.clear()
 	staff_potion.hide()
 	charge_staff.hide()
+	_refill_sword.hide()
 	ivory_staff.clear()
 	ivory_staff.hide()
 	ivory_graft.hide()
@@ -291,6 +301,15 @@ func _refresh_item_buttons() -> void:
 	if staff_potion.item_count>0:
 		staff_potion.show()
 		charge_staff.show()
+	for potion_index in PerilousRewards.refill_choices(campaign.data,index):
+		var vial: Dictionary=campaign.data["loot"][potion_index]
+		var owner:=int(vial.get("owner",-1))
+		staff_potion.add_item("Healing potion · "+("Vault" if owner<0 else CampaignIdentity.label(campaign.data["units"][owner])))
+		staff_potion.set_item_metadata(staff_potion.item_count-1,potion_index)
+	if item.get("gear","")==PerilousGear.SWORD and staff_potion.item_count>0:
+		staff_potion.show()
+		charge_staff.hide()
+		_refill_sword.show()
 	for staff_index in CampaignInventory.ivory_staff_choices(campaign.data,index):
 		var staff: Dictionary=campaign.data["loot"][staff_index]
 		ivory_staff.add_item(str(CampaignInventory.catalog()[staff["gear"]]["name"]))
@@ -387,7 +406,7 @@ func _arrange() -> void:
 	_vault.size_flags_stretch_ratio=1.3
 	WorkshopUI.label(_vault,"VAULT & ASSIGNMENT",24,WorkshopUI.GOLD)
 	WorkshopUI.label(_market,"SUPPLIES & OUTFITTING",24,WorkshopUI.GOLD)
-	for control in [summary,loot,item_detail,study_button,recipient_choice,assign_button,sell_button,discard_button,mantle_animal,bind_mantle,book_spell,bind_book,split_fang,mask_start,ivory_staff,ivory_graft,staff_potion,charge_staff]:
+	for control in [summary,loot,item_detail,study_button,recipient_choice,assign_button,sell_button,discard_button,mantle_animal,bind_mantle,book_spell,bind_book,split_fang,mask_start,ivory_staff,ivory_graft,staff_potion,charge_staff,_refill_sword]:
 		control.reparent(_vault,false)
 	for control in [shop,shop_detail,buy_button,caster_equipment,caster_equipment_button,campaign_uses,use_button]:
 		control.reparent(_market,false)

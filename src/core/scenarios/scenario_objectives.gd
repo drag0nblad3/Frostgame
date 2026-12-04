@@ -114,6 +114,10 @@ static func break_ice(c: GameController) -> bool:
 
 
 static func exit_distance(s: GameState, at: Vector2) -> float:
+	if TheWarrens.active(s) or HuntingGround.active(s):
+		return minf(at.y,s.board.size.y-at.y)
+	if ExpeditionGate.configured(s):
+		return at.distance_to(ExpeditionGate.anchor(s))
 	if s.scenario_special != "underground_library":
 		return TreasureRules.edge_distance(s.board, at)
 	var size := s.board.size
@@ -124,6 +128,15 @@ static func exit_distance(s: GameState, at: Vector2) -> float:
 
 
 static func exit_allowed(s: GameState, at: Vector2,side: int=-1) -> bool:
+	if DogDays.active(s) or FireAndAsh.active(s) or DungeonExpedition.active(s):
+		return false
+	if Doorway.active(s):
+		return Doorway.exit_allowed(s,at)
+	if TheWarrens.active(s) or HuntingGround.active(s):
+		return TheWarrens.exit_allowed(s,at)
+	var gate: Variant=ExpeditionGate.exit_allowed(s,at)
+	if gate!=null:
+		return bool(gate)
 	if RealityCracks.blocks_exit(s):
 		return false
 	if RedKingRingworld.active(s):

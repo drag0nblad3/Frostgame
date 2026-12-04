@@ -38,7 +38,7 @@ static func next_id(d: Dictionary) -> String:
 
 
 static func permits(d: Dictionary,id: String) -> bool:
-	return next_id(d)==id if active(d) else freeform_permits(id)
+	return LinkedExpeditions.permits(d,id) and (next_id(d)==id if active(d) else freeform_permits(id))
 
 
 ## Mindscape is a rescue-linked bonus encounter, not a free-form campaign mission.
@@ -64,10 +64,12 @@ static func temporary_lock(d: Dictionary) -> bool:
 
 
 static func economy_locked(d: Dictionary) -> bool:
-	return RaggedWarbands.active(d) or temporary_lock(d)
+	return RaggedWarbands.active(d) or temporary_lock(d) or LinkedExpeditions.active(d)
 
 
 static func suppress_base_after(d: Dictionary,id: String) -> bool:
+	if LinkedExpeditions.active(d):
+		return true
 	if RaggedWarbands.active(d):
 		return true
 	if not active(d):

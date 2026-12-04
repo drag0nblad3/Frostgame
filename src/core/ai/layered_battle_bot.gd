@@ -41,6 +41,8 @@ static func _perform_creature(c: GameController,f: Figure) -> void:
 			return
 		if _act(c,f):
 			return
+		if ReaversCrypt.active(c.state) and f.def.id==ReaversCrypt.RAT:
+			return
 		var quarry:=PackRules.pursuit(c.state,f)
 		if quarry==null:
 			quarry=CreatureBot.closest(c,f)
@@ -113,7 +115,8 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	# Choose an objective before generating a dense movement field. A
 	# bounded planned route contains actual legal fine edges and can be
 	# declared immediately inside the deterministic bot command.
-	if BotTacticalRoute.try_move(c,f,grid):
+	var solo_creature:=PerilousTactics.active(f)
+	if not solo_creature and BotTacticalRoute.try_move(c,f,grid):
 		c.ai_end("directed_tactical",started)
 		return true
 	started=c.ai_begin()
@@ -121,6 +124,13 @@ static func _move_inner(c: GameController,f: Figure) -> bool:
 	c.ai_end("local_reach",started)
 	if reach.cost.is_empty():
 		return false
+	if solo_creature:
+		var contact: Variant=PerilousTactics.floor_contact(c.state,f,layout,reach)
+		if contact!=null:
+			return c.move_from_fresh_reach(contact,reach)
+		# Retain directed long-range planning if no legal single-move attack.
+		if BotTacticalRoute.try_move(c,f,grid):
+			return true
 	var extracting:=f.treasure_id>=0 or (f.side>=0 and RedKingInvestigations.active(c.state) and not RedKingInvestigations.has_objectives(c.state)) or (f.side==0 and RedKingVeil.active(c.state)) or (f.side>=0 and RedKingHerded.active(c.state) and f.pos.y-float(c.state.scenario_data.get("herd_veil",0.0))<8.0)
 	var center_escape:=f.side>=0 and RealityCracks.id(c.state)==12
 	var safe_route:=RedKingVeil.active(c.state) or RedKingHerded.active(c.state)
@@ -366,7 +376,8 @@ static func _shooting_spot_inner(c: GameController,f: Figure,layout: FloorLayout
 static func _wander(c: GameController,f: Figure,layout: FloorLayout,reach: LayeredReach) -> bool:
 	if f.moves_taken>0:
 		return false
-	var best: Variant=wander_destination(c,f,layout,reach,PackRules.heading(c,f))
+	var heading: Variant=PerilousDarkHooks.idle_heading(c.state,f)
+	var best: Variant=wander_destination(c,f,layout,reach,PackRules.heading(c,f) if heading==null else heading)
 	return best!=null and c.move_from_fresh_reach(best,reach)
 
 

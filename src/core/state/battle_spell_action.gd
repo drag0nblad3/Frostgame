@@ -43,6 +43,7 @@ static func _apply(c: GameController,key: String,args: Dictionary) -> bool:
 		"cancel_control": return c._magic.cancel(target)
 		"cancel_bridge": return c.cancel_floor_bridge() if layered else c._magic.terrain.cancel_bridge(c.state.active())
 		"resist": return c._magic.resistance.answer(int(args.get("health",0)))
+		"will_substitution": return c._magic.resistance.choose_will_substitution(bool(args.get("use",false)))
 		"resist_fate": return c._magic.resistance.reroll_fate()
 		"resist_amulet": return c._magic.resistance.use_amulet()
 		"cast_fate": return c._magic.reroll_fate()
@@ -58,7 +59,7 @@ static func _apply(c: GameController,key: String,args: Dictionary) -> bool:
 		"vampire_donor","vampire_adjust":
 			var cast := bool(args.get("cast",false))
 			var pending := c.state.pending_cast if cast else c.state.pending_resistance
-			if pending.is_empty():
+			if pending.is_empty() or pending.get("pre_roll",false):
 				return false
 			if key=="vampire_donor":
 				return VampireStaff.cycle(c,pending,cast)

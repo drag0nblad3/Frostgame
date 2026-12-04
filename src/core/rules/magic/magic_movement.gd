@@ -290,7 +290,7 @@ func finish_blink(f: Figure,t: Figure,direction: Vector2,extend: bool,reroll: bo
 
 
 func can_swap(f: Figure, a: Figure, b: Figure) -> bool:
-	return a != b and a.ring_side==b.ring_side and f.ring_side==b.ring_side and b.in_play() and not ScenarioNull.muted(a) and not ScenarioNull.muted(b) and Shooting.distance(a, b) <= 12.0 and Shooting.distance(f, b) <= 24.0 and LineOfSight.check_figures(c.state.board,f,b).clear
+	return a.def.id!=DogDays.HOUND and b.def.id!=DogDays.HOUND and a != b and a.ring_side==b.ring_side and f.ring_side==b.ring_side and b.in_play() and not ScenarioNull.muted(a) and not ScenarioNull.muted(b) and Shooting.distance(a, b) <= 12.0 and Shooting.distance(f, b) <= 24.0 and LineOfSight.check_figures(c.state.board,f,b).clear
 
 
 func transpose(f: Figure, a: Figure, b: Figure, roll: int) -> void:

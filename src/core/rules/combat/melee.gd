@@ -16,7 +16,7 @@ static func support(figures: Array[Figure], f: Figure, enemy: Figure) -> int:
 		if not Contact.figures_touch(o, enemy):
 			continue
 		if Contact.enemies_of(figures, o).size() == 1:
-			bonus += maxi(0,SUPPORT-MagicEquipment.bonus(enemy,"support_reduction"))
+			bonus += maxi(0,SUPPORT-MagicEquipment.bonus(enemy,"support_reduction")-PerilousCreatureTraits.support_reduction(enemy))
 	return bonus
 
 
@@ -24,7 +24,8 @@ static func fight_mod(figures: Array[Figure], f: Figure, enemy: Figure, charging
 	if RuleHooks.any("objective_figure", [f]):
 		return 0
 	var net := clampi(support(figures, f, enemy) - support(figures, enemy, f), 0, 6)
-	return mini(f.effective_fight() + Swimming.fight_penalty(f) + secret_hrut_bonus(f,enemy) + f.melee.fight_mod + MagicEquipment.bonus(f, "fight", f.melee.id) + net + (2 if charging and f.has_horns() else 0) + (1 if WeaponEnchantment.active(f,f.melee) else 0), 10)
+	var weapon_mod:=2 if PerilousAttackGear.helmet(f) else f.melee.fight_mod+MagicEquipment.bonus(f,"fight",f.melee.id)+(1 if WeaponEnchantment.active(f,f.melee) else 0)
+	return mini(f.effective_fight()+Swimming.fight_penalty(f)+secret_hrut_bonus(f,enemy)+weapon_mod+net+(2 if charging and (f.has_horns() or f.def.id==FireAndAsh.HELLCROW) else 0),10)
 
 
 ## Rolls the fight. Returns {a_roll, b_roll, a_total, b_total, a_dmg, b_dmg}:
@@ -72,16 +73,23 @@ static func _damage_parts(total: int, winner: Figure, loser: Figure, natural: in
 	var extra := (2 if winner.def.traits.has("strong") or winner.used_gear.get("rk_skull_strong",false) else 0) + (1 if winner.spell_effects.has("potion_fury") else 0)
 	if loser.is_undead():
 		extra += MagicEquipment.bonus(winner,"undead_damage")
-	var dmg := Damage.amount(total, winner.melee.damage_mod + (2 if winner.melee.id=="unarmed" and winner.def.traits.has("blood_marked") else 0) + MagicEquipment.bonus(winner, "damage", winner.melee.id) + MagicEquipment.bonus(winner, "melee_damage") + loser.melee.enemy_damage_mod + extra, _armour(winner,loser), natural, false)
+	var weapon_damage:=0 if PerilousAttackGear.helmet(winner) else winner.melee.damage_mod+(2 if winner.melee.id=="unarmed" and winner.def.traits.has("blood_marked") else 0)+MagicEquipment.bonus(winner,"damage",winner.melee.id)
+	var incoming:=2 if PerilousAttackGear.helmet(loser) else loser.melee.enemy_damage_mod
+	var dmg := Damage.amount(total,weapon_damage+MagicEquipment.bonus(winner,"melee_damage")+incoming+extra,_armour(winner,loser),natural,false)
 	if winner.def.traits.has("powerful") or (winner.def.traits.has("energy_drain") and MagicEquipment.bonus(loser,"energy_drain_immunity")==0 and not loser.is_undead() and not loser.def.traits.has("construct")):
 		dmg *= 2
 	if critical_hits and natural == 20 and not loser.def.traits.has("immune_critical"):
 		dmg += 5
-	var hammer:=5 if dmg>0 and WeaponEnchantment.active(winner,winner.melee,WeaponEnchantment.HAMMER) and not loser.def.traits.has("antithetical_magic") else 0
+	var hammer:=5 if dmg>0 and not PerilousAttackGear.helmet(winner) and WeaponEnchantment.active(winner,winner.melee,WeaponEnchantment.HAMMER) and not loser.def.traits.has("antithetical_magic") else 0
 	if immune:
 		return Vector2i(0,hammer)
 	if dmg > 0 and natural != 1:
 		dmg += RuleHooks.total("melee_damage_bonus", [winner, loser])
+	if dmg>0 and winner.def.id==FireAndAsh.HELLCROW:
+		dmg+=4
+	if not PerilousAttackGear.helmet(winner):
+		dmg=PerilousGear.bane_damage(winner,loser,dmg)
+	dmg=PerilousCreatureTraits.mundane_damage(loser,WeaponActions.magic_attack(winner,winner.melee),dmg)
 	return Vector2i(dmg,hammer)
 
 

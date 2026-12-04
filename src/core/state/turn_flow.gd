@@ -25,6 +25,7 @@ func start_turn() -> void:
 		_finish(int(before["winner"]))
 		return
 	s.turn += 1
+	RuleHooks.run("turn_start",[_c])
 	var override: Variant=RuleHooks.first("turn_limit",[s])
 	var limit:=int(s.scenario_data.get("turn_limit",GameState.MAX_TURNS if override==null else int(override)))
 	if limit>0 and s.turn>limit:
@@ -45,6 +46,11 @@ func start_turn() -> void:
 	s.order.clear()
 	s.order_index = 0
 	s.phase = Phase.WIZARD
+	if RuleHooks.first("phase_sequence",[s])!=null:
+		s.scenario_data["phase_cursor"]=0
+	if RuleHooks.any("no_initiative_roll",[s]):
+		_roll_initiative(false)
+		return
 	if s.local_hotseat:
 		s.scenario_data["hotseat_telescope_choices"]={}
 		if _offer_hotseat_telescope():
@@ -107,13 +113,16 @@ func _roll_initiative(use: bool) -> void:
 			bonuses[f.side] = mini(4, int(bonuses.get(f.side, 0)) + 2)
 	for side: int in s.telescope_ready.keys():
 		var spend:=bool(s.scenario_data.get("hotseat_telescope_choices",{}).get(side,false)) if s.local_hotseat else (side != s.reaction_side or use)
-		if _can_telescope(side) and spend:
+		if not RuleHooks.any("no_initiative_roll",[s]) and _can_telescope(side) and spend:
 			bonuses[side] = int(bonuses.get(side, 0)) + 5
 			s.telescope_ready.erase(side)
 			_c.emit("telescope_used", {"side": side})
 	s.scenario_data.erase("hotseat_telescope_choices")
-	var ini := Initiative.roll(_c.dice, s.side_count(), bonuses)
-	s.order = ini["order"]
+	var ini: Dictionary= {"order":[0],"rolls":[]} if RuleHooks.any("no_initiative_roll",[s]) else Initiative.roll(_c.dice, s.side_count(), bonuses)
+	if RuleHooks.any("no_initiative_roll",[s]):
+		s.order.assign([0])
+	else:
+		s.order=ini["order"]
 	s.order_index = 0
 	s.phase = Phase.WIZARD
 	s.early.capture(s)
@@ -139,7 +148,11 @@ func after_activation() -> void:
 func _settle() -> void:
 	var s := _c.state
 	while not s.over and s.waiting(s.current_side()).is_empty():
-		if s.phase == Phase.CREATURE:
+		var custom: Variant=RuleHooks.first("phase_sequence",[s])
+		var sequence: Array=Phase.ORDER if custom==null else custom
+		var cursor:=Phase.ORDER.find(s.phase) if custom==null else int(s.scenario_data.get("phase_cursor",0))
+		# A creature phase is a single neutral side, not an initiative pass.
+		if cursor==sequence.size()-1 and (s.phase==Phase.CREATURE or s.order_index>=s.order.size()-1):
 			_c._magic.on_end_turn()
 			CreatureEffects.end_turn(_c)
 			RuleHooks.run("turn_end",[_c])
@@ -148,14 +161,16 @@ func _settle() -> void:
 			resume_end_turn()
 			return
 		s.order_index += 1
-		if s.order_index < s.order.size():
+		if s.phase!=Phase.CREATURE and s.order_index < s.order.size():
 			continue
 		s.order_index = 0
-		var i := Phase.ORDER.find(s.phase) + 1
-		if i >= Phase.ORDER.size():
+		var i := cursor+1
+		if i >= sequence.size():
 			start_turn()
 			return
-		s.phase = Phase.ORDER[i]
+		s.phase = sequence[i]
+		if custom!=null:
+			s.scenario_data["phase_cursor"]=i
 		RuleHooks.run("before_phase",[_c])
 		s.fast_acts.clear()
 		s.early.capture(s)
@@ -164,7 +179,10 @@ func _settle() -> void:
 			if CoreScenarioChoice.pending(_c).is_empty():
 				ScenarioGenie.retry_pending(_c)
 		if s.phase != Phase.CREATURE or not s.waiting(-1).is_empty():
-			_c.emit("phase", {"phase": s.phase})
+			var phase_event: Dictionary={"phase":s.phase}
+			if custom!=null:
+				phase_event["phase_cursor"]=i
+			_c.emit("phase",phase_event)
 		if not CoreScenarioChoice.pending(_c).is_empty():
 			return
 
@@ -177,6 +195,10 @@ func resume_end_turn() -> void:
 	if RuleHooks.any("victory_after_turn",[s]) and _check_victory():
 		return
 	RuleHooks.run("turn_end_resume",[_c])
+	if not s.pending_resistance.is_empty():
+		return
+	if PerilousDarkHooks.active(s) and _check_victory():
+		return
 	_c._encounters.on_end_turn()
 	start_turn()
 
@@ -229,6 +251,7 @@ func _check_victory() -> bool:
 
 
 func _finish(winner: int) -> void:
+	RuleHooks.run("battle_finished",[_c])
 	_c.state.over = true
 	_c.state.winner = winner
 	_c.emit("game_over", {"winner": winner, "turn": _c.state.turn})

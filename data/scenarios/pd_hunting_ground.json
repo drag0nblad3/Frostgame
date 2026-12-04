@@ -1,0 +1,136 @@
+{
+  "id": "pd_hunting_ground",
+  "name": "Hunting Ground",
+  "board": "pd_hunting_ground",
+  "special": "pd_hunting_ground",
+  "pd_solo": true,
+  "random_encounters": false,
+  "central_treasure": -1,
+  "warbands": [
+    {
+      "name": "Expedition",
+      "school": "elementalist",
+      "figures": [
+        {
+          "type": "wizard",
+          "at": [
+            10,
+            0.5
+          ]
+        },
+        {
+          "type": "apprentice",
+          "at": [
+            12,
+            0.5
+          ]
+        },
+        {
+          "type": "thug",
+          "at": [
+            14,
+            0.5
+          ]
+        },
+        {
+          "type": "thief",
+          "at": [
+            16,
+            0.5
+          ]
+        },
+        {
+          "type": "archer",
+          "at": [
+            18,
+            0.5
+          ]
+        },
+        {
+          "type": "infantryman",
+          "at": [
+            20,
+            0.5
+          ]
+        }
+      ],
+      "spells": {
+        "elemental_bolt": 12,
+        "elemental_shield": 10,
+        "heal": 12,
+        "fleet_feet": 12,
+        "strength": 12,
+        "combat_awareness": 16,
+        "telekinesis": 12
+      }
+    }
+  ],
+  "creatures": [
+    {
+      "type": "ice_spider",
+      "at": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": "ice_spider",
+      "at": [
+        29,
+        1
+      ]
+    },
+    {
+      "type": "ice_spider",
+      "at": [
+        1,
+        29
+      ]
+    },
+    {
+      "type": "ice_spider",
+      "at": [
+        29,
+        29
+      ]
+    },
+    {
+      "type": "ice_spider",
+      "at": [
+        1,
+        15
+      ]
+    },
+    {
+      "type": "ice_spider",
+      "at": [
+        29,
+        15
+      ]
+    },
+    {
+      "type": "pd_matriarch",
+      "at": [
+        10,
+        13
+      ]
+    },
+    {
+      "type": "pd_matriarch",
+      "at": [
+        19.5,
+        20
+      ]
+    }
+  ],
+  "treasures": [
+    [
+      10,
+      12
+    ],
+    [
+      19,
+      21
+    ]
+  ]
+}

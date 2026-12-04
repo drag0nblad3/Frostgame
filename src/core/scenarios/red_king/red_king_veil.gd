@@ -204,7 +204,7 @@ static func _return_defeated(c: GameController) -> void:
 static func reality(c: GameController,f: Figure,roll: int) -> void:
 	if roll in range(1,4) or roll in range(10,13) or roll in range(22,25) or roll in range(16,19):
 		var tn := 10 if roll<=3 else (12 if roll<=12 else (14 if roll<=18 else 16))
-		var raw := c.dice.d20()
+		var raw:=StatRoll.will_raw(c,f,tn,f.effective_will()+f.roll_penalty())
 		var passed := StatRoll.succeeds(raw,f.effective_will()+f.roll_penalty(),tn)
 		c.emit("reality_will",{"id":f.id,"roll":raw,"tn":tn,"success":passed})
 		if not passed:
