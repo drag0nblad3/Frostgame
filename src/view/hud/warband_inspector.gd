@@ -78,7 +78,8 @@ func _build_choices() -> void:
 		return
 	WorkshopUI.label(_chooser,"MAGIC SCHOOLS" if slot==0 else "RECRUIT CATALOGUE",19,WorkshopUI.GOLD)
 	if _hiring():
-		var filters := HFlowContainer.new()
+		var filters := GridContainer.new()
+		filters.columns=2
 		_chooser.add_child(filters)
 		for name in ["All","Standard","Specialist","Affordable"]:
 			var button := WorkshopUI.button(filters,name,_set_filter.bind(name))
