@@ -29,6 +29,8 @@ static func bane_target(raw: int) -> String:
 
 
 static func award(d: Dictionary,id: String,dice: Dice) -> bool:
+	if not ContentProfile.from_campaign(d).rule("pd_solo"):
+		return false
 	var item: Dictionary={"kind":"gear","gear":id,"owner":-1}
 	if id=="gear_pd_bane":
 		id="gear_pd_bane_hand" if dice.d20()<=14 else "gear_pd_bane_two_handed"
@@ -50,7 +52,7 @@ static func award(d: Dictionary,id: String,dice: Dice) -> bool:
 
 static func choices(d: Dictionary,entry: Dictionary) -> Array[String]:
 	var out: Array[String]=[]
-	if not entry.get("pd_exchange",false):
+	if not entry.get("pd_exchange",false) or not ContentProfile.from_campaign(d).rule("pd_solo"):
 		return out
 	var used: Array=d.get("pd_reward_used",[])
 	if not used.has("random"):
