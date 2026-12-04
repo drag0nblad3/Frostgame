@@ -64,6 +64,10 @@ static func _resume(c: GameController) -> bool:
 		c.ai_end("healing",started)
 		if c.awaiting_reaction():
 			return true
+	if f.side>=0 and RatFlute.bot_wants(c,f):
+		BattleScenarioAction.execute(c,"pd_rat_flute")
+		if c.awaiting_reaction() or c.state.active()!=f:
+			return true
 	if f.side >= 0:
 		var started:=c.ai_begin()
 		var prepared:=RedKingBot.prepare(c,f)
