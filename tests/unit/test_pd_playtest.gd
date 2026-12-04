@@ -13,7 +13,7 @@ func test_playtest_profile_and_all_solo_maps() -> void:
 		var id:=str(chapter[0])
 		check(ScenarioBriefing.available_entries(profile).has(id),id)
 		check(not ScenarioBriefing.available_entries(core).has(id),id)
-		var source:=JsonFile.read(ScenarioLoader.DIR+id+".json")
+		var source: Dictionary=JsonFile.read(ScenarioLoader.DIR+id+".json")
 		for creature: Dictionary in source.get("creatures",[]):
 			check(figures.available(creature["type"]),id+" creature "+str(creature["type"]))
 		var s:=ScenarioLoader.from_dict(source,figures,terrain())
@@ -64,7 +64,7 @@ func test_custom_and_campaign_rosters_use_solo_deployment_zones() -> void:
 	for chapter: Array in CampaignExpeditions.stages(profile):
 		var id:=str(chapter[0])
 		for band in [roster,progress.deployment()]:
-			var source:=JsonFile.read(ScenarioLoader.DIR+id+".json")
+			var source: Dictionary=JsonFile.read(ScenarioLoader.DIR+id+".json")
 			source["warbands"][0]=band.duplicate(true)
 			var s:=ScenarioLoader.from_dict(source,figures,terrain())
 			var c:=GameController.new(s,Dice.new(19))
