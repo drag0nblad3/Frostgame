@@ -30,8 +30,11 @@ static func build(inspector: WarbandInspector,parent: VBoxContainer) -> void:
 	var weapons: Array=draft.wizard_weapons if wizard else draft.apprentice_weapons
 	var limit := 5 if wizard else 4
 	WorkshopUI.label(parent,"EQUIPMENT · %d/%d SLOTS"%[CasterLoadout.weapon_slots(weapons),limit],18,WorkshopUI.GOLD)
-	var flow := HFlowContainer.new()
+	# Fixed columns avoid FlowContainer height/width feedback inside a scroll.
+	var flow := GridContainer.new()
+	flow.columns=2
 	flow.add_theme_constant_override("h_separation",8)
+	flow.add_theme_constant_override("v_separation",4)
 	parent.add_child(flow)
 	for id in ["staff","hand_weapon","two_handed","bow","crossbow"]:
 		if not draft.db.content_profile.allows("weapons",id):
