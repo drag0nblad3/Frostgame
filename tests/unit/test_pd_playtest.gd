@@ -50,3 +50,29 @@ func test_equipment_award_equip_and_loadout() -> void:
 		d["expansions"]=[]
 		check(not CampaignInventory.assign_item(d,index,0,figures),id+" core-only assignment")
 		check_eq(PerilousRewards.catalog()[id]["buy"],0,id)
+
+
+func test_custom_and_campaign_rosters_use_solo_deployment_zones() -> void:
+	var profile:=ContentProfile.new(["perilous_dark"])
+	var figures:=FigureDb.load_files(FigureDb.FIGURES,FigureDb.WEAPONS,profile)
+	var draft:=WarbandDraft.new(figures)
+	draft.choose_defaults()
+	var roster:=draft.as_warband()
+	var progress:=CampaignProgress.new()
+	progress.start(roster,profile)
+	roster["pd_custom_roster"]=true
+	for chapter: Array in CampaignExpeditions.stages(profile):
+		var id:=str(chapter[0])
+		for band in [roster,progress.deployment()]:
+			var source:=JsonFile.read(ScenarioLoader.DIR+id+".json")
+			source["warbands"][0]=band.duplicate(true)
+			var s:=ScenarioLoader.from_dict(source,figures,terrain())
+			var c:=GameController.new(s,Dice.new(19))
+			check(not s.scenario_data.has("deployment_error"),id+" "+str(s.scenario_data.get("deployment_error","")))
+			check_eq(s.side_figures(0).size(),band["figures"].size(),id)
+			for unit in s.side_figures(0):
+				check(CampaignDeployment.zone(s,0,unit.pos),id+" deployment zone")
+				check(s.board.can_stand(unit.pos,Figure.BASE_RADIUS),id+" terrain")
+				for other in s.side_figures(0):
+					if unit!=other:
+						check(unit.pos.distance_to(other.pos)>=Contact.OVERLAP-0.001,id+" overlap")
