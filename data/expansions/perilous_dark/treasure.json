@@ -42,7 +42,7 @@
     "live": false,
     "bonus": {},
     "expansion": "perilous_dark",
-    "help": "Affects visible giant rats with Will tests. Effect pending."
+    "help": "Play as an action. Visible giant rats test Will against 16; failures skip their next activation and cannot force combat this turn. A natural 20 triggers immediate retaliation. Development verification pending."
   },
   "gear_pd_wounding_healing": {
     "name": "Sword of Wounding and Healing",
@@ -126,7 +126,7 @@
     "live": false,
     "bonus": {},
     "expansion": "perilous_dark",
-    "help": "Allows a defeated figure to act temporarily. Effect pending."
+    "help": "If defeated, drink to remain active at zero Health for three turns; further damage removes the figure. Choose whether to preserve the potion or use it if defeated. Development verification pending."
   },
   "gear_pd_mindstone": {
     "name": "Mindstone (4)",
@@ -160,7 +160,7 @@
     "live": false,
     "bonus": {},
     "expansion": "perilous_dark",
-    "help": "Will test to intercept magical shooting attacks. Effect pending."
+    "help": "Attempt to catch a spell-generated shot: Will TN20 against attacks on the wearer, TN22 within 2 inches. Casters may empower. Only a successful catch exhausts the glove for the battle. Development verification pending."
   },
   "gear_pd_whitestar": {
     "name": "Whitestar Diamond",
@@ -171,7 +171,7 @@
     "live": false,
     "bonus": {},
     "expansion": "perilous_dark",
-    "help": "Single-use automatic Will test success. Effect pending."
+    "help": "Consume before a Will roll for the minimum successful result, or a roll of 16 without a target number. Arm for the next synchronous Will test or choose at a resistance prompt. Development verification pending."
   },
   "gear_pd_command_ring": {
     "name": "Ring of Command",
