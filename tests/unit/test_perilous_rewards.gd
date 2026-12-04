@@ -2,7 +2,7 @@ extends TestCase
 
 
 func test_reward_table_and_exchanges() -> void:
-	var d: Dictionary={"loot":[],"last_report":[],"pending_treasure":[{"pd_exchange":true,"pd_scenario":IshersWeaponShop.ID},{"pd_exchange":true,"pd_scenario":IshersWeaponShop.ID},{"pd_exchange":true,"pd_scenario":IshersWeaponShop.ID}]}
+	var d: Dictionary={"expansions":["perilous_dark"],"loot":[],"last_report":[],"pending_treasure":[{"pd_exchange":true,"pd_scenario":IshersWeaponShop.ID},{"pd_exchange":true,"pd_scenario":IshersWeaponShop.ID},{"pd_exchange":true,"pd_scenario":IshersWeaponShop.ID}]}
 	check_eq(PerilousRewards.TABLE.size(),20)
 	for info in PerilousRewards.catalog().values():
 		check_eq(info["buy"],0)
@@ -16,7 +16,7 @@ func test_reward_table_and_exchanges() -> void:
 
 
 func test_arms_choice_once_and_sword_refill() -> void:
-	var d: Dictionary={"loot":[],"last_report":[],"pending_treasure":[{"pd_exchange":true,"pd_scenario":DogDays.ID},{"pd_exchange":true,"pd_scenario":DogDays.ID}]}
+	var d: Dictionary={"expansions":["perilous_dark"],"loot":[],"last_report":[],"pending_treasure":[{"pd_exchange":true,"pd_scenario":DogDays.ID},{"pd_exchange":true,"pd_scenario":DogDays.ID}]}
 	check(PerilousRewards.exchange(d,MagicEquipment.ARM_TABLE[0],LoadedDice.new([])))
 	check(not PerilousRewards.exchange(d,MagicEquipment.ARM_TABLE[1],LoadedDice.new([])))
 	d["loot"].append({"gear":PerilousGear.SWORD,"healing_loaded":false})
@@ -44,3 +44,14 @@ func test_bane_damage_and_serpent() -> void:
 	a.items.append({"gear":"gear_pd_serpent_circlet","gear_info":PerilousRewards.catalog()["gear_pd_serpent_circlet"]})
 	c.poison(a)
 	check(not a.poisoned)
+
+
+func test_disabled_pack_cannot_grant_or_exchange_rewards() -> void:
+	for ids in [[],["red_king"]]:
+		var d: Dictionary={"expansions":ids,"loot":[],"last_report":[],"pending_treasure":[{"pd_exchange":true,"pd_scenario":DogDays.ID}]}
+		var before:=d.duplicate(true)
+		check(PerilousRewards.choices(d,d["pending_treasure"][0]).is_empty())
+		check(not PerilousRewards.exchange(d,"random",LoadedDice.new([])))
+		check(not PerilousRewards.award(d,RatFlute.ITEM,LoadedDice.new([])))
+		check(not PerilousRewards.award(d,MagicEquipment.ARM_TABLE[0],LoadedDice.new([])))
+		check_eq(d,before)
