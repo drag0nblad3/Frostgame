@@ -84,3 +84,48 @@ func test_empowered_interception_cancels_attack() -> void:
 	check(not ActiveGear.ready(b,Spellcatcher.ITEM))
 	check_eq((c.dice as LoadedDice).queue,[20,1])
 	check(not c.awaiting_reaction())
+
+
+func test_offer_checkpoint_and_hotseat_handoff() -> void:
+	var a:=fig("wizard",0,Vector2(4,4))
+	var b:=fig("wizard",1,Vector2(8,4))
+	var c:=make_game(make_board(),[a,b],Dice.new(13))
+	c.state.side_names.assign(["One","Two"])
+	c.state.local_hotseat=true
+	c.state.reaction_side=0
+	c.state.active_id=a.id
+	_equip(b)
+	c._magic._shot(a,b,8,null,true,true,"elemental_bolt")
+	check_eq(HotseatOwnership.owner(c),1)
+	check(c.awaiting_reaction())
+	var saved:=BattleSnapshot.capture(c)
+	check(not saved.is_empty())
+	var restored:=BattleSnapshot.rebuild(saved,db())
+	check(restored!=null)
+	if restored==null:
+		return
+	check_eq(HotseatOwnership.owner(restored),1)
+	check(BattleScenarioAction.execute(c,"pd_catch_no"))
+	check(BattleScenarioAction.execute(restored,"pd_catch_no"))
+	check_eq(restored.state.figure(b.id).health,b.health)
+	check_eq(restored.dice._rng.state,c.dice._rng.state)
+	check_eq(HotseatOwnership.owner(restored),0)
+	check_eq(BattleRecord.pack(restored.history),BattleRecord.pack(c.history))
+
+
+func test_scatter_resumes_remaining_targets_after_catch() -> void:
+	var a:=fig("wizard",0,Vector2(4,4))
+	var b:=fig("thug",1,Vector2(8,4))
+	var d:=fig("thug",1,Vector2(8,8))
+	var c:=make_game(make_board(),[a,b,d],LoadedDice.new([20,20,1,14]))
+	c.state.reaction_side=1
+	_equip(b)
+	c.state.scenario_data["pd_scatter_queue"]={"caster":a.id,"targets":[b.id,d.id]}
+	SpellResolution.continue_scatter(c._magic)
+	check_eq(Spellcatcher.pending(c).get("owner",-1),b.id)
+	check(BattleScenarioAction.execute(c,"pd_catch_yes"))
+	check(not ActiveGear.ready(b,Spellcatcher.ITEM))
+	check_eq(b.health,b.def.health)
+	check(d.health<d.def.health)
+	check(not c.state.scenario_data.has("pd_scatter_queue"))
+	check_eq((c.dice as LoadedDice).queue,[14])
