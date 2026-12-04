@@ -21,7 +21,7 @@ static func command(c: GameController,key: String,_args: Dictionary) -> Variant:
 	c.emit("gear_used",{"id":f.id,"gear":ITEM})
 	var enraged: Array[int]=[]
 	for rat in c.state.figures:
-		if rat.def.id!="giant_rat" or not rat.in_play() or rat.ring_side!=f.ring_side or not IllusionRules.visible_to(c.state.figures,f,rat) or not LineOfSight.check_figures(c.state.board,f,rat).clear:
+		if not visible_rat(c,f,rat):
 			continue
 		var raw:=StatRoll.will_raw(c,rat,16,rat.effective_will()+rat.roll_penalty())
 		var success:=StatRoll.succeeds(raw,rat.effective_will()+rat.roll_penalty(),16)
@@ -36,6 +36,28 @@ static func command(c: GameController,key: String,_args: Dictionary) -> Variant:
 		c.state.scenario_data[INTERRUPT]={"target":f.id,"queue":enraged}
 		_next(c)
 	return true
+
+
+static func visible_rat(c: GameController,f: Figure,rat: Figure) -> bool:
+	return rat!=f and rat.def.id=="giant_rat" and rat.in_play() and rat.ring_side==f.ring_side and IllusionRules.visible_to(c.state.figures,f,rat) and LineOfSight.check_figures(c.state.board,f,rat).clear
+
+
+static func bot_wants(c: GameController,f: Figure) -> bool:
+	if not can_play(c) or c.state.active()!=f or f.side<0:
+		return false
+	var pressure:=0
+	for rat in c.state.figures:
+		if not visible_rat(c,f,rat):
+			continue
+		if rat.side==f.side:
+			return false
+		if skips(rat):
+			continue
+		for ally in c.state.side_figures(f.side):
+			if ally.ring_side==rat.ring_side and Shooting.distance(ally,rat)<=float(rat.effective_move())+Contact.CONTACT:
+				pressure+=1
+				break
+	return pressure>=2 or (pressure>=1 and f.health<=4)
 
 
 static func skips(f: Figure) -> bool:
@@ -81,6 +103,9 @@ static func _next(c: GameController) -> void:
 		rat.acted=false
 		rat.non_moves=0
 		rat.used_stored_action=false
+		# The interruption itself is the next activation, including a prior skip.
+		if skips(rat):
+			finish_activation(rat)
 		c.emit("activate",{"id":rat.id,"interrupt":true})
 		return
 	c.state.active_id=target.id
