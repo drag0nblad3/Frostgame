@@ -323,6 +323,8 @@ func new_game(seed_value: int,prepared: GameState=null,deploy: bool=false,hotsea
 			data["reality_cracks"]=_campaign.data.get("reality_cracks",false)
 		elif not hotseat and not _roster.is_empty():
 			data["warbands"][0] = _roster.duplicate(true)
+			if data.get("pd_solo",false):
+				data["warbands"][0]["pd_custom_roster"]=true
 		state=ScenarioLoader.from_dict(data,_figures,_terrain)
 	print("Map load: rules state %.1f ms (reused=%s)"%[float(Time.get_ticks_usec()-began)/1000.0,prepared!=null])
 	state.local_hotseat=hotseat
