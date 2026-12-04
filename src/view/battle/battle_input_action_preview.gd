@@ -147,7 +147,10 @@ static func actions(bi: BattleInput, f: Figure, s: BattleInputPreview.State) -> 
 			s.points.append(t.pos)
 			s.radius = 0.65
 			if p.get("pre_roll",false):
-				s.hint="%s: Will test TN%d. Consume Whitestar Diamond for automatic success, or roll normally?"%[t.label(),p["tn"]]
+				if int(p["tn"])<0:
+					s.hint="%s: use Whitestar Diamond for a roll of 16, or roll Will normally?"%t.label()
+				else:
+					s.hint="%s: Will test TN%d. Consume Whitestar Diamond for automatic success, or roll normally?"%[t.label(),p["tn"]]
 				return true
 			var power := mini(bi.empower, PowerPool.available(t,str(p.get("spell",""))))
 			s.hint = "%s resists: %d + %d Will, needs %d. Spend %d power + %d HP → %d." % [t.label(), p["raw"], p["mod"], p["tn"], power, bi.empower - power, int(p["raw"]) + int(p["mod"]) + bi.empower+VampireStaff.amount(bi.c,p,false)]
