@@ -76,3 +76,22 @@ func test_custom_and_campaign_rosters_use_solo_deployment_zones() -> void:
 				for other in s.side_figures(0):
 					if unit!=other:
 						check(unit.pos.distance_to(other.pos)>=Contact.OVERLAP-0.001,id+" overlap")
+
+
+func test_installed_treasure_catalog_and_pack_isolation() -> void:
+	var profile:=ContentProfile.new(["perilous_dark"])
+	var core:=ContentProfile.new()
+	var red:=ContentProfile.new(["red_king"])
+	var catalog:=PerilousRewards.catalog()
+	var declared: Array=profile.packs["perilous_dark"]["content"]["magic_equipment"]
+	check_eq(declared.size(),catalog.size())
+	for id: String in catalog:
+		check(declared.has(id),id)
+		check(profile.item_allowed(id),id)
+		check(not core.item_allowed(id),id)
+		check(not red.item_allowed(id),id)
+		check(catalog[id]["live"],id)
+		check_eq(catalog[id]["buy"],0,id)
+		check(CampaignInventory.catalog().has(id),id)
+	for pack in ["maze_of_malcor","frostgrave_folio"]:
+		check(not ContentProfile.new([pack]).errors().is_empty(),pack)
