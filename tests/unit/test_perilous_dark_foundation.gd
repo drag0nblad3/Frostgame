@@ -56,7 +56,7 @@ func test_spell_duration_detailed_rule_and_no_core_change() -> void:
 
 
 func test_incomplete_books_cannot_be_enabled() -> void:
-	for id: String in ["perilous_dark","maze_of_malcor","frostgrave_folio"]:
+	for id: String in ["maze_of_malcor","frostgrave_folio"]:
 		var p:=ContentProfile.new([id])
 		check(not p.errors().is_empty())
 		check(not ContentProfile.playable(p.packs[id]))

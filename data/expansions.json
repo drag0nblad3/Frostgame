@@ -182,8 +182,8 @@
     },
     "perilous_dark": {
       "name": "Perilous Dark",
-      "description": "Solo expeditions, creature pressure and dungeon exploration. Under development.",
-      "status": "development",
+      "description": "Solo expeditions, creature pressure and dungeon exploration. Opt-in playtest: ten scenarios and expansion treasure; some timing, geometry and AI choices use digital approximations. Cooperative play is not included.",
+      "status": "playtest",
       "requires": [],
       "content": {
         "rules": [

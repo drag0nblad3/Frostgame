@@ -58,6 +58,8 @@ func open(slot: int) -> void:
 			hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			hint.add_theme_font_size_override("font_size",23)
 			_rows.add_child(hint)
+		if id=="perilous_dark" and ContentProfile.playable(pack):
+			WorkshopUI.label(_rows,"After applying: choose a Perilous Dark solo encounter in Skirmish or Campaign. The expedition trail tracks successful visits. This is a playtest; use a separate save.",23,WorkshopUI.MUTED)
 	if _checks.is_empty():
 		var empty := Label.new()
 		empty.text="No expansion books are registered yet. New books will appear here when their digital content is installed."

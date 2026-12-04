@@ -116,6 +116,8 @@ static func assign_item(d: Dictionary, index: int, owner: int, db: FigureDb) -> 
 		return false
 	var used := 0
 	var info: Dictionary = catalog()[item_id(item)]
+	if info.get("expansion","")=="perilous_dark" and not ContentProfile.from_campaign(d).item_allowed(item_id(item)):
+		return false
 	if info.get("expansion","") in ["red_king","perilous_dark"] and (not info["live"] or not item.get("unlocked",true)):
 		return false
 	if item_id(item)==CompanionMantle.ITEM and (unit["type"] not in ["wizard","apprentice"] or not CompanionMantle.ANIMALS.has(item.get("mantle_animal",""))):

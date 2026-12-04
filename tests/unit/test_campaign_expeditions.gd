@@ -26,4 +26,6 @@ func test_trail_reuses_location_history() -> void:
 
 func test_core_and_development_profiles_expose_no_trail() -> void:
 	check(CampaignExpeditions.summary({},ContentProfile.new()).is_empty())
-	check(CampaignExpeditions.summary({},ContentProfile.new(["perilous_dark"])).is_empty())
+	var locked:=ContentProfile.registered().duplicate(true)
+	locked["perilous_dark"]["status"]="development"
+	check(CampaignExpeditions.summary({},ContentProfile.new(["perilous_dark"],locked)).is_empty())
